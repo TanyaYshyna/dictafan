@@ -1,6 +1,7 @@
 import logging
 import os
 import shutil
+from typing import Optional
 from flask import Blueprint, render_template, jsonify, request, current_app, send_from_directory
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
