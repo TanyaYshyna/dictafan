@@ -28,6 +28,7 @@ from helpers.db_users import (
     get_user_by_email,
     create_user,
     update_user,
+    set_user_avatar_filename,
     verify_user_password,
     create_password_reset_token,
     reset_password_by_token,
@@ -580,26 +581,29 @@ def api_get_current_user():
     # audio_settings_json уже включен в user_data из get_user_by_email
     # и будет возвращен автоматически
     
-    # Вычисляем URL аватаров по шаблону (ничего не храним в БД)
-    # Всегда используем локальные URL (B2 используется только как бэкап, не для фронтенда)
+    # Строим URL аватаров из версии в БД (users.avatar_filename).
+    # Версия — timestamp_ms ("1732780800123"), из которого строится
+    # версионированное имя avatar_<ts>.webp / avatar_min_<ts>.webp.
+    # Если версии нет — legacy-плоские имена (avatar.webp / avatar_min.webp).
     user_id = user_data['id']
-    avatar_large_url = f'/user/api/avatar?user_id={user_id}&size=large'
-    avatar_small_url = f'/user/api/avatar?user_id={user_id}&size=small'
+    avatar_version = user_data.get('avatar_filename')
+
+    def _avatar_url(size: str) -> str:
+        if avatar_version:
+            return f'/user/api/avatar?user_id={user_id}&size={size}&filename={avatar_version}'
+        return f'/user/api/avatar?user_id={user_id}&size={size}'
+
+    avatar_large_url = _avatar_url('large')
+    avatar_small_url = _avatar_url('small')
 
     avatar_uploaded = None
-    try:
-        data_base = os.getenv('STATIC_DATA_FOLDER')
-        if not data_base:
-            from flask import current_app
-            data_base = os.path.join(current_app.root_path, 'static', 'data')
-        user_folder = os.path.join(data_base, 'users', f'user_{user_id}')
-        avatar_path = os.path.join(user_folder, 'avatar.webp')
-        if os.path.exists(avatar_path):
-            ts = os.path.getmtime(avatar_path)
-            avatar_uploaded = datetime.utcfromtimestamp(ts).isoformat() + 'Z'
-    except Exception:
-        avatar_uploaded = None
-    
+    if avatar_version:
+        try:
+            ts_ms = int(avatar_version)
+            avatar_uploaded = datetime.utcfromtimestamp(ts_ms / 1000.0).isoformat() + 'Z'
+        except (ValueError, TypeError, OSError, OverflowError):
+            avatar_uploaded = None
+
     user_copy['avatar'] = {
         'large': avatar_large_url,
         'small': avatar_small_url,
@@ -1124,13 +1128,18 @@ def api_upload_avatar():
         from helpers.media_store import save_avatar
 
         user_id = user_db['id']
-        save_avatar(user_id, avatar_file)
+        version = save_avatar(user_id, avatar_file)
 
-        avatar_large_url = f'/user/api/avatar?user_id={user_id}&size=large'
-        avatar_small_url = f'/user/api/avatar?user_id={user_id}&size=small'
+        # Сохраняем версию в БД, чтобы URL аватара строился из неё.
+        if not set_user_avatar_filename(user_id, version):
+            print(f"[api_upload_avatar] warning: avatar version not persisted for user {user_id}")
+
+        avatar_large_url = f'/user/api/avatar?user_id={user_id}&size=large&filename={version}'
+        avatar_small_url = f'/user/api/avatar?user_id={user_id}&size=small&filename={version}'
 
         return jsonify({
             'message': 'Avatar uploaded successfully',
+            'avatar_filename': version,
             'avatar_urls': {
                 'large': avatar_large_url,
                 'small': avatar_small_url
@@ -1151,6 +1160,7 @@ def api_get_avatar():
         email = request.args.get('email')
         user_id = request.args.get('user_id')
         size = request.args.get('size', 'large')
+        filename = (request.args.get('filename') or '').strip()
 
         # Получаем user_id либо из параметра, либо из email
         if user_id:
@@ -1166,15 +1176,52 @@ def api_get_avatar():
         else:
             return jsonify({'error': 'Email or user_id parameter required'}), 400
 
+        if size not in ('large', 'small'):
+            return jsonify({'error': 'Invalid size parameter'}), 400
+
         from helpers.media_store import (
             avatar_local_path,
             avatar_remote_path,
             get_or_fetch_local,
         )
 
+        # filename — версия аватара (timestamp_ms). Если не передан — legacy-имя.
+        # Валидируем: строка из цифр, иначе игнорируем параметр и берём legacy.
+        import re
+
+        version = None
+        if filename:
+            if not re.fullmatch(r"\d+", filename):
+                return jsonify({'error': 'Invalid filename parameter'}), 400
+            version = filename
+
+        # Единая точка истины: если клиент не передал filename (плоские URL
+        # из отчётов/групп/библиотек), поднимаем актуальную версию из БД.
+        # Так cross-user аватары тоже отдают версионированный файл, а не
+        # устаревший legacy-файл после смены аватара.
+        if not version:
+            try:
+                from helpers.db import get_db_connection
+
+                conn = get_db_connection()
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT avatar_filename FROM users WHERE id = %s",
+                            (user_id,),
+                        )
+                        row = cur.fetchone()
+                        av = row[0] if row else None
+                        if av is not None and str(av).strip():
+                            version = str(av).strip()
+                finally:
+                    conn.close()
+            except Exception:
+                version = None
+
         avatar_path = get_or_fetch_local(
-            avatar_remote_path(user_id, size),
-            avatar_local_path(user_id, size),
+            avatar_remote_path(user_id, size, version=version),
+            avatar_local_path(user_id, size, version=version),
             tmp_prefix="avatar_",
         )
 

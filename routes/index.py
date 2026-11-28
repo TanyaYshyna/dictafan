@@ -579,13 +579,27 @@ def delete_dictation(dictation_id):
             except Exception:
                 pass
 
-            # Удаляем каноническую обложку
+            # Удаляем каноническую (legacy) обложку и версионированную, если она была
             try:
                 numeric_id = dictation_id.replace('dict_', '')
-                cover_path = f"dictations_covers/{numeric_id}.webp"
-                if storage.file_exists(cover_path):
-                    if storage.delete_file(cover_path):
-                        removed_from_b2 = True
+                cover_paths = [f"dictations_covers/{numeric_id}.webp"]
+
+                # Версионированная обложка хранится в dictations.cover_filename
+                # (например, "145_1732780800123.webp"). Пробуем получить её из БД.
+                try:
+                    versioned = d.get('cover_filename') if 'd' in locals() and d else None
+                except Exception:
+                    versioned = None
+                if versioned and versioned != f"{numeric_id}.webp":
+                    cover_paths.append(f"dictations_covers/{versioned}")
+
+                for cover_path in cover_paths:
+                    try:
+                        if storage.file_exists(cover_path):
+                            if storage.delete_file(cover_path):
+                                removed_from_b2 = True
+                    except Exception:
+                        pass
             except Exception:
                 pass
         except Exception as e:
@@ -938,7 +952,11 @@ def dictations_list():
             sentences_count = len([s for s in sentences if s['language_code'] == language_original])
             
             # Получаем обложку
-            cover_url = get_cover_url_for_id(dictation_id_str, language_original)
+            cover_url = get_cover_url_for_id(
+                dictation_id_str,
+                language_original,
+                cover_filename=dictation.get('cover_filename'),
+            )
             
             result.append({
                 "id": dictation_id_str,  # dict_<id>
@@ -963,12 +981,15 @@ def dictations_list():
 
 
 
-def get_cover_url_for_id(dictation_id, language=None):
+def get_cover_url_for_id(dictation_id, language=None, cover_filename=None):
     """
     Возвращает URL обложки диктанта БЕЗ обращений к B2.
 
     Пользовательские обложки диктантов отдаются каноническим URL
-    /api/dictations_covers/<id>.webp. Существование файла НЕ проверяется здесь:
+    /api/dictations_covers/<имя файла>.webp. Если передан cover_filename
+    (версионированное имя, например "145_1732780800123.webp"), URL строится
+    по нему — так обновлённая обложка гарантированно получает новый путь и не
+    отдаётся из устаревшего кеша. Существование файла НЕ проверяется здесь:
     file_exists() — это платный синхронный вызов B2, который на горячем пути
     (загрузка стола, список диктантов книги) выполняется на каждый диктант и
     нарушает принцип «сначала кеш, потом хранилище».
@@ -993,7 +1014,10 @@ def get_cover_url_for_id(dictation_id, language=None):
     if dictation_id and dictation_id.startswith("dict_"):
         numeric_id = dictation_id.split("_", 1)[1]
         if numeric_id:
-            return f"/api/dictations_covers/{numeric_id}.webp"
+            cover_name = cover_filename
+            if not cover_name or str(cover_name).strip() == "":
+                cover_name = f"{numeric_id}.webp"
+            return f"/api/dictations_covers/{cover_name}"
 
     data_base = _get_static_data_base_dir()
     covers_folder = os.path.join(data_base, "covers")
@@ -1021,10 +1045,13 @@ def get_cover_url_for_id(dictation_id, language=None):
     return "/static/data/covers/cover_en.webp"
 
 
-@index_bp.route('/api/dictations_covers/<int:numeric_id>.webp')
-def api_get_dictation_cover_webp(numeric_id: int):
+@index_bp.route('/api/dictations_covers/<path:cover_name>')
+def api_get_dictation_cover_webp(cover_name):
     """
     Получение обложки диктанта по каноническому URL.
+
+    Принимает как legacy-имя "<numeric_id>.webp", так и версионированное
+    "<numeric_id>_<timestamp_ms>.webp" (например, 145_1732780800123.webp).
 
     Чтение/запись полностью делегированы единому модулю helpers/media_store.py:
     принцип «сначала кеш, потом хранилище» реализован ТОЛЬКО там.
@@ -1032,6 +1059,8 @@ def api_get_dictation_cover_webp(numeric_id: int):
     2) Иначе один раз скачиваем из хранилища в кеш и отдаём.
     3) Если в хранилище нет — 404 (фронт подставит fallback через onerror).
     """
+    import re
+
     from helpers.media_store import (
         dictation_cover_local_path,
         dictation_cover_remote_path,
@@ -1039,11 +1068,13 @@ def api_get_dictation_cover_webp(numeric_id: int):
     )
 
     try:
-        if not numeric_id or numeric_id <= 0:
-            return jsonify({'error': 'numeric_id parameter required'}), 400
+        cover_name = (cover_name or "").strip()
+        # Имя файла: digits[.webp] либо digits_digits.webp — ничего другого не пропускаем.
+        if not re.fullmatch(r"\d+(?:_\d+)?\.webp", cover_name):
+            return jsonify({'error': 'Invalid cover name'}), 400
 
-        remote_path = dictation_cover_remote_path(numeric_id)
-        local_path = dictation_cover_local_path(numeric_id)
+        remote_path = dictation_cover_remote_path(cover_name)
+        local_path = dictation_cover_local_path(cover_name)
 
         served_path = get_or_fetch_local(remote_path, local_path, tmp_prefix="dict_cover_")
         if not served_path:

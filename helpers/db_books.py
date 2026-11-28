@@ -56,8 +56,17 @@ def _count_desk_items(user_id: int, language_code: Optional[str] = None) -> int:
         conn.close()
 
 
-def _calc_book_cover_url(book_id: int) -> str:
-    return f"/library/api/book-cover?book_id={book_id}&filename=cover.webp"
+_COVER_FILENAME_UNSET = object()
+
+
+def _calc_book_cover_url(book_id: int, cover_filename: Optional[str] = None) -> str:
+    """URL обложки книги.
+
+    cover_filename — версионированное имя файла из БД (например, "123_1732780800123.webp").
+    Если оно отсутствует (legacy), возвращаем плоское имя "cover.webp".
+    """
+    filename = cover_filename or "cover.webp"
+    return f"/library/api/book-cover?book_id={book_id}&filename={filename}"
 
 
 def get_public_books(limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
@@ -78,6 +87,7 @@ def get_public_books(limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.created_at,
                 b.updated_at,
                 b.creator_user_id,
@@ -95,6 +105,7 @@ def get_public_books(limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.created_at,
                 b.updated_at,
                 b.creator_user_id,
@@ -111,7 +122,7 @@ def get_public_books(limit: int = 100, offset: int = 0) -> List[Dict[str, Any]]:
                 {
                     "id": row["id"],
                     "title": row["title"],
-                    "cover_url": _calc_book_cover_url(int(row["id"])),
+                    "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
                     "author_text": row["author_text"],
                     "short_description": row["short_description"],
                     "original_language": row["original_language"],
@@ -739,6 +750,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.is_workbook,
                 b.parent_id,
                 b.order_index,
@@ -760,6 +772,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.is_workbook,
                 b.parent_id,
                 b.order_index,
@@ -779,7 +792,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                     {
                         "id": row["id"],
                         "title": row["title"],
-                        "cover_url": _calc_book_cover_url(int(row["id"])),
+                        "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
                         "author_text": row["author_text"],
                         "creator_user_id": row["creator_user_id"],
                         "short_description": row["short_description"],
@@ -815,6 +828,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.is_workbook,
                 b.parent_id,
                 b.order_index,
@@ -841,6 +855,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.original_language,
                 b.visibility,
                 b.theme,
+                b.cover_filename,
                 b.is_workbook,
                 b.parent_id,
                 b.order_index,
@@ -863,7 +878,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 {
                     "id": row["id"],
                     "title": row["title"],
-                    "cover_url": _calc_book_cover_url(int(row["id"])),
+                    "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
                     "author_text": row["author_text"],
                     "creator_user_id": row["creator_user_id"],
                     "short_description": row["short_description"],
@@ -920,6 +935,7 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
                     b.theme,
                     b.parent_id,
                     b.order_index,
+                    b.cover_filename,
                     b.author_materials_url,
                     b.created_at,
                     b.updated_at,
@@ -941,6 +957,7 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
                     b.theme,
                     b.parent_id,
                     b.order_index,
+                    b.cover_filename,
                     b.author_materials_url,
                     b.created_at,
                     b.updated_at,
@@ -962,6 +979,7 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
                     b.theme,
                     b.parent_id,
                     b.order_index,
+                    b.cover_filename,
                     NULL as author_materials_url,
                     b.created_at,
                     b.updated_at,
@@ -985,7 +1003,7 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
         return {
             "id": row["id"],
             "title": row["title"],
-            "cover_url": _calc_book_cover_url(int(row["id"])),
+            "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
             "author_text": row["author_text"],
             "creator_user_id": row["creator_user_id"],
             "creator_username": row["creator_username"] if row["creator_username"] else None,
@@ -1149,6 +1167,7 @@ def create_book(
 
         has_author_materials_url = "author_materials_url" in book_cols
         has_root_book_id = "root_book_id" in book_cols
+        has_cover_filename = "cover_filename" in book_cols
 
         fields: Dict[str, Any] = {
             "title": title,
@@ -1206,6 +1225,8 @@ def create_book(
             "parent_id",
             "order_index",
         ]
+        if has_cover_filename:
+            returning_cols.append("cover_filename")
         if has_author_materials_url:
             returning_cols.append("author_materials_url")
         returning_cols.extend(["created_at", "updated_at"])
@@ -1221,7 +1242,7 @@ def create_book(
         result = {
             "id": row["id"],
             "title": row["title"],
-            "cover_url": _calc_book_cover_url(int(row["id"])),
+            "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
             "author_text": row["author_text"],
             "creator_user_id": row["creator_user_id"],
             "original_language": row["original_language"],
@@ -1233,6 +1254,8 @@ def create_book(
             "created_at": row["created_at"].isoformat() if row["created_at"] else None,
             "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
         }
+        if has_cover_filename:
+            result["cover_filename"] = row.get("cover_filename")
         if has_author_materials_url:
             result["author_materials_url"] = row.get("author_materials_url")
         return result
@@ -1252,19 +1275,25 @@ def update_book(
     theme: Optional[str] = None,
     order_index: Optional[int] = None,
     author_materials_url: Optional[str] = None,
+    cover_filename: Any = _COVER_FILENAME_UNSET,
 ) -> Optional[Dict[str, Any]]:
     """
     Обновляет базовые поля книги/раздела, включая order_index и author_materials_url для сортировки.
+
+    cover_filename: имя версионированного файла обложки. Если не равен
+    _COVER_FILENAME_UNSET — обновляется (None — очистка).
     """
     conn, cur = get_db_cursor()
     try:
-        # Проверяем, существует ли колонка author_materials_url
+        # Проверяем, существуют ли колонки author_materials_url и cover_filename
         cur.execute("""
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_name='books' AND column_name='author_materials_url'
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name='books' AND column_name IN ('author_materials_url', 'cover_filename')
         """)
-        has_author_materials_url = cur.fetchone() is not None
+        book_cols = {row["column_name"] for row in cur.fetchall()}
+        has_author_materials_url = "author_materials_url" in book_cols
+        has_cover_filename = "cover_filename" in book_cols
         
         updates = []
         values: List[Any] = []
@@ -1293,6 +1322,9 @@ def update_book(
         if has_author_materials_url and author_materials_url is not None:
             updates.append("author_materials_url = %s")
             values.append(author_materials_url)
+        if has_cover_filename and cover_filename is not _COVER_FILENAME_UNSET:
+            updates.append("cover_filename = %s")
+            values.append(cover_filename)
 
         if not updates:
             return None
@@ -1300,13 +1332,20 @@ def update_book(
         updates.append("updated_at = CURRENT_TIMESTAMP")
         values.append(book_id)
 
+        returning_cols = [
+            "id", "title", "author_text", "creator_user_id",
+            "original_language", "visibility", "short_description", "theme",
+            "parent_id", "order_index", "created_at", "updated_at",
+        ]
+        if has_cover_filename:
+            returning_cols.append("cover_filename")
+        returning_sql = ", ".join(returning_cols)
+
         query = f"""
             UPDATE books
             SET {', '.join(updates)}
             WHERE id = %s
-            RETURNING id, title, author_text, creator_user_id,
-                      original_language, visibility, short_description, theme,
-                      parent_id, order_index, created_at, updated_at
+            RETURNING {returning_sql}
         """
         cur.execute(query, values)
         row = cur.fetchone()
@@ -1315,10 +1354,10 @@ def update_book(
         if not row:
             return None
 
-        return {
+        result = {
             "id": row["id"],
             "title": row["title"],
-            "cover_url": _calc_book_cover_url(int(row["id"])),
+            "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
             "author_text": row["author_text"],
             "creator_user_id": row["creator_user_id"],
             "original_language": row["original_language"],
@@ -1330,9 +1369,20 @@ def update_book(
             "created_at": row["created_at"].isoformat() if row["created_at"] else None,
             "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
         }
+        if has_cover_filename:
+            result["cover_filename"] = row.get("cover_filename")
+        return result
     finally:
         cur.close()
         conn.close()
+
+
+def set_book_cover_filename(book_id: int, cover_filename: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Сохраняет имя версионированного файла обложки книги.
+
+    Возвращает обновлённую книгу (как update_book) или None, если книги нет.
+    """
+    return update_book(book_id, cover_filename=cover_filename)
 
 
 def get_or_create_workbook(user_id: int) -> Dict[str, Any]:
@@ -1346,7 +1396,7 @@ def get_or_create_workbook(user_id: int) -> Dict[str, Any]:
             """
             SELECT id, title, author_text, creator_user_id,
                    original_language, visibility, short_description, theme,
-                   parent_id, order_index, created_at, updated_at
+                   parent_id, order_index, cover_filename, created_at, updated_at
             FROM books
             WHERE creator_user_id = %s AND title = 'Рабочая тетрадь'
             LIMIT 1
@@ -1359,7 +1409,7 @@ def get_or_create_workbook(user_id: int) -> Dict[str, Any]:
             return {
                 "id": row["id"],
                 "title": row["title"],
-                "cover_url": _calc_book_cover_url(int(row["id"])),
+                "cover_url": _calc_book_cover_url(int(row["id"]), row.get("cover_filename")),
                 "author_text": row["author_text"],
                 "creator_user_id": row["creator_user_id"],
                 "original_language": row["original_language"],

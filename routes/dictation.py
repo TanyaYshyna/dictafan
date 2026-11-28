@@ -406,7 +406,11 @@ def show_dictation(dictation_id, lang_orig, lang_tr):
         lang_tr = effective_lang_tr
         
         # Получаем URL обложки
-        cover_url = get_cover_url_for_id(dictation_id, lang_orig)
+        cover_url = get_cover_url_for_id(
+            dictation_id,
+            lang_orig,
+            cover_filename=dictation_data.get('cover_filename'),
+        )
         
         # Используем ID диктанта как номер диктанта (можно заменить на отдельное поле, если будет)
         dikt_numer = dictation_id
@@ -578,7 +582,7 @@ def api_list_dictations():
             # предложений, порядок аудио, ссылку на материалы и tr_* флаги переводов.
             column_candidates = [
                 'points', 'points_max', 'sentences_count', 'audio_order',
-                'author_materials_url', 'is_first_load',
+                'author_materials_url', 'is_first_load', 'cover_filename',
             ] + [f"tr_{lang}" for lang in tr_langs]
 
             cur.execute(
@@ -623,6 +627,11 @@ def api_list_dictations():
                 "d.is_first_load AS is_first_load"
                 if "is_first_load" in dictation_cols
                 else "FALSE AS is_first_load"
+            )
+            cover_filename_sql = (
+                "d.cover_filename AS cover_filename"
+                if "cover_filename" in dictation_cols
+                else "NULL AS cover_filename"
             )
 
             # Динамически определяем tr_* флаги переводов.
@@ -691,6 +700,7 @@ def api_list_dictations():
                     {audio_order_sql},
                     {author_materials_url_sql},
                     {is_first_load_sql},
+                    {cover_filename_sql},
                     (SELECT DISTINCT ds.language_code
                      FROM dictation_sentences ds
                      WHERE ds.dictation_id = d.id AND ds.language_code != d.language_code
@@ -710,7 +720,11 @@ def api_list_dictations():
         for row in rows:
             dictation_id_str = f"dict_{row['id']}"
             try:
-                cover_url = get_cover_url_for_id(dictation_id_str, row["language_code"])
+                cover_url = get_cover_url_for_id(
+                    dictation_id_str,
+                    row["language_code"],
+                    cover_filename=row.get("cover_filename"),
+                )
             except Exception:
                 cover_url = f"/static/data/covers/cover_{row['language_code'] or 'en'}.webp"
 
@@ -771,7 +785,10 @@ def api_get_dictation(dictation_id):
             return jsonify({'success': False, 'error': 'Диктант не найден'}), 404
         
         # Формируем URL обложки
-        cover_url = get_cover_url_for_id(f"dict_{dictation_id}")
+        cover_url = get_cover_url_for_id(
+            f"dict_{dictation_id}",
+            cover_filename=dictation_data.get('cover_filename'),
+        )
         
         return jsonify({
             'success': True,
@@ -873,6 +890,7 @@ def api_get_dictation_meta(dictation_id):
         return jsonify({
             'success': True,
             'updated_at': str(updated_at) if updated_at is not None else None,
+            'cover_filename': dictation_data.get('cover_filename'),
         })
     except Exception as e:
         current_app.logger.error(f"Ошибка при получении метаданных диктанта {dictation_id}: {e}", exc_info=True)

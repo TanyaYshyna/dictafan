@@ -17,6 +17,7 @@ from helpers.db_books import (
     get_user_library_books,
     create_book,
     update_book,
+    set_book_cover_filename,
     get_book_by_id,
     delete_book,
     reserve_book_id,
@@ -66,7 +67,11 @@ def enrich_dictation_data(dictation):
     sentences_count = len([s for s in sentences if s['language_code'] == language_original])
     
     # Получаем обложку
-    cover_url = get_cover_url_for_id(dictation_id_str, language_original)
+    cover_url = get_cover_url_for_id(
+        dictation_id_str,
+        language_original,
+        cover_filename=dictation.get('cover_filename'),
+    )
     
     # Обогащаем словарь (сохраняем оба формата ID)
     dictation['dictation_id'] = dictation_id_str  # dict_X для URL
@@ -98,7 +103,7 @@ def _build_desk_item_payload(dictation_id: int, desk_item_id: int, planned_date)
             SELECT column_name
             FROM information_schema.columns
             WHERE table_name = 'dictations'
-              AND column_name IN ('sentences_count', 'audio_order', 'is_first_load', 'author_materials_url')
+              AND column_name IN ('sentences_count', 'audio_order', 'is_first_load', 'author_materials_url', 'cover_filename')
             """
         )
         existing_cols = {row["column_name"] for row in (cur.fetchall() or [])}
@@ -123,6 +128,11 @@ def _build_desk_item_payload(dictation_id: int, desk_item_id: int, planned_date)
             if "author_materials_url" in existing_cols
             else "''"
         )
+        cover_filename_sql = (
+            "d.cover_filename"
+            if "cover_filename" in existing_cols
+            else "NULL"
+        )
 
         query = f"""
             SELECT
@@ -135,6 +145,7 @@ def _build_desk_item_payload(dictation_id: int, desk_item_id: int, planned_date)
                 {audio_order_sql} AS audio_order,
                 {is_first_load_sql} AS is_first_load,
                 {author_materials_url_sql} AS author_materials_url,
+                {cover_filename_sql} AS cover_filename,
                 (SELECT DISTINCT language_code
                  FROM dictation_sentences
                  WHERE dictation_id = d.id AND language_code != d.language_code
@@ -182,7 +193,11 @@ def _build_desk_item_payload(dictation_id: int, desk_item_id: int, planned_date)
             "audio_order": row["audio_order"] or "",
             "is_first_load": bool(row["is_first_load"]) if row["is_first_load"] is not None else False,
             "author_materials_url": row.get("author_materials_url") or "",
-            "cover_url": f"/api/dictations_covers/{dictation_id}.webp",
+            "cover_url": get_cover_url_for_id(
+                f"dict_{dictation_id}",
+                language_original,
+                cover_filename=row.get("cover_filename"),
+            ),
         }
     finally:
         cur.close()
@@ -265,9 +280,25 @@ def api_get_book_cover():
         if not book_id:
             return jsonify({"error": "book_id parameter required"}), 400
 
+        filename = (request.args.get("filename") or "").strip()
+
+        # Определяем имя файла обложки:
+        #   - пустое / "cover.webp" — legacy-плоское имя "<book_id>.webp";
+        #   - иначе версионированное имя "<book_id>_<timestamp_ms>.webp".
+        import re
+
+        if filename in ("", "cover.webp"):
+            cover_name = book_id
+        else:
+            if not re.fullmatch(r"\d+(_\d+)?\.webp", filename):
+                return jsonify({"error": "invalid filename parameter"}), 400
+            if not filename.startswith(f"{book_id}_"):
+                return jsonify({"error": "filename does not match book_id"}), 400
+            cover_name = filename
+
         served_path = get_or_fetch_local(
-            book_cover_remote_path(book_id),
-            book_cover_local_path(book_id),
+            book_cover_remote_path(cover_name),
+            book_cover_local_path(cover_name),
             tmp_prefix="book_cover_",
         )
 
@@ -524,10 +555,15 @@ def api_create_book():
             if not get_storage().enabled:
                 return jsonify({"success": False, "error": "Storage is disabled"}), 503
 
-            cover_url = _save_book_cover(book["id"], user["id"], cover_file)
-            if not cover_url:
+            cover_filename = _save_book_cover(book["id"], user["id"], cover_file)
+            if not cover_filename:
                 logger.error("Не удалось сохранить обложку книги %s — отвечаем ошибкой", book["id"])
                 return jsonify({"success": False, "error": "Не удалось сохранить обложку книги"}), 500
+
+            # Перечитываем книгу, чтобы вернуть актуальный cover_url с версией.
+            refreshed = get_book_by_id(book["id"])
+            if refreshed:
+                book = refreshed
         
         return jsonify({"success": True, "book": book})
     except Exception as exc:
@@ -639,10 +675,15 @@ def api_update_book(book_id: int):
             if not get_storage().enabled:
                 return jsonify({"success": False, "error": "Storage is disabled"}), 503
 
-            cover_url = _save_book_cover(book_id, user["id"], cover_file)
-            if not cover_url:
+            cover_filename = _save_book_cover(book_id, user["id"], cover_file)
+            if not cover_filename:
                 logger.error("Не удалось сохранить обложку книги %s — отвечаем ошибкой", book_id)
                 return jsonify({"success": False, "error": "Не удалось сохранить обложку книги"}), 500
+
+            # Перечитываем книгу, чтобы вернуть актуальный cover_url с версией.
+            refreshed = get_book_by_id(book_id)
+            if refreshed:
+                book = refreshed
         
         return jsonify({"success": True, "book": book})
     except Exception as exc:
@@ -910,7 +951,10 @@ def api_delete_book(book_id: int):
     for bid in deleted_book_ids:
         try:
             if storage.enabled:
+                # Legacy-имя обложки
                 storage.delete_file(f"books_covers/{bid}.webp")
+                # Версионированные имена "<bid>_<timestamp_ms>.webp"
+                storage.delete_prefix(f"books_covers/{bid}_")
         except Exception as exc:
             logger.warning("Не удалось удалить обложку книги %s из хранилища: %s", bid, exc)
 
@@ -966,11 +1010,13 @@ def api_remove_book_from_shelf(book_id: int):
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
-def _save_book_cover(book_id: int, creator_user_id: int, cover_file) -> str:
+def _save_book_cover(book_id: int, creator_user_id: int, cover_file) -> Optional[str]:
     """
-    Сохраняет обложку книги.
+    Сохраняет обложку книги и записывает версионированное имя файла в БД.
+
     Frontend уже отправляет готовое изображение 200x200 в формате webp.
-    Возвращает URL обложки или None в случае ошибки.
+    Возвращает имя версионированного файла (например, "123_1732780800123.webp")
+    или None в случае ошибки.
 
     Вся логика обработки/записи делегирована единому модулю
     helpers/media_store.py (запись обложек книг).
@@ -985,7 +1031,20 @@ def _save_book_cover(book_id: int, creator_user_id: int, cover_file) -> str:
             getattr(cover_file, "filename", None),
             getattr(cover_file, "content_type", None),
         )
-        return save_book_cover(book_id, creator_user_id, cover_file)
+        cover_filename = save_book_cover(book_id, creator_user_id, cover_file)
+        if not cover_filename:
+            return None
+
+        # Сохраняем версионированное имя в БД, чтобы URL обложки строился
+        # из него, а не из устаревшего query "cover.webp".
+        updated = set_book_cover_filename(book_id, cover_filename)
+        if updated is None:
+            logger.warning(
+                "Обложка книги %s загружена (%s), но не удалось записать cover_filename в БД",
+                book_id, cover_filename,
+            )
+
+        return cover_filename
     except Exception as exc:
         logger.error("Ошибка сохранения обложки книги %s: %s", book_id, exc)
         return None

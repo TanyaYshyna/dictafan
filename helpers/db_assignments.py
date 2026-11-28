@@ -295,8 +295,9 @@ def get_assignment_for_teacher(assignment_id: int, teacher_user_id: int) -> dict
                    d.title AS dictation_title,
                    d.language_code AS dictation_language_code,
                    d.level AS dictation_level,
-                   d.sentences_count AS dictation_sentences_count
-            FROM assignments a
+                   d.sentences_count AS dictation_sentences_count,
+                   d.cover_filename AS dictation_cover_filename
+             FROM assignments a
             JOIN groups g ON g.id = a.group_id
             JOIN dictations d ON d.id = a.dictation_id
             WHERE a.id = %s
@@ -314,11 +315,15 @@ def get_assignment_for_teacher(assignment_id: int, teacher_user_id: int) -> dict
         a["dictation_language_code"] = r.get("dictation_language_code")
         a["dictation_level"] = r.get("dictation_level")
         a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
+        a["dictation_cover_filename"] = r.get("dictation_cover_filename")
         try:
             from routes.index import get_cover_url_for_id
 
             lang = a.get("dictation_language_code")
-            a["dictation_cover_url"] = get_cover_url_for_id(f"dict_{a.get('dictation_id')}", lang)
+            a["dictation_cover_url"] = get_cover_url_for_id(
+                f"dict_{a.get('dictation_id')}", lang,
+                cover_filename=a.get("dictation_cover_filename"),
+            )
         except Exception:
             a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
 
@@ -626,9 +631,21 @@ def get_assignment_students_progress_for_teacher(assignment_id: int, teacher_use
         start_d = day_rows[0].get("day_date")
         progress_day = end_d
 
+        # Проверяем наличие колонки avatar_filename, чтобы не упасть до прогона миграции
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name='users' AND column_name='avatar_filename'
+        """)
+        has_avatar_filename = cur.fetchone() is not None
+
+        student_cols = "u.id AS student_user_id, u.username"
+        if has_avatar_filename:
+            student_cols = "u.id AS student_user_id, u.username, u.avatar_filename"
+
         cur.execute(
-            """
-            SELECT u.id AS student_user_id, u.username
+            f"""
+            SELECT {student_cols}
             FROM group_students gs
             JOIN users u ON u.id = gs.student_user_id
             WHERE gs.group_id = %s
@@ -660,11 +677,17 @@ def get_assignment_students_progress_for_teacher(assignment_id: int, teacher_use
             if is_done:
                 completed += 1
 
+            avatar_version = s.get("avatar_filename")
+            if avatar_version:
+                avatar_small_url = f"/user/api/avatar?user_id={sid}&size=small&filename={avatar_version}"
+            else:
+                avatar_small_url = f"/user/api/avatar?user_id={sid}&size=small"
+
             result_students.append(
                 {
                     "id": sid,
                     "username": s.get("username") or "",
-                    "avatar_small_url": f"/user/api/avatar?user_id={sid}&size=small",
+                    "avatar_small_url": avatar_small_url,
                     "done": done,
                     "required": req,
                     "is_done": is_done,
@@ -812,6 +835,7 @@ def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, i
                    d.language_code AS dictation_language_code,
                    d.level AS dictation_level,
                    d.sentences_count AS dictation_sentences_count,
+                   d.cover_filename AS dictation_cover_filename,
                    ARRAY_AGG(abd.day_date ORDER BY abd.day_date ASC) AS day_dates,
                    ARRAY_AGG(abd.required_completions ORDER BY abd.day_date ASC) AS day_required
             FROM assignments a
@@ -819,7 +843,7 @@ def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, i
             JOIN groups g ON g.id = a.group_id
             JOIN dictations d ON d.id = a.dictation_id
             WHERE a.group_id = %s
-            GROUP BY a.id, g.title, d.title, d.language_code, d.level, d.sentences_count
+            GROUP BY a.id, g.title, d.title, d.language_code, d.level, d.sentences_count, d.cover_filename
             ORDER BY MAX(abd.day_date) DESC NULLS LAST, a.id DESC
             """,
             (group_id,),
@@ -834,6 +858,7 @@ def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, i
             a["dictation_language_code"] = r.get("dictation_language_code")
             a["dictation_level"] = r.get("dictation_level")
             a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
+            a["dictation_cover_filename"] = r.get("dictation_cover_filename")
 
             day_dates = r.get("day_dates") or []
             day_required = r.get("day_required") or []
@@ -857,7 +882,10 @@ def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, i
                 from routes.index import get_cover_url_for_id
 
                 lang = a.get("dictation_language_code")
-                a["dictation_cover_url"] = get_cover_url_for_id(f"dict_{a.get('dictation_id')}", lang)
+                a["dictation_cover_url"] = get_cover_url_for_id(
+                    f"dict_{a.get('dictation_id')}", lang,
+                    cover_filename=a.get("dictation_cover_filename"),
+                )
             except Exception:
                 a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
             result.append(a)
@@ -886,7 +914,8 @@ def list_my_assignments_for_student(student_user_id: int, *, for_date: Any) -> l
                    d.title AS dictation_title,
                    d.language_code AS dictation_language_code,
                    d.level AS dictation_level,
-                   d.sentences_count AS dictation_sentences_count
+                   d.sentences_count AS dictation_sentences_count,
+                   d.cover_filename AS dictation_cover_filename
             FROM assignments a
             JOIN assignments_by_date abd ON abd.assignment_id = a.id
             JOIN groups g ON g.id = a.group_id
@@ -990,12 +1019,16 @@ def list_my_assignments_for_student(student_user_id: int, *, for_date: Any) -> l
             a["dictation_language_code"] = r.get("dictation_language_code")
             a["dictation_level"] = r.get("dictation_level")
             a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
+            a["dictation_cover_filename"] = r.get("dictation_cover_filename")
 
             try:
                 from routes.index import get_cover_url_for_id
 
                 lang = a.get("dictation_language_code")
-                a["dictation_cover_url"] = get_cover_url_for_id(f"dict_{a.get('dictation_id')}", lang)
+                a["dictation_cover_url"] = get_cover_url_for_id(
+                    f"dict_{a.get('dictation_id')}", lang,
+                    cover_filename=a.get("dictation_cover_filename"),
+                )
             except Exception:
                 a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
 

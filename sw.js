@@ -1175,8 +1175,13 @@ async function purgeDictationFromMediaCache(dictationId) {
         continue;
       }
 
-      // Обложка: /api/dictations_covers/<id>.webp
-      if (path === `/api/dictations_covers/${numericId}.webp` || path === `/api/dictations_covers/${dictKey}.webp`) {
+      // Обложка: /api/dictations_covers/<id>.webp + версионированные /api/dictations_covers/<id>_<ts>.webp
+      if (
+        path === `/api/dictations_covers/${numericId}.webp` ||
+        path === `/api/dictations_covers/${dictKey}.webp` ||
+        path.startsWith(`/api/dictations_covers/${numericId}_`) ||
+        path.startsWith(`/api/dictations_covers/${dictKey}_`)
+      ) {
         const ok = await cache.delete(req);
         if (ok) deleted += 1;
         continue;
@@ -1208,8 +1213,13 @@ async function purgeDictationCoverFromMediaCache(dictationId) {
     try {
       const path = new URL(req.url).pathname;
 
-      // Обложка: /api/dictations_covers/<id>.webp
-      if (path === `/api/dictations_covers/${numericId}.webp` || path === `/api/dictations_covers/${dictKey}.webp`) {
+      // Обложка: /api/dictations_covers/<id>.webp + версионированные /api/dictations_covers/<id>_<ts>.webp
+      if (
+        path === `/api/dictations_covers/${numericId}.webp` ||
+        path === `/api/dictations_covers/${dictKey}.webp` ||
+        path.startsWith(`/api/dictations_covers/${numericId}_`) ||
+        path.startsWith(`/api/dictations_covers/${dictKey}_`)
+      ) {
         const ok = await cache.delete(req);
         if (ok) deleted += 1;
       }
@@ -1284,6 +1294,67 @@ async function promoteDraftDictationCache(fromDictationId, toDictationId) {
   return { copiedFinal, copiedCover, fromId, toId };
 }
 
+async function purgeBookCoverFromMediaCache(bookId) {
+  // Обложка книги кешируется в RUNTIME_CACHE_UNBOUNDED (staleWhileRevalidateImage)
+  // с query-параметрами (?book_id=...&filename=...). Удаляем ВСЕ варианты для книги,
+  // включая legacy MEDIA_CACHE_PERSIST (старые версии SW складывали туда).
+  const bookKey = String(bookId || '').trim();
+  if (!bookKey) return { deleted: 0, bookId: bookKey };
+
+  let deleted = 0;
+  for (const cacheName of [RUNTIME_CACHE_UNBOUNDED, MEDIA_CACHE_PERSIST]) {
+    try {
+      const cache = await caches.open(cacheName);
+      const keys = await cache.keys();
+      for (const req of keys) {
+        try {
+          const url = new URL(req.url);
+          if (url.pathname === '/library/api/book-cover' && url.searchParams.get('book_id') === bookKey) {
+            const ok = await cache.delete(req);
+            if (ok) deleted += 1;
+          }
+        } catch (e) {
+          // игнорируем
+        }
+      }
+    } catch (e) {
+      // игнорируем
+    }
+  }
+
+  return { deleted, bookId: bookKey };
+}
+
+async function purgeAvatarFromMediaCache(userId) {
+  // Аватар кешируется в RUNTIME_CACHE_UNBOUNDED (staleWhileRevalidateImage)
+  // с query-параметрами (?user_id=...&size=...&filename=...). Удаляем ВСЕ варианты.
+  const userKey = String(userId || '').trim();
+  if (!userKey) return { deleted: 0, userId: userKey };
+
+  let deleted = 0;
+  for (const cacheName of [RUNTIME_CACHE_UNBOUNDED, MEDIA_CACHE_PERSIST]) {
+    try {
+      const cache = await caches.open(cacheName);
+      const keys = await cache.keys();
+      for (const req of keys) {
+        try {
+          const url = new URL(req.url);
+          if (url.pathname === '/user/api/avatar' && url.searchParams.get('user_id') === userKey) {
+            const ok = await cache.delete(req);
+            if (ok) deleted += 1;
+          }
+        } catch (e) {
+          // игнорируем
+        }
+      }
+    } catch (e) {
+      // игнорируем
+    }
+  }
+
+  return { deleted, userId: userKey };
+}
+
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   const { action, requestId } = data;
@@ -1344,6 +1415,18 @@ self.addEventListener('message', (event) => {
 
       if (action === 'purgeDictationCover') {
         const res = await purgeDictationCoverFromMediaCache(data.dictationId);
+        respond({ success: true, result: res });
+        return;
+      }
+
+      if (action === 'purgeBookCover') {
+        const res = await purgeBookCoverFromMediaCache(data.bookId);
+        respond({ success: true, result: res });
+        return;
+      }
+
+      if (action === 'purgeAvatar') {
+        const res = await purgeAvatarFromMediaCache(data.userId);
         respond({ success: true, result: res });
         return;
       }

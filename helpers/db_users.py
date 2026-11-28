@@ -448,7 +448,8 @@ def get_user_by_email(email: str) -> Optional[dict]:
                 'daily_money_plan',
                 'telegram_chat_id',
                 'telegram_link_code',
-                'telegram_self_reports_enabled'
+                'telegram_self_reports_enabled',
+                'avatar_filename'
             )
         """)
         # RealDictCursor возвращает словари, поэтому используем 'column_name' как ключ
@@ -463,6 +464,7 @@ def get_user_by_email(email: str) -> Optional[dict]:
         has_telegram_chat_id = 'telegram_chat_id' in columns
         has_telegram_link_code = 'telegram_link_code' in columns
         has_telegram_self_reports_enabled = 'telegram_self_reports_enabled' in columns
+        has_avatar_filename = 'avatar_filename' in columns
 
         # tr_* flags (learning languages)
         cur.execute("""
@@ -498,6 +500,8 @@ def get_user_by_email(email: str) -> Optional[dict]:
             select_fields.append("u.telegram_link_code")
         if has_telegram_self_reports_enabled:
             select_fields.append("u.telegram_self_reports_enabled")
+        if has_avatar_filename:
+            select_fields.append("u.avatar_filename")
 
         for c in tr_columns:
             select_fields.append(f"u.{c}")
@@ -565,6 +569,8 @@ def get_user_by_email(email: str) -> Optional[dict]:
             result["telegram_link_code"] = row.get("telegram_link_code")
         if has_telegram_self_reports_enabled and "telegram_self_reports_enabled" in row:
             result["telegram_self_reports_enabled"] = bool(row.get("telegram_self_reports_enabled"))
+        if has_avatar_filename:
+            result["avatar_filename"] = row.get("avatar_filename")
 
         try:
             for c in tr_columns:
@@ -870,6 +876,35 @@ def update_user(email: str, updates: dict) -> Optional[dict]:
         # Возвращаем обновленные данные пользователя
         return get_user_by_email(email)
         
+    finally:
+        cur.close()
+        conn.close()
+
+
+def set_user_avatar_filename(user_id: int, avatar_filename: Optional[str]) -> bool:
+    """Сохраняет версию аватара (timestamp_ms) в users.avatar_filename.
+
+    Возвращает True при успехе, False — если пользователь не найден или
+    колонка avatar_filename отсутствует.
+    """
+    conn, cur = get_db_cursor()
+    try:
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name='users' AND column_name='avatar_filename'
+        """)
+        if cur.fetchone() is None:
+            return False
+
+        cur.execute(
+            "UPDATE users SET avatar_filename = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s",
+            (avatar_filename, user_id),
+        )
+        if cur.rowcount == 0:
+            return False
+        conn.commit()
+        return True
     finally:
         cur.close()
         conn.close()

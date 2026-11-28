@@ -1682,7 +1682,7 @@ def api_planfact_report():
                     with conn2.cursor() as cur2:
                         cur2.execute(
                             """
-                            SELECT id, title, language_code, level
+                            SELECT id, title, language_code, level, cover_filename
                             FROM dictations
                             WHERE id = ANY(%s)
                             """,
@@ -1696,6 +1696,7 @@ def api_planfact_report():
                                         'title': rr.get('title'),
                                         'language_code': rr.get('language_code'),
                                         'level': rr.get('level'),
+                                        'cover_filename': rr.get('cover_filename'),
                                     }
                                 else:
                                     did = int(rr[0] or 0)
@@ -1703,6 +1704,7 @@ def api_planfact_report():
                                         'title': rr[1],
                                         'language_code': rr[2],
                                         'level': rr[3],
+                                        'cover_filename': rr[4] if len(rr) > 4 else None,
                                     }
                             except Exception:
                                 continue
@@ -1726,7 +1728,9 @@ def api_planfact_report():
                             it['dictation_level'] = meta.get('level')
                         if cover_fn:
                             lang = it.get('dictation_language_code') or meta.get('language_code')
-                            it['dictation_cover_url'] = cover_fn(f"dict_{did}", lang)
+                            it['dictation_cover_url'] = cover_fn(
+                                f"dict_{did}", lang, cover_filename=meta.get('cover_filename'),
+                            )
                         else:
                             it['dictation_cover_url'] = f"/static/data/covers/cover_{(it.get('dictation_language_code') or meta.get('language_code') or 'en')}.webp"
                     except Exception:
@@ -1741,7 +1745,10 @@ def api_planfact_report():
                         it['dictation_level'] = meta.get('level')
                         it['dictation_language_code'] = str(meta.get('language_code') or '')
                         if cover_fn:
-                            it['dictation_cover_url'] = cover_fn(f"dict_{did}", meta.get('language_code'))
+                            it['dictation_cover_url'] = cover_fn(
+                                f"dict_{did}", meta.get('language_code'),
+                                cover_filename=meta.get('cover_filename'),
+                            )
                         else:
                             it['dictation_cover_url'] = f"/static/data/covers/cover_{(meta.get('language_code') or 'en')}.webp"
                     except Exception:
@@ -3230,7 +3237,7 @@ def api_dictation_report_data():
             try:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT id, title, language_code, level FROM dictations WHERE id = ANY(%s)",
+                        "SELECT id, title, language_code, level, cover_filename FROM dictations WHERE id = ANY(%s)",
                         (dict_ids_list,),
                     )
                     for rr in (cur.fetchall() or []):
@@ -3240,6 +3247,7 @@ def api_dictation_report_data():
                             "title": str(_col(rr, 1, 'title') or 'Без названия'),
                             "language_code": dlang,
                             "level": _col(rr, 3, 'level'),
+                            "cover_filename": _col(rr, 4, 'cover_filename'),
                         }
                         if dlang:
                             lang_by_did[did] = dlang
@@ -3272,7 +3280,7 @@ def api_dictation_report_data():
             try:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT id, title, parent_id, root_book_id, original_language FROM books WHERE id = ANY(%s)",
+                        "SELECT id, title, parent_id, root_book_id, original_language, cover_filename FROM books WHERE id = ANY(%s)",
                         (book_ids,),
                     )
                     for rr in (cur.fetchall() or []):
@@ -3283,6 +3291,7 @@ def api_dictation_report_data():
                             "parent_id": _col(rr, 2, 'parent_id'),
                             "root_book_id": _col(rr, 3, 'root_book_id'),
                             "original_language": str(_col(rr, 4, 'original_language') or 'en'),
+                            "cover_filename": _col(rr, 5, 'cover_filename'),
                         }
             finally:
                 conn.close()
@@ -3299,7 +3308,7 @@ def api_dictation_report_data():
             try:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT id, title, parent_id, root_book_id, original_language FROM books WHERE id = ANY(%s)",
+                        "SELECT id, title, parent_id, root_book_id, original_language, cover_filename FROM books WHERE id = ANY(%s)",
                         (root_ids,),
                     )
                     for rr in (cur.fetchall() or []):
@@ -3310,6 +3319,7 @@ def api_dictation_report_data():
                             "parent_id": _col(rr, 2, 'parent_id'),
                             "root_book_id": _col(rr, 3, 'root_book_id'),
                             "original_language": str(_col(rr, 4, 'original_language') or 'en'),
+                            "cover_filename": _col(rr, 5, 'cover_filename'),
                         }
             finally:
                 conn.close()
@@ -3370,7 +3380,7 @@ def api_dictation_report_data():
                 "id": top_book['id'],
                 "title": top_book['title'],
                 "cover_url": (
-                    f"/library/api/book-cover?book_id={top_book['id']}&filename=cover.webp"
+                    f"/library/api/book-cover?book_id={top_book['id']}&filename={top_book.get('cover_filename') or 'cover.webp'}"
                     if int(top_book['id'] or 0) > 0 else ''
                 ),
                 "language": lang,
@@ -3401,7 +3411,9 @@ def api_dictation_report_data():
             meta = dict_meta.get(did) or {}
             dlang = str(meta.get('language_code') or lang_by_did.get(did) or 'en')
             dtitle = str(meta.get('title') or 'Без названия')
-            d_cover = get_cover_url_for_id(f"dict_{did}", dlang)
+            d_cover = get_cover_url_for_id(
+                f"dict_{did}", dlang, cover_filename=meta.get('cover_filename'),
+            )
 
             # Определяем книгу/раздел.
             book = books_by_id.get(book_links.get(did))

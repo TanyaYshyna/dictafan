@@ -419,12 +419,18 @@
         return;
       }
 
-      // Извлекаем URL обложки из карточки
+      // Извлекаем URL обложки из карточки.
+      // Приоритет отдаём data-cover-url (версионированный URL без ?v=),
+      // чтобы при смене обложки учителем модалка показала свежую версию.
       let coverUrl = '';
       try {
         if (cardEl) {
           const coverImg = cardEl.querySelector('.short-thumb img');
-          if (coverImg) coverUrl = coverImg.getAttribute('src') || '';
+          if (coverImg) {
+            coverUrl = coverImg.getAttribute('data-cover-url')
+              || coverImg.getAttribute('src')
+              || '';
+          }
         }
       } catch (e) {
       }

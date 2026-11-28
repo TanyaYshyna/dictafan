@@ -761,6 +761,15 @@
         try { closeBookViewModal(); } catch (e) { }
         showToast('Книга удалена', { durationMs: 1800 });
 
+        // 0. Чистим обложку книги из SW-кеша (все версии filename).
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ action: 'purgeBookCover', bookId: String(idNum) });
+          }
+        } catch (e) {
+          // purge не критичен
+        }
+
         // 1. Удаляем карточку из списка приватной библиотеки без полной перерисовки.
         try {
           if (window.PrivateLibraryModal && typeof window.PrivateLibraryModal.removeBook === 'function') {
@@ -1361,6 +1370,19 @@
           hideLoadingIndicator();
           showToast((data && data.error) ? data.error : 'Ошибка сохранения книги');
           return false;
+        }
+
+        // Обложка могла измениться (новая версия filename) — чистим старые
+        // варианты из SW-кеша, чтобы не показывать устаревшее изображение.
+        const savedBookId = data && data.book ? data.book.id : bookId;
+        if (savedBookId && hasCover) {
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+              navigator.serviceWorker.controller.postMessage({ action: 'purgeBookCover', bookId: String(savedBookId) });
+            }
+          } catch (e) {
+            // purge не критичен
+          }
         }
 
         setBookEditDirty(false);

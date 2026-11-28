@@ -22,6 +22,7 @@
         bindTimeSection();
         bindUsersDeleteSection();
         bindToolbar();
+        bindOneTimeSection();
 
         // Дождёмся инициализации UserManager (user_manager.js загружается в base.html)
         checkAccess();
@@ -150,6 +151,8 @@
                     recalcHistory();
                 } else if (action === 'admin-recalc-all') {
                     recalcAll();
+                } else if (action === 'admin-backfill-versioned') {
+                    backfillVersioned();
                 }
             });
         });
@@ -223,6 +226,92 @@
             })
             .catch(function () {
                 showToast('Ошибка соединения при пересчёте количества проходов', 'error');
+            });
+    }
+
+    // ----------------------------------------------------------------
+    // Одноразовые действия (временные)
+    // ----------------------------------------------------------------
+    function bindOneTimeSection() {
+        // Кнопка уже обрабатывается в bindToolbar через data-action,
+        // поэтому отдельная привязка не требуется.
+    }
+
+    function _renderBackfillResult(res) {
+        var el = document.getElementById('adminBackfillMessage');
+        if (!el) return;
+
+        if (!res) {
+            el.style.display = 'block';
+            el.className = 'admin-license-message error';
+            el.textContent = 'Пустой ответ сервера';
+            return;
+        }
+
+        var r = res.result || {};
+        var lines = [];
+        var kinds = [
+            ['dictations', 'Диктанты'],
+            ['books', 'Книги'],
+            ['avatars', 'Аватары']
+        ];
+        kinds.forEach(function (pair) {
+            var key = pair[0];
+            var label = pair[1];
+            var item = r[key] || {};
+            lines.push(
+                label + ': переименовано ' + (item.renamed || 0) +
+                ', пропущено ' + (item.skipped || 0) +
+                ', ошибок ' + (item.errors || 0)
+            );
+        });
+
+        el.style.display = 'block';
+        el.className = 'admin-license-message success';
+        el.textContent = 'Готово. ' + lines.join(' | ');
+    }
+
+    function backfillVersioned() {
+        var el = document.getElementById('adminBackfillMessage');
+        if (el) {
+            el.style.display = 'block';
+            el.className = 'admin-license-message';
+            el.textContent = 'Выполняется…';
+        }
+
+        var confirmed = window.confirm(
+            'Запустить бэкофилл версионированных имён?\\n\\n' +
+            'Будут переименованы legacy-файлы обложек (диктанты/книги) и аватаров в хранилище, ' +
+            'а в БД заполнены cover_filename / avatar_filename.\\n\\n' +
+            'Запустите это действие в тестовой И в продовой базе.'
+        );
+        if (!confirmed) {
+            if (el) { el.style.display = 'none'; }
+            return;
+        }
+
+        apiPost('/admin/api/backfill/versioned_filenames', {})
+            .then(function (data) {
+                if (data && data.success) {
+                    _renderBackfillResult(data);
+                    showToast('Бэкофилл завершён', 'success');
+                } else {
+                    var err = (data && data.error) ? data.error : 'Ошибка бэкофилла';
+                    if (el) {
+                        el.style.display = 'block';
+                        el.className = 'admin-license-message error';
+                        el.textContent = err;
+                    }
+                    showToast(err, 'error');
+                }
+            })
+            .catch(function () {
+                if (el) {
+                    el.style.display = 'block';
+                    el.className = 'admin-license-message error';
+                    el.textContent = 'Ошибка соединения при бэкофилле';
+                }
+                showToast('Ошибка соединения при бэкофилле', 'error');
             });
     }
 

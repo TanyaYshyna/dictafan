@@ -608,12 +608,14 @@ window.DictationKart = window.DictationKart || {
       const uniqueAudio = Array.from(new Set(allAudioUrls.filter(Boolean)));
 
       try {
-        const coverPath = numericId
-          ? `/api/dictations_covers/${encodeURIComponent(numericId)}.webp`
-          : '';
-        const coverToFetch = coverPath
-          ? `${coverPath}${coverPath.includes('?') ? '&' : '?'}ts=${Date.now()}`
-          : '';
+       const coverPath = (coverUrl && String(coverUrl).trim())
+         ? String(coverUrl).trim()
+         : (numericId
+             ? `/api/dictations_covers/${encodeURIComponent(numericId)}.webp`
+             : '');
+       const coverToFetch = coverPath
+         ? `${coverPath}${coverPath.includes('?') ? '&' : '?'}ts=${Date.now()}`
+         : '';
 
         try {
           const overlay = document.getElementById('loading-overlay');

@@ -45,10 +45,22 @@
     }
   }
 
+  function hasVersionParam(url) {
+    try {
+      return /[?&]filename=/.test(String(url || ''));
+    } catch (e) {
+      return false;
+    }
+  }
+
   function withCacheBust(url) {
     try {
       const u = String(url || '');
       if (!u) return u;
+
+      // Версионированный URL (с filename=...) уже уникален: лишний ?v=
+      // только плодит дубли в кеше SW. Возвращаем как есть.
+      if (hasVersionParam(u)) return u;
 
       if (u.startsWith('/user/api/avatar')) {
         const uploadedV = getAvatarUploadedVersion();
@@ -73,6 +85,10 @@
       }
       const u = String(url || '');
       if (!u) return u;
+
+      // Версионированный URL уже содержит filename=... — не добавляем ?v=.
+      if (hasVersionParam(u)) return u;
+
       const v = (version !== undefined && version !== null && String(version).trim())
         ? String(version).trim()
         : getAppBuildValue();

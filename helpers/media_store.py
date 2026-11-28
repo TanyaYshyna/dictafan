@@ -48,38 +48,106 @@ def _static_data_dir() -> str:
     return os.path.join(static_base, "data")
 
 
-def dictation_cover_remote_path(numeric_id) -> str:
-    """Ключ обложки диктанта в объектном хранилище (плоский, не папка)."""
-    return f"dictations_covers/{numeric_id}.webp"
+def make_dictation_cover_filename(numeric_id, timestamp_ms=None) -> str:
+    """Возвращает имя файла обложки диктанта.
+
+    Без timestamp_ms — плоское legacy-имя (например, "145.webp").
+    С timestamp_ms — версионированное имя (например, "145_1732780800123.webp"),
+    которое меняется только тогда, когда реально меняется сама обложка.
+    """
+    numeric_id = str(numeric_id)
+    if timestamp_ms is None:
+        return f"{numeric_id}.webp"
+    return f"{numeric_id}_{int(timestamp_ms)}.webp"
 
 
-def dictation_cover_local_path(numeric_id) -> str:
-    """Путь к обложке диктанта в локальном read-through кеше."""
-    return os.path.join(_static_data_dir(), "dictations_covers", f"{numeric_id}.webp")
+def dictation_cover_remote_path(cover_name) -> str:
+    """Ключ обложки диктанта в объектном хранилище (плоский, не папка).
+
+    cover_name — либо числовой id (legacy, "145"), либо полное имя файла,
+    включая версионированное (например, "145_1732780800123.webp").
+    """
+    cover_name = str(cover_name)
+    if not cover_name.endswith(".webp"):
+        cover_name = f"{cover_name}.webp"
+    return f"dictations_covers/{cover_name}"
 
 
-def book_cover_remote_path(book_id) -> str:
-    """Ключ обложки книги в объектном хранилище (плоский, не папка)."""
-    return f"books_covers/{book_id}.webp"
+def dictation_cover_local_path(cover_name) -> str:
+    """Путь к обложке диктанта в локальном read-through кеше.
+
+    cover_name — либо числовой id (legacy), либо полное имя файла,
+    включая версионированное.
+    """
+    cover_name = str(cover_name)
+    if not cover_name.endswith(".webp"):
+        cover_name = f"{cover_name}.webp"
+    return os.path.join(_static_data_dir(), "dictations_covers", cover_name)
 
 
-def book_cover_local_path(book_id) -> str:
-    """Путь к обложке книги в локальном read-through кеше."""
-    return os.path.join(_static_data_dir(), "books_covers", f"{book_id}.webp")
+def make_book_cover_filename(book_id, timestamp_ms=None) -> str:
+    """Возвращает имя файла обложки книги.
+
+    Без timestamp_ms — плоское legacy-имя (например, "123.webp").
+    С timestamp_ms — версионированное имя (например, "123_1732780800123.webp"),
+    которое меняется только тогда, когда реально меняется сама обложка.
+    """
+    book_id = str(book_id)
+    if timestamp_ms is None:
+        return f"{book_id}.webp"
+    return f"{book_id}_{int(timestamp_ms)}.webp"
 
 
-def avatar_remote_path(user_id, size: str = "large") -> str:
+def book_cover_remote_path(cover_name) -> str:
+    """Ключ обложки книги в объектном хранилище (плоский, не папка).
+
+    cover_name — либо числовой id (legacy, "123"), либо полное имя файла,
+    включая версионированное (например, "123_1732780800123.webp").
+    """
+    cover_name = str(cover_name)
+    if not cover_name.endswith(".webp"):
+        cover_name = f"{cover_name}.webp"
+    return f"books_covers/{cover_name}"
+
+
+def book_cover_local_path(cover_name) -> str:
+    """Путь к обложке книги в локальном read-through кеше.
+
+    cover_name — либо числовой id (legacy), либо полное имя файла,
+    включая версионированное.
+    """
+    cover_name = str(cover_name)
+    if not cover_name.endswith(".webp"):
+        cover_name = f"{cover_name}.webp"
+    return os.path.join(_static_data_dir(), "books_covers", cover_name)
+
+
+def make_avatar_filename(size: str = "large", version=None) -> str:
+    """Возвращает имя файла аватара.
+
+    size: 'large' -> avatar[_{version}].webp, иначе avatar_min[_{version}].webp.
+    version=None — legacy-имя без версии (avatar.webp / avatar_min.webp);
+    version=<timestamp_ms> — версионированное имя (avatar_1732780800123.webp).
+    """
+    base = "avatar" if size == "large" else "avatar_min"
+    if version is None:
+        return f"{base}.webp"
+    return f"{base}_{int(version)}.webp"
+
+
+def avatar_remote_path(user_id, size: str = "large", version=None) -> str:
     """Ключ аватара в объектном хранилище.
 
     size: 'large' -> avatar.webp, иначе -> avatar_min.webp.
+    version — timestamp_ms для версионированного имени.
     """
-    filename = "avatar.webp" if size == "large" else "avatar_min.webp"
+    filename = make_avatar_filename(size, version)
     return f"avatars/user_{user_id}/{filename}"
 
 
-def avatar_local_path(user_id, size: str = "large") -> str:
+def avatar_local_path(user_id, size: str = "large", version=None) -> str:
     """Путь к аватару в локальном read-through кеше."""
-    filename = "avatar.webp" if size == "large" else "avatar_min.webp"
+    filename = make_avatar_filename(size, version)
     return os.path.join(_static_data_dir(), "users", f"user_{user_id}", filename)
 
 
@@ -146,25 +214,41 @@ def upload_image(local_path, remote_path, invalidate_local_path=None, list_prefi
     return True
 
 
-def upload_dictation_cover(numeric_id, local_src_path) -> bool:
+def upload_dictation_cover(numeric_id, local_src_path):
     """Загружает обложку диктанта из локального файла в хранилище.
 
     local_src_path — путь к временному файлу (например, temp/<id>/cover.webp).
-    Никакие локальные копии на диске Railway НЕ создаются.
+    Файл загружается под версионированным именем "<numeric_id>_<timestamp_ms>.webp",
+    чтобы обновлённая обложка гарантированно получала новый URL и не отдавалась
+    из устаревшего кеша (service worker кеширует обложки по пути без query).
+
+    Returns:
+        Имя версионированного файла (например, "145_1732780800123.webp") при
+        успехе, иначе None.
     """
-    return upload_image(
+    import time
+
+    filename = make_dictation_cover_filename(numeric_id, timestamp_ms=int(time.time() * 1000))
+    ok = upload_image(
         local_src_path,
-        dictation_cover_remote_path(numeric_id),
-        invalidate_local_path=dictation_cover_local_path(numeric_id),
+        dictation_cover_remote_path(filename),
+        invalidate_local_path=dictation_cover_local_path(filename),
         list_prefix="dictations_covers/",
     )
+    return filename if ok else None
 
 
 def save_book_cover(book_id, creator_user_id, cover_file):
     """Обрабатывает и сохраняет обложку книги (200x200 webp) в хранилище.
 
+    Файл загружается под версионированным именем "<book_id>_<timestamp_ms>.webp",
+    чтобы обновлённая обложка гарантированно получала новый URL и не отдавалась
+    из устаревшего кеша (service worker кеширует обложки книг по полному URL,
+    включая query, поэтому новое имя файла даёт новый cache key).
+
     Returns:
-        Канонический URL обложки книги или None в случае ошибки.
+        Имя версионированного файла (например, "123_1732780800123.webp") при
+        успехе, иначе None.
     """
     from PIL import Image
 
@@ -198,6 +282,9 @@ def save_book_cover(book_id, creator_user_id, cover_file):
             image = image.resize((200, 200), Image.Resampling.LANCZOS)
 
         import tempfile
+        import time
+
+        filename = make_book_cover_filename(book_id, timestamp_ms=int(time.time() * 1000))
 
         tmp = tempfile.NamedTemporaryFile(prefix=f"book_{book_id}_", suffix=".webp", delete=False)
         tmp_path = tmp.name
@@ -207,14 +294,12 @@ def save_book_cover(book_id, creator_user_id, cover_file):
             image.save(tmp_path, "WEBP", quality=90)
             ok = upload_image(
                 tmp_path,
-                book_cover_remote_path(book_id),
-                invalidate_local_path=book_cover_local_path(book_id),
+                book_cover_remote_path(filename),
+                invalidate_local_path=book_cover_local_path(filename),
+                list_prefix="books_covers/",
             )
             if ok:
-                return (
-                    f"/library/api/book-cover?book_id={book_id}"
-                    f"&user_id={creator_user_id}&filename=cover.webp"
-                )
+                return filename
             return None
         finally:
             try:
@@ -230,16 +315,23 @@ def save_avatar(user_id, image_file):
     """Обрабатывает и сохраняет аватар пользователя.
 
     Создаёт две версии (large 100x100 и small 40x40), кладёт их в локальный
-    read-through кеш и загружает в объектное хранилище.
+    read-through кеш и загружает в объектное хранилище под версионированными
+    именами avatar_<ts>.webp / avatar_min_<ts>.webp, чтобы смена аватара
+    гарантированно давала новый URL.
 
     Returns:
-        (large_local_path, small_local_path) — пути в локальном кеше.
+        version — строка timestamp_ms (например, "1732780800123"), которая
+        используется для построения URL и сохраняется в users.avatar_filename.
         При ошибке поднимает исключение (обрабатывается вызывающим роутом).
     """
     from PIL import Image
 
     if not getattr(image_file, "content_type", "").startswith("image/"):
         raise ValueError("File must be an image")
+
+    import time
+
+    version = str(int(time.time() * 1000))
 
     image = Image.open(image_file.stream)
 
@@ -249,8 +341,8 @@ def save_avatar(user_id, image_file):
     small = image.copy()
     small.thumbnail((40, 40), Image.Resampling.LANCZOS)
 
-    large_path = avatar_local_path(user_id, "large")
-    small_path = avatar_local_path(user_id, "small")
+    large_path = avatar_local_path(user_id, "large", version=version)
+    small_path = avatar_local_path(user_id, "small", version=version)
 
     os.makedirs(os.path.dirname(large_path), exist_ok=True)
     large.save(large_path, "WEBP", quality=85)
@@ -258,10 +350,18 @@ def save_avatar(user_id, image_file):
 
     # Объектное хранилище — источник истины. Локальный кеш создан выше только
     # для немедленной отдачи; он в любой момент может быть пересоздан из хранилища.
-    upload_image(large_path, avatar_remote_path(user_id, "large"))
-    upload_image(small_path, avatar_remote_path(user_id, "small"))
+    upload_image(
+        large_path,
+        avatar_remote_path(user_id, "large", version=version),
+        list_prefix=f"avatars/user_{user_id}/",
+    )
+    upload_image(
+        small_path,
+        avatar_remote_path(user_id, "small", version=version),
+        list_prefix=f"avatars/user_{user_id}/",
+    )
 
-    return large_path, small_path
+    return version
 
 
 # ----------------------------------------------------------------------

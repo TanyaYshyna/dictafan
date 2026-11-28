@@ -67,6 +67,10 @@
                     <i data-lucide="trash-2"></i>
                     <span>Удаление пользователей</span>
                 </button>
+                <button class="admin-panel__tab-btn" data-tab="onetime" type="button">
+                    <i data-lucide="zap"></i>
+                    <span>Одноразовые действия</span>
+                </button>
             </div>
 
             <div class="admin-panel__tabs-body">
@@ -325,6 +329,24 @@
                             <div id="adminUsersDeleteTableWrap" class="admin-users-delete__table-wrap"></div>
                             <div id="adminUsersDeleteMessage" class="admin-license-message" style="display: none;"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: одноразовые действия -->
+                <div id="admin-tab-onetime" class="admin-panel__tab-content">
+                    <div class="admin-panel__tab-inner">
+                        <div class="admin-tool-cards">
+                            <div class="admin-tool-card">
+                                <button class="tool-palette-btn admin-toolbar__btn" type="button" data-action="admin-backfill-versioned" title="Бэкофилл версионированных обложек и аватаров">
+                                    <i data-lucide="file-archive"></i>
+                                </button>
+                                <div class="admin-tool-card__text">
+                                    <div class="admin-tool-card__title">Бэкофилл версионированных имён</div>
+                                    <div class="admin-tool-card__desc">Переименовать legacy-обложки диктантов/книг и аватары в хранилище и заполнить cover_filename/avatar_filename в БД. Одноразово, для обеих баз (тест + прод).</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="adminBackfillMessage" class="admin-license-message" style="display: none;"></div>
                     </div>
                 </div>
 

@@ -91,7 +91,7 @@ def api_desk_items():
               AND column_name IN ('tr_en','tr_uk','tr_sv','tr_be','tr_ru',
                                   'tr_de','tr_fr','tr_es','tr_it','tr_tr',
                                   'tr_ar','tr_pl','tr_nl','tr_no','sentences_count','audio_order','author_materials_url',
-                                  'points','points_max'))
+                                  'points','points_max','cover_filename'))
               OR (table_name = 'desk_items'
               AND column_name IN ('planned_date'))
             """
@@ -141,6 +141,11 @@ def api_desk_items():
             if "points_max" in dictation_cols
             else "0 AS points_max"
         )
+        cover_filename_sql = (
+            "d.cover_filename AS cover_filename"
+            if "cover_filename" in dictation_cols
+            else "NULL AS cover_filename"
+        )
         planned_date_sql = (
             "di.planned_date"
             if "planned_date" in desk_items_cols
@@ -163,6 +168,7 @@ def api_desk_items():
                 {author_materials_url_sql},
                 {points_sql},
                 {points_max_sql},
+                {cover_filename_sql},
                 (SELECT DISTINCT language_code
                  FROM dictation_sentences
                  WHERE dictation_id = d.id AND language_code != d.language_code
@@ -179,7 +185,11 @@ def api_desk_items():
         for row in rows:
             dictation_id_str = f"dict_{row['dictation_id']}"
             try:
-                cover_url = get_cover_url_for_id(dictation_id_str, row["language_code"])
+                cover_url = get_cover_url_for_id(
+                    dictation_id_str,
+                    row["language_code"],
+                    cover_filename=row.get("cover_filename"),
+                )
                 logger.debug("Обложка для диктанта %s (язык %s): %s", dictation_id_str, row["language_code"], cover_url)
             except Exception as e:
                 logger.warning("Ошибка получения обложки для диктанта %s: %s", dictation_id_str, e, exc_info=True)

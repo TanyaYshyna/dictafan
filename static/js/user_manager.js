@@ -833,14 +833,24 @@ class UserManager {
 
       if (response.ok) {
         const result = await response.json();
-        
+
+        // Новая версия аватара — чистим старые варианты из SW-кеша,
+        // чтобы не показывать устаревшее изображение после перезагрузки.
+        try {
+          const userId = this.userData && this.userData.id != null ? String(this.userData.id) : '';
+          if (userId && navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ action: 'purgeAvatar', userId });
+          }
+        } catch (e) {
+          // purge не критичен
+        }
+
         // Обновляем userData с новой информацией об аватаре
         if (this.userData) {
-          const uploadedVersion = new Date().toISOString();
           this.userData.avatar = {
             large: result.avatar_urls.large,
             small: result.avatar_urls.small,
-            uploaded: uploadedVersion
+            uploaded: result.avatar_filename || ''
           };
         }
         

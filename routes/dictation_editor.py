@@ -1367,15 +1367,27 @@ def save_dictation_final():
                 numeric_id = str(dictation_id).split('_', 1)[1] if str(dictation_id).startswith('dict_') else str(dictation_id)
 
                 # Обложка хранится ТОЛЬКО в объектном хранилище (R2). Локальные
-                # копии на диске Railway больше не создаются — ни в
-                # static/data/dictations/<id>/cover.webp, ни в
-                # static/data/dictations_covers/<id>.webp. Единственный источник
-                # истины для обложки теперь R2, а /api/dictations_covers/<id>.webp
-                # при первом GET сам скачивает её в свой read-through кеш.
+                # копии на диске Railway больше не создаются. Файл получает
+                # версионированное имя "<id>_<timestamp_ms>.webp", чтобы обновлённая
+                # обложка гарантированно получала новый URL и не отдавалась из
+                # устаревшего кеша (service worker кеширует обложки по пути без query).
                 # Запись полностью делегирована единому модулю helpers/media_store.py.
                 from helpers.media_store import upload_dictation_cover
 
-                upload_dictation_cover(numeric_id, cover_src)
+                cover_filename = upload_dictation_cover(numeric_id, cover_src)
+                if cover_filename:
+                    # ТРЕТИЙ UPDATE за запрос: записываем cover_filename в БД.
+                    # Каждый UPDATE ставит updated_at = CURRENT_TIMESTAMP, поэтому
+                    # saved_updated_at нужно пере-снять с ФИНАЛЬНОГО апдейта.
+                    try:
+                        final_cover_update = update_dictation(
+                            dictation_id=int(db_id),
+                            cover_filename=cover_filename,
+                        )
+                        if final_cover_update and final_cover_update.get('updated_at'):
+                            saved_updated_at = final_cover_update.get('updated_at')
+                    except Exception:
+                        pass
             else:
                 logger.warning(f"⚠️ Ковер не найден в temp папке: {temp_path}/cover.webp")
 

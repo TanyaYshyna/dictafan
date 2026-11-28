@@ -720,9 +720,12 @@ def set_dictation_translation_flags(dictation_id: int, flags: dict) -> None:
         conn.close()
 
 
+_COVER_FILENAME_UNSET = object()
+
+
 def update_dictation(dictation_id, title=None, language_code=None, level=None,
                     is_public=None, speakers=None, audio_user_shared=None, title_translations=None, author_materials_url=None, sentences_count=None,
-                    audio_order=None, is_first_load=None):
+                    audio_order=None, is_first_load=None, cover_filename=_COVER_FILENAME_UNSET):
     """
     Обновляет диктант в БД
     
@@ -739,6 +742,7 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
         author_materials_url: URL на материалы автора (если None - не обновляется)
         audio_order: Режим озвучки: 'f' (файл), 'm' (микрофон), '' (авто). None — не обновлять.
         is_first_load: Флаг "Диктант для первой загрузки" (если None - не обновляется)
+        cover_filename: Имя версионированного файла обложки (если не _COVER_FILENAME_UNSET - обновляется, None - очистка)
     
     Returns:
         dict: Обновлённые данные диктанта
@@ -761,6 +765,14 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 WHERE table_name='dictations' AND column_name='is_first_load'
             """)
             has_is_first_load = cur.fetchone() is not None
+
+            # Проверяем, существует ли колонка cover_filename
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='cover_filename'
+            """)
+            has_cover_filename = cur.fetchone() is not None
             
             # Формируем список обновляемых полей
             updates = []
@@ -812,6 +824,11 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
             if has_is_first_load and is_first_load is not None:
                 updates.append("is_first_load = %s")
                 values.append(bool(is_first_load))
+
+            # cover_filename: обновляем только если колонка существует и значение явно передано
+            if has_cover_filename and cover_filename is not _COVER_FILENAME_UNSET:
+                updates.append("cover_filename = %s")
+                values.append(cover_filename)
             
             # Всегда обновляем updated_at
             updates.append("updated_at = CURRENT_TIMESTAMP")
@@ -830,6 +847,8 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 returning_cols.append("author_materials_url")
             if has_is_first_load:
                 returning_cols.append("is_first_load")
+            if has_cover_filename:
+                returning_cols.append("cover_filename")
             returning_cols.extend(["created_at", "updated_at"])
             
             query = f"""
@@ -868,6 +887,11 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 idx += 1
             else:
                 dictation['is_first_load'] = False
+            if has_cover_filename:
+                dictation['cover_filename'] = row[idx]
+                idx += 1
+            else:
+                dictation['cover_filename'] = None
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             
@@ -907,6 +931,14 @@ def get_dictation_by_id(dictation_id):
                 WHERE table_name='dictations' AND column_name='is_first_load'
             """)
             has_is_first_load = cur.fetchone() is not None
+
+            # Проверяем, существует ли колонка cover_filename
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='cover_filename'
+            """)
+            has_cover_filename = cur.fetchone() is not None
             
             select_cols = [
                 "id", "title", "language_code", "level", "owner_id", "is_public",
@@ -916,6 +948,8 @@ def get_dictation_by_id(dictation_id):
                 select_cols.append("author_materials_url")
             if has_is_first_load:
                 select_cols.append("is_first_load")
+            if has_cover_filename:
+                select_cols.append("cover_filename")
             select_cols.extend(["created_at", "updated_at"])
             
             cur.execute(
@@ -954,6 +988,11 @@ def get_dictation_by_id(dictation_id):
                 idx += 1
             else:
                 dictation['is_first_load'] = False
+            if has_cover_filename:
+                dictation['cover_filename'] = row[idx]
+                idx += 1
+            else:
+                dictation['cover_filename'] = None
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             
