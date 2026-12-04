@@ -579,27 +579,15 @@ def delete_dictation(dictation_id):
             except Exception:
                 pass
 
-            # Удаляем каноническую (legacy) обложку и версионированную, если она была
+            # Удаляем ВСЕ обложки диктанта (legacy "<id>.webp" + версионированные
+            # "<id>_<ts>.webp") через единый модуль helpers/media_store.py, чтобы
+            # в хранилище не оставались orphan-файлы после удаления диктанта.
             try:
+                from helpers.media_store import delete_all_dictation_cover_files
+
                 numeric_id = dictation_id.replace('dict_', '')
-                cover_paths = [f"dictations_covers/{numeric_id}.webp"]
-
-                # Версионированная обложка хранится в dictations.cover_filename
-                # (например, "145_1732780800123.webp"). Пробуем получить её из БД.
-                try:
-                    versioned = d.get('cover_filename') if 'd' in locals() and d else None
-                except Exception:
-                    versioned = None
-                if versioned and versioned != f"{numeric_id}.webp":
-                    cover_paths.append(f"dictations_covers/{versioned}")
-
-                for cover_path in cover_paths:
-                    try:
-                        if storage.file_exists(cover_path):
-                            if storage.delete_file(cover_path):
-                                removed_from_b2 = True
-                    except Exception:
-                        pass
+                if delete_all_dictation_cover_files(numeric_id) > 0:
+                    removed_from_b2 = True
             except Exception:
                 pass
         except Exception as e:

@@ -23,6 +23,7 @@ routes/user_routes.py (аватары).
 
 import logging
 import os
+import re
 
 from helpers.storage import get_storage
 
@@ -214,6 +215,143 @@ def upload_image(local_path, remote_path, invalidate_local_path=None, list_prefi
     return True
 
 
+def _delete_old_cover_files(list_prefix: str, numeric_id, keep_name: str, local_path_fn) -> int:
+    """Удаляет все старые файлы обложки с данным числовым id, кроме keep_name.
+
+    Старые обложки живут под тем же числовым id, но с другим версионирующим
+    суффиксом: "<id>.webp" (legacy) и "<id>_<timestamp_ms>.webp" (версионированные).
+    После записи нового файла в БД старые должны быть удалены из хранилища,
+    чтобы не копились бесконечные версии одной и той же обложки.
+
+    Параметры:
+        list_prefix  — префикс ключей в хранилище ("dictations_covers/" / "books_covers/").
+        numeric_id   — числовой id диктанта/книги.
+        keep_name    — имя файла, которое НЕ удаляем (только что записанное).
+        local_path_fn — функция построения пути локального read-through кеша для base-имени.
+
+    Returns:
+        Количество удалённых файлов.
+    """
+    storage = get_storage()
+    if not storage.enabled:
+        return 0
+
+    try:
+        names = storage.list_files(list_prefix)
+    except Exception as e:
+        logger.warning("Не удалось получить список обложек %s: %s", list_prefix, e)
+        return 0
+
+    keep = str(keep_name or "")
+    # Только файлы именно этого id: "<id>.webp" или "<id>_<digits>.webp".
+    # Полный матч гарантирует, что id=14 не зацепит файл "145.webp".
+    pattern = re.compile(rf"^{re.escape(str(numeric_id))}(?:_\d+)?\.webp$")
+
+    deleted = 0
+    for name in names or []:
+        base = str(name).rsplit("/", 1)[-1]
+        if base == keep:
+            continue
+        if not pattern.fullmatch(base):
+            continue
+        try:
+            if storage.delete_file(name):
+                logger.info("🗑️ Удалена старая обложка из хранилища: %s", name)
+                deleted += 1
+        except Exception as e:
+            logger.warning("Не удалось удалить старую обложку %s: %s", name, e)
+
+        # Инвалидируем локальный read-through кеш старого файла, если он есть.
+        if local_path_fn:
+            try:
+                lp = local_path_fn(base)
+                if os.path.exists(lp):
+                    os.remove(lp)
+                    logger.info("🧹 Удалён старый локальный кеш обложки: %s", lp)
+            except Exception:
+                pass
+
+    return deleted
+
+
+def delete_old_dictation_cover_files(numeric_id, keep_name) -> int:
+    """Удаляет все старые обложки диктанта из хранилища, кроме keep_name."""
+    return _delete_old_cover_files(
+        "dictations_covers/", numeric_id, keep_name, dictation_cover_local_path,
+    )
+
+
+def delete_old_book_cover_files(book_id, keep_name) -> int:
+    """Удаляет все старые обложки книги из хранилища, кроме keep_name."""
+    return _delete_old_cover_files(
+        "books_covers/", book_id, keep_name, book_cover_local_path,
+    )
+
+
+def delete_all_dictation_cover_files(numeric_id) -> int:
+    """Удаляет ВСЕ обложки диктанта из хранилища (legacy и версионированные).
+
+    Используется при полном удалении диктанта. Удаляет:
+      - legacy-файл "<id>.webp";
+      - все версионированные "<id>_<timestamp_ms>.webp".
+    """
+    storage = get_storage()
+    if not storage.enabled:
+        return 0
+
+    deleted = 0
+    numeric_id = str(numeric_id)
+
+    try:
+        if storage.delete_file(f"dictations_covers/{numeric_id}.webp"):
+            deleted += 1
+            logger.info("🗑️ Удалена legacy-обложка диктанта: %s.webp", numeric_id)
+    except Exception as e:
+        logger.warning("Не удалось удалить legacy-обложку диктанта %s: %s", numeric_id, e)
+
+    try:
+        removed = storage.delete_prefix(f"dictations_covers/{numeric_id}_")
+        if removed:
+            deleted += int(removed)
+            logger.info("🗑️ Удалены версионированные обложки диктанта %s: %s файлов", numeric_id, removed)
+    except Exception as e:
+        logger.warning("Не удалось удалить версионированные обложки диктанта %s: %s", numeric_id, e)
+
+    return deleted
+
+
+def delete_all_book_cover_files(book_id) -> int:
+    """Удаляет ВСЕ обложки книги из хранилища (legacy и версионированные).
+
+    Используется при полном удалении книги. Удаляет:
+      - legacy-файл "<id>.webp";
+      - все версионированные "<id>_<timestamp_ms>.webp".
+    """
+    storage = get_storage()
+    if not storage.enabled:
+        return 0
+
+    deleted = 0
+    book_id = str(book_id)
+
+    try:
+        if storage.delete_file(f"books_covers/{book_id}.webp"):
+            deleted += 1
+            logger.info("🗑️ Удалена legacy-обложка книги: %s.webp", book_id)
+    except Exception as e:
+        logger.warning("Не удалось удалить legacy-обложку книги %s: %s", book_id, e)
+
+    try:
+        removed = storage.delete_prefix(f"books_covers/{book_id}_")
+        if removed:
+            deleted += int(removed)
+            logger.info("🗑️ Удалены версионированные обложки книги %s: %s файлов", book_id, removed)
+    except Exception as e:
+        logger.warning("Не удалось удалить версионированные обложки книги %s: %s", book_id, e)
+
+    return deleted
+
+
 def upload_dictation_cover(numeric_id, local_src_path):
     """Загружает обложку диктанта из локального файла в хранилище.
 
@@ -235,6 +373,13 @@ def upload_dictation_cover(numeric_id, local_src_path):
         invalidate_local_path=dictation_cover_local_path(filename),
         list_prefix="dictations_covers/",
     )
+    if ok:
+        # Новый файл записан — старые версии обложки этого диктанта удаляем,
+        # чтобы в хранилище не копились бесконечные "<id>_<ts>.webp".
+        try:
+            delete_old_dictation_cover_files(numeric_id, filename)
+        except Exception as e:
+            logger.warning("Не удалось удалить старые обложки диктанта %s: %s", numeric_id, e)
     return filename if ok else None
 
 
@@ -299,6 +444,12 @@ def save_book_cover(book_id, creator_user_id, cover_file):
                 list_prefix="books_covers/",
             )
             if ok:
+                # Новый файл записан — старые версии обложки этой книги удаляем,
+                # чтобы в хранилище не копились бесконечные "<book_id>_<ts>.webp".
+                try:
+                    delete_old_book_cover_files(book_id, filename)
+                except Exception as e:
+                    logger.warning("Не удалось удалить старые обложки книги %s: %s", book_id, e)
                 return filename
             return None
         finally:

@@ -949,13 +949,14 @@ def api_delete_book(book_id: int):
     # 2. Очистка B2: обложки книг, аудио диктантов, обложки диктантов.
     storage = get_storage()
 
+    from helpers.media_store import (
+        delete_all_book_cover_files,
+        delete_all_dictation_cover_files,
+    )
+
     for bid in deleted_book_ids:
         try:
-            if storage.enabled:
-                # Legacy-имя обложки
-                storage.delete_file(f"books_covers/{bid}.webp")
-                # Версионированные имена "<bid>_<timestamp_ms>.webp"
-                storage.delete_prefix(f"books_covers/{bid}_")
+            delete_all_book_cover_files(bid)
         except Exception as exc:
             logger.warning("Не удалось удалить обложку книги %s из хранилища: %s", bid, exc)
 
@@ -967,10 +968,7 @@ def api_delete_book(book_id: int):
         except Exception as exc:
             logger.warning("Не удалось удалить аудио диктанта %s из хранилища: %s", dictation_id_str, exc)
         try:
-            if storage.enabled:
-                cover_path = f"dictations_covers/{did}.webp"
-                if storage.file_exists(cover_path):
-                    storage.delete_file(cover_path)
+            delete_all_dictation_cover_files(did)
         except Exception as exc:
             logger.warning("Не удалось удалить обложку диктанта %s из хранилища: %s", did, exc)
 

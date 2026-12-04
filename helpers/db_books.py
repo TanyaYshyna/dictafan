@@ -372,6 +372,14 @@ def get_book_dictations(book_id: int) -> List[Dict[str, Any]]:
             WHERE table_name='dictations' AND column_name='is_first_load'
         """)
         has_is_first_load = cur.fetchone() is not None
+
+        # Проверяем, существует ли колонка cover_filename
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name='dictations' AND column_name='cover_filename'
+        """)
+        has_cover_filename = cur.fetchone() is not None
         
         select_cols = [
             "d.id",
@@ -385,6 +393,8 @@ def get_book_dictations(book_id: int) -> List[Dict[str, Any]]:
             select_cols.append("d.author_materials_url")
         if has_is_first_load:
             select_cols.append("d.is_first_load")
+        if has_cover_filename:
+            select_cols.append("d.cover_filename")
         select_cols.append("bd.order_index")
         
         query = f"""
@@ -414,6 +424,8 @@ def get_book_dictations(book_id: int) -> List[Dict[str, Any]]:
                 dictation_dict["author_materials_url"] = row.get("author_materials_url")
             if has_is_first_load:
                 dictation_dict["is_first_load"] = bool(row.get("is_first_load")) if row.get("is_first_load") is not None else False
+            if has_cover_filename:
+                dictation_dict["cover_filename"] = row.get("cover_filename")
             result.append(dictation_dict)
         return result
     finally:
@@ -1456,6 +1468,14 @@ def get_orphan_dictations(user_id: int) -> List[Dict[str, Any]]:
             WHERE table_name='dictations' AND column_name='is_first_load'
         """)
         has_is_first_load = cur.fetchone() is not None
+
+        # Проверяем, существует ли колонка cover_filename
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name='dictations' AND column_name='cover_filename'
+        """)
+        has_cover_filename = cur.fetchone() is not None
         
         # IMPORTANT:
         # - consider dictation "in a book" only if the referenced book exists
@@ -1474,6 +1494,8 @@ def get_orphan_dictations(user_id: int) -> List[Dict[str, Any]]:
             select_cols.append("d.author_materials_url")
         if has_is_first_load:
             select_cols.append("d.is_first_load")
+        if has_cover_filename:
+            select_cols.append("d.cover_filename")
         select_cols.append("d.created_at")
         
         query = f"""
@@ -1509,6 +1531,8 @@ def get_orphan_dictations(user_id: int) -> List[Dict[str, Any]]:
                 dictation_dict["author_materials_url"] = row.get("author_materials_url")
             if has_is_first_load:
                 dictation_dict["is_first_load"] = bool(row.get("is_first_load")) if row.get("is_first_load") is not None else False
+            if has_cover_filename:
+                dictation_dict["cover_filename"] = row.get("cover_filename")
             result.append(dictation_dict)
         
         return result
