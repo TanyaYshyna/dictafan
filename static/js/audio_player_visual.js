@@ -33,6 +33,7 @@ class AudioPlayerVisual {
 
         // Callbacks
         this.onPlayClick = null;
+        this.onPauseClick = null;
         this.onAudioTypeChange = null;
         this.onSpeedChange = null;
         this.onProgressSeek = null;
@@ -109,7 +110,11 @@ class AudioPlayerVisual {
         // Кнопка play/pause
         if (this.playButton) {
             this.playButton.addEventListener('click', () => {
-                if (this.onPlayClick) {
+                if (this.isPlaying) {
+                    if (this.onPauseClick) {
+                        this.onPauseClick();
+                    }
+                } else if (this.onPlayClick) {
                     this.onPlayClick();
                 }
             });
@@ -299,7 +304,7 @@ class AudioPlayerVisual {
         this.stopSync(); // Останавливаем предыдущую синхронизацию если есть
         
         const update = () => {
-            if (this.audioElement && !this.audioElement.paused && !this.audioElement.ended) {
+            if (this.audioElement && this.isPlaying && !this.audioElement.ended) {
                 const currentTime = this.audioElement.currentTime || 0;
                 const duration = this.audioElement.duration || 0;
                 this.updateTime(currentTime, duration);
@@ -389,6 +394,13 @@ class AudioPlayerVisual {
      */
     setOnPlayClick(callback) {
         this.onPlayClick = callback;
+    }
+
+    /**
+     * Установить callback для клика по pause
+     */
+    setOnPauseClick(callback) {
+        this.onPauseClick = callback;
     }
 
     /**

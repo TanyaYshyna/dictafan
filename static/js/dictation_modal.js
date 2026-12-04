@@ -1652,6 +1652,11 @@
         // Сбрасываем audio_activity50_count при смене предложения,
         // чтобы счётчик 50-80% записей начинался с 0 для нового предложения.
         st.audio_activity50_count = 0;
+        // Сбрасываем маркер последней проверки: при новой попытке (повтор/смена
+        // предложения) повторная проверка без изменений снова должна быть заблокирована,
+        // но уже для нового текста.
+        st._lastCheckedUserTextNorm = null;
+        st._lastCheckHadErrors = false;
       }
     } catch (e0) {
     }
@@ -1879,6 +1884,32 @@
         } catch (e0pre2) {
         }
 
+        // Блокируем повторную проверку без изменений, если предыдущая проверка
+        // завершилась ошибками: ошибки уже зарегистрированы, а повторный клик
+        // по «Проверить» (или залипшая клавиша Enter) не должен регистрировать
+        // их снова, пока пользователь не изменит текст.
+        {
+          const stPre = getCurrentSentenceStateFromSession(session);
+          if (stPre && stPre._lastCheckHadErrors) {
+            try {
+              if (typeof normalizeForCheck !== 'function') {
+                const checkerPre = dictationModalState._typoChecker;
+                if (checkerPre && typeof checkerPre.normalizeForMinLength === 'function') {
+                  window.normalizeForCheck = (t) => checkerPre.normalizeForMinLength(String(t || ''));
+                }
+              }
+              if (typeof window.normalizeForCheck === 'function') {
+                const curNorm = window.normalizeForCheck(document.getElementById('userInput') ? String(document.getElementById('userInput').textContent || '') : '');
+                if (stPre._lastCheckedUserTextNorm != null && curNorm === stPre._lastCheckedUserTextNorm) {
+                  showDictationToast('Исправь ошибки в тексте, затем проверь снова', 3000);
+                  return;
+                }
+              }
+            } catch (eGuard) {
+            }
+          }
+        }
+
         const originalText = String(view.text_original != null ? view.text_original : (view.text != null ? view.text : ''));
         const userInputEl = document.getElementById('userInput');
         const userText = userInputEl ? String(userInputEl.textContent || '') : '';
@@ -1985,6 +2016,24 @@
         }
 
         if (!res || res.okToCheck === false) return;
+
+        // Запоминаем результат проверки, чтобы блокировать повторную проверку
+        // без изменений текста (защита от «залипания» Enter / двойного клика).
+        try {
+          const stGuard = session && view && view.key != null ? session.getState(String(view.key)) : null;
+          if (stGuard) {
+            let normForGuard = null;
+            try {
+              if (checker && typeof checker.normalizeForMinLength === 'function') {
+                normForGuard = checker.normalizeForMinLength(userText);
+              }
+            } catch (eNorm) {
+            }
+            stGuard._lastCheckedUserTextNorm = normForGuard;
+            stGuard._lastCheckHadErrors = !!(res && !res.allCorrect);
+          }
+        } catch (eGuardSave) {
+        }
 
         try {
           const expectedLen = _ensureExpectedCharsLen(session);
@@ -4692,6 +4741,15 @@
         }
       });
 
+      visual.setOnPauseClick(() => {
+        try {
+          if (window.AudioManager && typeof window.AudioManager.pause === 'function') {
+            window.AudioManager.pause();
+          }
+        } catch (e) {
+        }
+      });
+
       visual.setOnSpeedChange((rate) => {
         try {
           if (window.AudioManager && typeof window.AudioManager.setPlaybackRate === 'function') {
@@ -4701,10 +4759,10 @@
         }
       });
 
-      visual.setOnProgressSeek((progressPercent) => {
+      visual.setOnProgressSeek((time) => {
         try {
-          if (!window.AudioManager || typeof window.AudioManager.seekToPercent !== 'function') return;
-          window.AudioManager.seekToPercent(progressPercent);
+          if (!window.AudioManager || typeof window.AudioManager.setCurrentTime !== 'function') return;
+          window.AudioManager.setCurrentTime(time);
         } catch (e) {
         }
       });
