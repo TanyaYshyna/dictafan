@@ -782,7 +782,9 @@ window.Desktop = window.Desktop || {
     const languageData = window.LanguageManager.getLanguageData();
     if (!languageData) return;
 
-    // 1. База — изучаемые языки пользователя
+    // 1. База — ТОЛЬКО изучаемые языки пользователя.
+    // Языки, которых нет в профиле, на рабочем столе не показываем
+    // (даже если по ним остались карточки в БД или старый кеш в IDB).
     let availableLangs = [];
     try {
       if (window.UM && window.UM.userData && Array.isArray(window.UM.userData.learning_languages)) {
@@ -791,23 +793,14 @@ window.Desktop = window.Desktop || {
     } catch (e) {
     }
 
-    // 2. Пытаемся загрузить кешированный расширенный список
-    let cachedLangs = null;
+    // Устаревший кеш desk_lang_list больше не используем: он мог содержать
+    // языки, убранные из профиля. Чтобы не «воскрешать» их после релиза,
+    // чистим запись при каждом старте селектора.
     try {
-      if (typeof window.idbGet === 'function') {
-        const cached = await window.idbGet('desk_items', 'desk_lang_list');
-        if (cached && Array.isArray(cached.languages) && cached.languages.length) {
-          cachedLangs = cached.languages;
-        }
+      if (typeof window.idbRemove === 'function') {
+        window.idbRemove('desk_items', 'desk_lang_list').catch(function () {});
       }
     } catch (e) {
-    }
-
-    // 3. Если есть кеш — дополняем изучаемые языки языками из кеша
-    if (cachedLangs) {
-      const merged = new Set(availableLangs);
-      cachedLangs.forEach(function (lc) { if (lc) merged.add(lc); });
-      availableLangs = Array.from(merged);
     }
 
     // Если список пуст — показываем хотя бы currentLearning
@@ -823,7 +816,12 @@ window.Desktop = window.Desktop || {
     const currentLearning = (function () {
       try {
         if (window.UM && window.UM.userData && window.UM.userData.current_learning) {
-          return window.UM.userData.current_learning;
+          const cur = String(window.UM.userData.current_learning).trim().toLowerCase();
+          // Активный язык должен быть среди изучаемых, иначе выбор
+          // «зависнет» на языке, которого нет в селекторе (баг на телефоне).
+          if (cur && availableLangs.map(function (x) { return String(x).trim().toLowerCase(); }).indexOf(cur) !== -1) {
+            return cur;
+          }
         }
       } catch (e) {
       }
@@ -904,53 +902,23 @@ window.Desktop = window.Desktop || {
   },
 
   /**
-   * Дополняет список доступных языков селектора языками из items рабочего стола.
-   * Сохраняет расширенный список в IDB-кеш.
+   * Проверяет, что селектор языков отображает ТОЛЬКО изучаемые языки
+   * пользователя. Раньше сюда подмешивались языки карточек рабочего стола
+   * и кешировались в IDB, из-за чего языки, убранные из профиля, продолжали
+   * показываться на столе.
    */
   _supplementLangListFromItems(items) {
-    if (!Array.isArray(items) || items.length === 0) return;
-
-    // Собираем уникальные языки из items
-    const deskLangs = new Set();
-    items.forEach(function (item) {
-      try {
-        if (item && item.language_code) {
-          deskLangs.add(item.language_code);
-        }
-      } catch (e) {
-      }
-    });
-
-    if (deskLangs.size === 0) return;
-
-    // Получаем текущий список из селектора
-    let currentLangs = [];
     try {
-      if (this._langSelector && Array.isArray(this._langSelector.options.learningAvailableLanguages)) {
-        currentLangs = this._langSelector.options.learningAvailableLanguages;
-      }
-    } catch (e) {
-    }
+      const userLangs = Array.isArray(window.UM && window.UM.userData && window.UM.userData.learning_languages)
+        ? window.UM.userData.learning_languages.filter(Boolean)
+        : [];
 
-    // Сливаем
-    const merged = new Set(currentLangs);
-    deskLangs.forEach(function (lc) { if (lc) merged.add(lc); });
-    const mergedArr = Array.from(merged);
+      if (userLangs.length === 0) return;
 
-    // Обновляем селектор
-    try {
       if (this._langSelector) {
-        this._langSelector.options.learningAvailableLanguages = mergedArr;
-        this._langSelector.options.learningLanguages = mergedArr;
+        this._langSelector.options.learningAvailableLanguages = userLangs;
+        this._langSelector.options.learningLanguages = userLangs;
         this._langSelector.render();
-      }
-    } catch (e) {
-    }
-
-    // Кешируем расширенный список в IDB
-    try {
-      if (typeof window.idbPut === 'function') {
-        window.idbPut('desk_items', { key: 'desk_lang_list', languages: mergedArr, updatedAt: Date.now() }).catch(function () {});
       }
     } catch (e) {
     }
@@ -976,15 +944,14 @@ window.Desktop = window.Desktop || {
         (window.UM && window.UM.userData && window.UM.userData.learning_languages) || []
       );
 
-      // Сохраняем языки, которые уже были в селекторе (например, языки со стола).
-      const existingExtra = normalize(opts.learningAvailableLanguages);
-
-      const merged = Array.from(new Set([...userLangs, ...existingExtra]));
+      // Селектор показывает ТОЛЬКО изучаемые языки. Языки со стола,
+      // которых нет в профиле, сюда не подмешиваем.
+      const merged = userLangs;
 
       const nextCurrent = (function () {
         const cur = String((window.UM && window.UM.userData && window.UM.userData.current_learning) || '').trim().toLowerCase();
         if (cur && userLangs.includes(cur)) return cur;
-        return userLangs[0] || cur || (merged[0] || 'en');
+        return userLangs[0] || cur || 'en';
       })();
 
       const currentMissing = !userLangs.includes(String(this._activeLanguage || '').trim().toLowerCase());
@@ -1506,12 +1473,13 @@ window.Desktop = window.Desktop || {
         this._allDeskItems = data.items;
         this.renderDeskCards(data.items);
 
-        // Дополняем список языков селектора языками с рабочего стола
+        // Держим селектор строго в рамках изучаемых языков пользователя.
         try {
           this._supplementLangListFromItems(data.items);
         } catch (e) {
         }
 
+        // Сохраняем в IDB уже отфильтрованный сервером список карточек.
         try {
           if (typeof window.idbPut === 'function') {
             await window.idbPut('desk_items', { key: 'latest', updatedAt: Date.now(), items: data.items });

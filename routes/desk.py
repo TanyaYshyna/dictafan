@@ -36,15 +36,23 @@ def api_desk_items_version():
 
     conn, cur = get_db_cursor()
     try:
+        # Считаем только карточки изучаемых языков, чтобы версия стола
+        # соответствовала фактически отдаваемому списку (см. api_desk_items).
         cur.execute(
             """
             SELECT
                 COUNT(*)::int AS items_count,
-                MAX(created_at) AS last_created_at
-            FROM desk_items
-            WHERE user_id = %s
+                MAX(di.created_at) AS last_created_at
+            FROM desk_items di
+            JOIN dictations d ON d.id = di.dictation_id
+            WHERE di.user_id = %s
+              AND d.language_code IN (
+                  SELECT language_code
+                  FROM user_learning_languages
+                  WHERE user_id = %s
+              )
             """,
-            (user["id"],),
+            (user["id"], user["id"]),
         )
         row = cur.fetchone() or {}
         items_count = int(row.get("items_count") or 0)
@@ -81,6 +89,22 @@ def api_desk_items():
 
     conn, cur = get_db_cursor()
     try:
+        # Рабочий стол показываем ТОЛЬКО для языков, которые пользователь
+        # реально изучает (user_learning_languages). Языки, убранные из
+        # профиля, остаются в базе desk_items, но клиенту не отдаются.
+        cur.execute(
+            """
+            SELECT language_code
+            FROM user_learning_languages
+            WHERE user_id = %s
+            ORDER BY language_code
+            """,
+            (user["id"],),
+        )
+        learning_languages = [r["language_code"] for r in (cur.fetchall() or [])]
+        if not learning_languages:
+            return jsonify({"success": True, "items": []})
+
         # Динамически определяем, какие колонки есть в таблицах,
         # чтобы запрос не падал с 500, если какая-то миграция не была применена.
         cur.execute(
@@ -176,9 +200,10 @@ def api_desk_items():
             FROM desk_items di
             JOIN dictations d ON d.id = di.dictation_id
             WHERE di.user_id = %s
+              AND d.language_code = ANY(%s)
             ORDER BY di.created_at DESC
         """
-        cur.execute(query, (user["id"],))
+        cur.execute(query, (user["id"], learning_languages))
         rows = cur.fetchall()
 
         items = []
