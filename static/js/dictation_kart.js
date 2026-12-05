@@ -1877,7 +1877,7 @@ window.DictationKart = window.DictationKart || {
     });
 
     return `
-      <div class="short-card dictation-kart desk-card" data-dictation-id="${dictationId}" data-desk-item-id="${item.id}" data-lang-original="${langOriginal}" data-available-translations="${window.escapeHtml(JSON.stringify(availableTranslations))}" data-author-materials-url="${window.escapeHtml(String(item.author_materials_url || ''))}">
+      <div class="short-card dictation-kart desk-card" data-dictation-id="${dictationId}" data-desk-item-id="${item.id}" data-lang-original="${langOriginal}" data-available-translations="${window.escapeHtml(JSON.stringify(availableTranslations))}" data-author-materials-url="${window.escapeHtml(String(item.author_materials_url || ''))}" data-cover-url="${window.escapeHtml(String(coverUrl || ''))}">
         <div class="short-thumb" data-href="${openUrl}" role="link" tabindex="0">
           <img src="${coverSrc}" data-cover-url="${coverUrl || ''}" alt="" class="short-cover" loading="${coverLoading}" decoding="async" draggable="false" onerror="this.onerror=null;this.src='/static/data/covers/cover_en.webp'">
           <div class="card-progress-stats">
@@ -1977,7 +1977,7 @@ window.DictationKart = window.DictationKart || {
     });
 
     return `
-      <div class="short-card dictation-kart dictation-kart--book-row ${isOnDesk ? 'short-card--on-desk' : 'short-card--off-desk'}" data-dictation-id="${dbId}" data-action="toggle-desk" data-edit-url="${editUrl}" data-lang-original="${langOriginal}" data-available-translations="${window.escapeHtml(JSON.stringify(availableTranslations))}" data-author-materials-url="${window.escapeHtml(String(d.author_materials_url || ''))}">
+      <div class="short-card dictation-kart dictation-kart--book-row ${isOnDesk ? 'short-card--on-desk' : 'short-card--off-desk'}" data-dictation-id="${dbId}" data-action="toggle-desk" data-edit-url="${editUrl}" data-lang-original="${langOriginal}" data-available-translations="${window.escapeHtml(JSON.stringify(availableTranslations))}" data-author-materials-url="${window.escapeHtml(String(d.author_materials_url || ''))}" data-cover-url="${window.escapeHtml(String(coverUrl || ''))}">
         <div class="short-thumb">
           <img src="${coverUrl}" alt="${d.title || 'Обложка диктанта'}" loading="lazy" onerror="this.src='/static/data/covers/cover_en.webp'">
         </div>
@@ -2055,6 +2055,7 @@ window.DictationKart = window.DictationKart || {
     node.setAttribute('data-lang-original', String(langOriginal || ''));
     node.setAttribute('data-available-translations', String(JSON.stringify(availableTranslations)));
     node.setAttribute('data-author-materials-url', String(item.author_materials_url || ''));
+    node.setAttribute('data-cover-url', String(coverUrl || ''));
 
     const thumb = node.querySelector('.short-thumb');
     if (thumb) {
@@ -2176,6 +2177,7 @@ window.DictationKart = window.DictationKart || {
     node.setAttribute('data-lang-original', String(langOriginal || ''));
     node.setAttribute('data-available-translations', String(JSON.stringify(availableTranslations)));
     node.setAttribute('data-author-materials-url', String(d.author_materials_url || ''));
+    node.setAttribute('data-cover-url', String(coverUrl || ''));
 
     const img = node.querySelector('.short-thumb img');
     if (img) {

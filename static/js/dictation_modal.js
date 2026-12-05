@@ -44,6 +44,10 @@
     _availableTranslations: [],
     // Ссылка на материалы автора (из карточки data-author-materials-url)
     authorMaterialsUrl: '',
+    // Правильный URL обложки диктанта (из карточки data-cover-url).
+    // Используется в renderModalCover, чтобы в шапке показывать именно
+    // кастомную обложку (версионированный cover_filename), а не заглушку по языку.
+    coverUrl: '',
     // Инстанс languageSelector для флагов в шапке
     _headerLangPairSelector: null,
     // Начальный язык перевода, вычисленный в renderModalLangPair (применяется к сессии после её создания)
@@ -5081,9 +5085,18 @@
       if (!img) return;
       const dictId = parsed && parsed.dictationIdFormatted ? String(parsed.dictationIdFormatted) : '';
       const lang = parsed && parsed.langOriginal ? String(parsed.langOriginal) : '';
+
+      // Единый принцип: приоритет у КАСТОМНОЙ обложки (cover_url из карточки),
+      // которая уже указывает на версионированный файл /api/dictations_covers/<name>.
+      // Только если её нет — fallback на обложку по языку/ID через CoverManager.
       let src = '';
       try {
-        if (window.CoverManager && typeof window.CoverManager.getCoverUrl === 'function') {
+        const customCover = (parsed && parsed.coverUrl)
+          ? String(parsed.coverUrl)
+          : String(dictationModalState.coverUrl || '');
+        if (customCover) {
+          src = customCover;
+        } else if (window.CoverManager && typeof window.CoverManager.getCoverUrl === 'function') {
           src = window.CoverManager.getCoverUrl(dictId, lang);
         } else if (window.ImageManager && typeof window.ImageManager.getCoverUrl === 'function') {
           src = window.ImageManager.getCoverUrl(dictId, lang);
@@ -6535,6 +6548,15 @@
         dictationData.setAttribute('data-author-materials-url', authorUrl);
       } catch (e) {
         dictationModalState.authorMaterialsUrl = '';
+      }
+
+      // Читаем кастомную обложку из карточки (data-cover-url), чтобы шапка
+      // выполнения диктанта показывала тот же ковер, что и карточка/редактор.
+      try {
+        const coverUrl = cardEl ? String(cardEl.getAttribute('data-cover-url') || '') : '';
+        dictationModalState.coverUrl = coverUrl;
+      } catch (e) {
+        dictationModalState.coverUrl = '';
       }
 
       try {
@@ -8478,6 +8500,13 @@
         dictationData.setAttribute('data-title-orig', '');
       }
     } catch (e) {
+    }
+
+    // Сбрасываем кастомную обложку предыдущего диктанта,
+    // чтобы не показывать чужой ковер до применения нового.
+    try {
+      dictationModalState.coverUrl = '';
+    } catch (eCover) {
     }
 
     // Очищаем поля ввода от предыдущего диктанта,
