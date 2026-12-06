@@ -660,6 +660,7 @@
       "start_modal": {
         "title": "إنشاء إملاء",
         "create": "توليد الإملاء",
+        "no_translation": "بدون ترجمة",
         "translation_delimiter": "بادئة سطر الترجمة:",
         "name": "العنوان:",
         "name_placeholder": "أدخل عنوانًا...",

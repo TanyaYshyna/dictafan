@@ -665,6 +665,7 @@
       "start_modal": {
         "title": "Create dictation",
         "create": "Generate dictation",
+        "no_translation": "No translation",
         "translation_delimiter": "Translation line prefix:",
         "name": "Title:",
         "name_placeholder": "Enter a title...",

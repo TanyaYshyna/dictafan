@@ -343,6 +343,26 @@ button i[data-lucide] {
 .flag-pair-side {
     display: inline-flex;
     align-items: center;
+    min-width: 20px;
+    min-height: 15px;
+}
+
+.flag-pair-side--empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flag-pair-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    min-height: 15px;
+    color: var(--color-text-secondary, #6b7280);
+    font-size: 14px;
+    line-height: 1;
+    user-select: none;
 }
 
 .flag-pair-combo i[data-lucide] {

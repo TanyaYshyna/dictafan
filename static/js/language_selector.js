@@ -1602,12 +1602,17 @@ class LanguageSelector {
             </div>
         `;
 
-        // Правый флаг (кликабельный)
+        // Правый флаг (кликабельный). Если язык перевода не выбран —
+        // показываем пустую заглушку (диктант без перевода).
         const rightHtml = showRight ? `
             <div class="flag-pair-side flag-pair-side--right" data-side="right">
                 ${this.createFlagElement(rightLang)}
             </div>
-        ` : '';
+        ` : `
+            <div class="flag-pair-side flag-pair-side--right flag-pair-side--empty" data-side="right" aria-label="Без перевода">
+                <span class="flag-pair-empty">—</span>
+            </div>
+        `;
 
         // Левый dropdown (если leftDropdown)
         const leftDropdownHtml = this.options.leftDropdown
@@ -1629,10 +1634,20 @@ class LanguageSelector {
             `
             : '';
 
-        // Правая панель с чекбоксами
+        // Правая панель с чекбоксами.
+        // Первая строка — «Без перевода» (снимает все флаги перевода).
+        const emptyRowHtml = `
+            <div class="learning-flag-row flag-pair-checkboxes-row flag-pair-no-translation-row" data-lang="" data-side="right" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${!showRight ? 'background: var(--color-hover, #f8f9fa);' : ''}">
+                <button type="button" class="topbar-icon-btn checkbox-btn learning-flag-checkbox flag-pair-no-translation-btn" data-side="right" aria-label="Без перевода" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;"></button>
+                <span class="flag-pair-empty-flag" style="width:30px; height:20px; display:inline-flex; align-items:center; justify-content:center; color: var(--color-text-secondary, #6b7280);">—</span>
+                <button type="button" class="learning-flag-toggle flag-pair-no-translation-toggle" data-side="right" style="all: unset; cursor: pointer; flex: 1; min-width: 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${this.getNoTranslationLabel()}</button>
+            </div>
+        `;
+
         const rightPanelHtml = `
             <div class="header-selector-dropdown flag-pair-checkboxes-panel" data-side="right" style="display: none;">
                 <div class="learning-flags-list" style="border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; background: var(--color-panel-bg, #fff); padding: 8px; max-height: 240px; overflow: auto;">
+                    ${emptyRowHtml}
                     ${allLangs.map(code => {
                         const c = String(code || '').trim().toLowerCase();
                         if (!c) return '';
@@ -1653,12 +1668,28 @@ class LanguageSelector {
         return `
             <div class="flag-pair-combo" data-mode="flag-pair-checkboxes">
                 ${leftHtml}
-                ${showRight ? '<i data-lucide="arrow-big-right"></i>' : ''}
+                <i data-lucide="arrow-big-right"></i>
                 ${rightHtml}
             </div>
             ${leftDropdownHtml}
             ${rightPanelHtml}
         `;
+    }
+
+    getNoTranslationLabel() {
+        try {
+            if (window.I18n && typeof window.I18n.t === 'function') {
+                const label = window.I18n.t('dictation_editor.start_modal.no_translation');
+                if (label && label !== 'dictation_editor.start_modal.no_translation') return label;
+            }
+        } catch (e) {}
+        try {
+            if (window.libT && typeof window.libT === 'function') {
+                const label = window.libT('dictation_editor.start_modal.no_translation', null, 'Без перевода');
+                if (label) return label;
+            }
+        } catch (e) {}
+        return 'Без перевода';
     }
 
     createHeaderSelector() {
@@ -2295,8 +2326,27 @@ class LanguageSelector {
             if (this.options.mode === 'flag-pair-checkboxes') {
                 const rightPanel = this.options.container.querySelector('.flag-pair-checkboxes-panel');
                 if (rightPanel) {
-                    // Чекбокс: переключение языка в nativeLanguages
+                    // Обработчик кликов по панели выбора языков перевода
                     rightPanel.addEventListener('click', (e) => {
+                        // Строка/кнопка «Без перевода» — снимаем все флаги перевода
+                        const noTranslationBtn = e.target.closest('.flag-pair-no-translation-btn, .flag-pair-no-translation-toggle');
+                        if (noTranslationBtn) {
+                            e.stopPropagation();
+                            this.options.nativeLanguages = [];
+                            this.options.nativeLanguage = '';
+                            this._renderCheckboxPanelIcons();
+                            this._renderCheckboxPanelCurrentHighlight('');
+                            this._updateRightFlagImage();
+                            this.triggerChange({
+                                nativeLanguage: this.options.nativeLanguage,
+                                learningLanguages: [...this.options.learningLanguages],
+                                currentLearning: this.options.currentLearning,
+                                nativeLanguages: [...this.options.nativeLanguages]
+                            });
+                            return;
+                        }
+
+                        // Чекбокс: переключение языка в nativeLanguages
                         const checkboxBtn = e.target.closest('.flag-pair-checkbox-btn');
                         if (checkboxBtn) {
                             e.stopPropagation();
@@ -2309,18 +2359,14 @@ class LanguageSelector {
                                     .filter(Boolean)
                             );
                             if (current.has(lc)) {
-                                // Убираем язык — если это был последний, оставляем хотя бы один
-                                if (current.size > 1) {
-                                    current.delete(lc);
-                                    this.options.nativeLanguages = Array.from(current);
-                                    // Если убранный язык был текущим отображаемым, переключаем на первый из оставшихся
-                                    if (String(this.options.nativeLanguage || '').trim().toLowerCase() === lc) {
-                                        const remaining = Array.from(current);
-                                        this.options.nativeLanguage = remaining[0] || '';
-                                    }
-                                } else {
-                                    // Не удаляем последний язык
-                                    return;
+                                // Убираем язык. Разрешаем убрать последний —
+                                // это означает «диктант без перевода».
+                                current.delete(lc);
+                                this.options.nativeLanguages = Array.from(current);
+                                // Если убранный язык был текущим отображаемым, переключаем на первый из оставшихся
+                                if (String(this.options.nativeLanguage || '').trim().toLowerCase() === lc) {
+                                    const remaining = Array.from(current);
+                                    this.options.nativeLanguage = remaining[0] || '';
                                 }
                             } else {
                                 // Добавляем язык
@@ -2333,6 +2379,7 @@ class LanguageSelector {
                             }
                             // Обновляем состояние чекбоксов без полного перерендера
                             this._renderCheckboxPanelIcons();
+                            this._renderCheckboxPanelCurrentHighlight(String(this.options.nativeLanguage || '').trim().toLowerCase());
                             this._updateRightFlagImage();
                             this.triggerChange({
                                 nativeLanguage: this.options.nativeLanguage,
@@ -3385,6 +3432,13 @@ class LanguageSelector {
             const isChecked = checkedLangs.has(lc);
             this._renderLucideCheckboxButton(btn, isChecked, false);
         });
+
+        // Кнопка «Без перевода» отмечена, когда ни один язык перевода не выбран
+        const noTranslationBtn = panel.querySelector('.flag-pair-no-translation-btn');
+        if (noTranslationBtn) {
+            const isEmpty = checkedLangs.size === 0;
+            this._renderLucideCheckboxButton(noTranslationBtn, isEmpty, false);
+        }
     }
 
     // Вспомогательный метод: обновить подсветку текущей строки в панели
@@ -3394,9 +3448,16 @@ class LanguageSelector {
         const rows = panel.querySelectorAll('.flag-pair-checkboxes-row');
         rows.forEach(row => {
             const lang = row.dataset.lang;
-            if (!lang) return;
-            const lc = String(lang).trim().toLowerCase();
-            if (currentLangLc && lc === currentLangLc) {
+            const lc = String(lang || '').trim().toLowerCase();
+            const isNoTranslationRow = row.classList.contains('flag-pair-no-translation-row');
+            let highlighted = false;
+            if (isNoTranslationRow) {
+                // Подсвечиваем строку «Без перевода», когда перевод отсутствует
+                highlighted = !currentLangLc;
+            } else if (currentLangLc && lc === currentLangLc) {
+                highlighted = true;
+            }
+            if (highlighted) {
                 row.style.background = 'var(--color-hover, #f8f9fa)';
             } else {
                 row.style.background = '';
@@ -3412,9 +3473,11 @@ class LanguageSelector {
         if (!rightSide) return;
         const lang = this.options.nativeLanguage;
         if (!lang) {
-            rightSide.innerHTML = '';
+            rightSide.innerHTML = '<span class="flag-pair-empty">—</span>';
+            rightSide.classList.add('flag-pair-side--empty');
             return;
         }
+        rightSide.classList.remove('flag-pair-side--empty');
         rightSide.innerHTML = this.createFlagElement(lang);
     }
 

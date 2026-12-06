@@ -665,6 +665,7 @@
     "start_modal": {
       "title": "Dikte oluştur",
       "create": "Dikte oluştur",
+      "no_translation": "Çeviri yok",
       "translation_delimiter": "Çeviri satırı öneki:",
       "name": "Başlık:",
       "name_placeholder": "Bir başlık girin...",

@@ -665,6 +665,7 @@
       "start_modal": {
         "title": "Создание диктанта",
         "create": "Сформировать диктант",
+        "no_translation": "Без перевода",
         "translation_delimiter": "Символ начала строки перевода:",
         "name": "Название:",
         "name_placeholder": "Введите название...",

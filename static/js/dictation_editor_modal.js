@@ -6432,7 +6432,7 @@ window.NewDictationFillModal = {
         if (shouldGenerateAudio) audioTotal++;
         if (pi + 1 < lines.length && lines[pi + 1].startsWith(delimiter)) {
           var pTrText = lines[pi + 1].substring(delimiter.length).trim();
-          if (pTrText) audioTotal++;
+          if (pTrText && langTr) audioTotal++;
           pi++;
         } else if (langTr) {
           audioTotal++;
@@ -6545,7 +6545,7 @@ window.NewDictationFillModal = {
         }
 
         // Генерируем аудио для перевода (всегда, независимо от voiceMode)
-        if (trText && dictationId) {
+        if (langTr && trText && dictationId) {
           try {
             console.log('[NewDictationFillModal] generating audio for translation:', key, { langTr, trText: trText.slice(0, 50) });
             var genTrResp = await fetch('/generate_audio', {
@@ -6601,7 +6601,9 @@ window.NewDictationFillModal = {
         });
 
         // Добавляем предложение перевода с language_code (если есть текст перевода)
-        if (trText) {
+        // Только когда выбран язык перевода — иначе диктант без перевода,
+        // и записи не должны дублироваться.
+        if (langTr && trText) {
           flatSentences.push({
             language_code: langTr,
             key: key,
@@ -6813,6 +6815,18 @@ window.NewDictationFillModal = {
         }
         var cfgTr = String(cfg.translationLanguage || '').trim().toLowerCase();
         if (!cfgTr && cfgTrList.length > 0) cfgTr = cfgTrList[0];
+
+        // Для НОВОГО диктанта язык оригинала берём из шапки рабочего стола
+        // (это язык, с которым пользователь работает прямо сейчас), а не из профиля.
+        var isNew = !!(cfg.isNewDictation);
+        if (isNew && !cfgOrig) {
+          try {
+            if (window.Desktop && window.Desktop._activeLanguage) {
+              var deskLang = String(window.Desktop._activeLanguage).trim().toLowerCase();
+              if (deskLang && languageData[deskLang]) defaultLearning = deskLang;
+            }
+          } catch (e) {}
+        }
 
         if (cfgOrig) defaultLearning = cfgOrig;
         if (cfgTrList.length > 0) {
