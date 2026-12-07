@@ -6370,6 +6370,12 @@ window.NewDictationFillModal = {
       var langTr = langs.translation;
       console.log('[NewDictationFillModal] create() languages', { langOrig, langTr });
 
+      // Если язык перевода совпадает с языком оригинала — диктант без перевода,
+      // чтобы записи не задваивались.
+      if (langTr && langOrig && String(langTr).toLowerCase() === String(langOrig).toLowerCase()) {
+        langTr = '';
+      }
+
       if (!langOrig) {
         alert('Виберіть мову оригіналу');
         return;
@@ -6631,6 +6637,10 @@ window.NewDictationFillModal = {
       }
 
       var trLanguagesList = langs.translationLanguages || [];
+      // Исключаем язык оригинала из списка языков перевода
+      trLanguagesList = trLanguagesList.filter(function (x) {
+        return String(x || '').trim().toLowerCase() !== String(langOrig || '').trim().toLowerCase();
+      });
       // Если нет translationLanguages, используем langTr
       if (trLanguagesList.length === 0 && langTr) {
         trLanguagesList = [langTr];
@@ -6793,6 +6803,10 @@ window.NewDictationFillModal = {
           nativeLang = 'ru';
         }
 
+        // Родной язык пользователя. Нужен для переключателя «Без перевода»:
+        // сохраняем его ДО того, как nativeLang будет перезаписан языками из конфига.
+        var userNativeLanguage = nativeLang;
+
         // При перезаполнении существующего диктанта языки уже заданы в конфиге редактора.
         // Подставляем их вместо профильных значений по умолчанию.
         // Для нового диктанта config содержит пустые языки — остаёмся на профильных (en => uk и т.п.).
@@ -6835,9 +6849,22 @@ window.NewDictationFillModal = {
           nativeLang = cfgTr;
         }
 
-        var initialNativeLanguages = cfgTrList.length > 0 ? cfgTrList.slice() : [nativeLang];
-        if (nativeLang && initialNativeLanguages.indexOf(nativeLang) === -1) {
-          initialNativeLanguages.unshift(nativeLang);
+        // Для нового диктанта, если язык оригинала совпадает с языком перевода
+        // (например, в шапке рабочего стола выбран украинский и родной язык украинский),
+        // ставим «Без перевода», чтобы не создавать задвоенные записи.
+        if (isNew && !cfgOrig && cfgTrList.length === 0 && !cfgTr) {
+          if (defaultLearning && nativeLang && String(defaultLearning).toLowerCase() === String(nativeLang).toLowerCase()) {
+            nativeLang = '';
+          }
+        }
+
+        var initialNativeLanguages;
+        if (cfgTrList.length > 0) {
+          initialNativeLanguages = cfgTrList.slice();
+        } else if (nativeLang) {
+          initialNativeLanguages = [nativeLang];
+        } else {
+          initialNativeLanguages = [];
         }
 
         container.innerHTML = '';
@@ -6848,28 +6875,8 @@ window.NewDictationFillModal = {
           currentLearning: defaultLearning,
           nativeLanguage: nativeLang,
           nativeLanguages: initialNativeLanguages,  // языки диктанта при перезаполнении, иначе только родной
-          languageData: languageData,
-          onLanguageChange: function (values) {
-            try {
-              var leftV = values && values.currentLearning ? String(values.currentLearning).toLowerCase() : '';
-              var rightV = values && values.nativeLanguage ? String(values.nativeLanguage).toLowerCase() : '';
-              // Если оригинал = перевод, сбрасываем правый на другой язык
-              if (leftV && rightV === leftV) {
-                var allLangs = Object.keys(languageData)
-                  .map(function (x) { return String(x || '').toLowerCase(); })
-                  .filter(Boolean);
-                var newRight = allLangs.find(function (x) { return x !== leftV; }) || 'ru';
-                values.nativeLanguage = newRight;
-                // Обновляем и в LanguageSelector
-                if (self._languageSelector) {
-                  self._languageSelector.setValues({
-                    nativeLanguage: newRight,
-                    nativeLanguages: values.nativeLanguages || [newRight]
-                  });
-                }
-              }
-            } catch (e) {}
-          }
+          userNativeLanguage: userNativeLanguage,  // родной язык юзера для переключателя «Без перевода»
+          languageData: languageData
         });
       } catch (e) {
         console.warn('[NewDictationFillModal] _initLanguageSelector error', e);

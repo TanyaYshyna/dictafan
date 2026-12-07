@@ -20,6 +20,7 @@ class LanguageSelector {
             selectorType: 'native',
             nativeLanguage: 'en',
             nativeLanguages: [],
+            userNativeLanguage: '',
             learningLanguages: ['en'],
             currentLearning: 'en',
             languageData: null,
@@ -73,6 +74,27 @@ class LanguageSelector {
             btn.setAttribute('aria-pressed', checked ? 'true' : 'false');
             btn.disabled = Boolean(disabled);
             btn.innerHTML = `<i data-lucide="${checked ? 'circle-check-big' : 'circle'}"></i>`;
+            try { if (window.lucide) window.lucide.createIcons({ root: btn }); } catch (e) { }
+        } catch (e) {
+        }
+    }
+
+    // Трёхпозиционный рендер для панели выбора перевода:
+    // 'empty' — пустой круг (нет перевода)
+    // 'small' — круг с маленькой галочкой (перевод создаётся, но в шапке не показывается)
+    // 'big'   — круг с большой галочкой (перевод создаётся и отображается в шапке)
+    _renderCheckboxTriStateButton(btn, state, disabled) {
+        try {
+            if (!btn) return;
+            const s = state === 'big' ? 'big' : (state === 'small' ? 'small' : 'empty');
+            btn.dataset.state = s;
+            btn.dataset.disabled = disabled ? '1' : '0';
+            btn.setAttribute('aria-pressed', s === 'empty' ? 'false' : 'true');
+            btn.disabled = Boolean(disabled);
+            let icon = 'circle';
+            if (s === 'big') icon = 'circle-check-big';
+            else if (s === 'small') icon = 'circle-check';
+            btn.innerHTML = `<i data-lucide="${icon}"></i>`;
             try { if (window.lucide) window.lucide.createIcons({ root: btn }); } catch (e) { }
         } catch (e) {
         }
@@ -2328,56 +2350,7 @@ class LanguageSelector {
                 if (rightPanel) {
                     // Обработчик кликов по панели выбора языков перевода
                     rightPanel.addEventListener('click', (e) => {
-                        // Строка/кнопка «Без перевода» — снимаем все флаги перевода
-                        const noTranslationBtn = e.target.closest('.flag-pair-no-translation-btn, .flag-pair-no-translation-toggle');
-                        if (noTranslationBtn) {
-                            e.stopPropagation();
-                            this.options.nativeLanguages = [];
-                            this.options.nativeLanguage = '';
-                            this._renderCheckboxPanelIcons();
-                            this._renderCheckboxPanelCurrentHighlight('');
-                            this._updateRightFlagImage();
-                            this.triggerChange({
-                                nativeLanguage: this.options.nativeLanguage,
-                                learningLanguages: [...this.options.learningLanguages],
-                                currentLearning: this.options.currentLearning,
-                                nativeLanguages: [...this.options.nativeLanguages]
-                            });
-                            return;
-                        }
-
-                        // Чекбокс: переключение языка в nativeLanguages
-                        const checkboxBtn = e.target.closest('.flag-pair-checkbox-btn');
-                        if (checkboxBtn) {
-                            e.stopPropagation();
-                            const lang = checkboxBtn.dataset.lang;
-                            if (!lang) return;
-                            const lc = String(lang).trim().toLowerCase();
-                            const current = new Set(
-                                (Array.isArray(this.options.nativeLanguages) ? this.options.nativeLanguages : [])
-                                    .map(x => String(x || '').trim().toLowerCase())
-                                    .filter(Boolean)
-                            );
-                            if (current.has(lc)) {
-                                // Убираем язык. Разрешаем убрать последний —
-                                // это означает «диктант без перевода».
-                                current.delete(lc);
-                                this.options.nativeLanguages = Array.from(current);
-                                // Если убранный язык был текущим отображаемым, переключаем на первый из оставшихся
-                                if (String(this.options.nativeLanguage || '').trim().toLowerCase() === lc) {
-                                    const remaining = Array.from(current);
-                                    this.options.nativeLanguage = remaining[0] || '';
-                                }
-                            } else {
-                                // Добавляем язык
-                                current.add(lc);
-                                this.options.nativeLanguages = Array.from(current);
-                                // Если это первый добавленный язык, делаем его текущим
-                                if (!this.options.nativeLanguage) {
-                                    this.options.nativeLanguage = lang;
-                                }
-                            }
-                            // Обновляем состояние чекбоксов без полного перерендера
+                        const refreshPanel = () => {
                             this._renderCheckboxPanelIcons();
                             this._renderCheckboxPanelCurrentHighlight(String(this.options.nativeLanguage || '').trim().toLowerCase());
                             this._updateRightFlagImage();
@@ -2387,26 +2360,76 @@ class LanguageSelector {
                                 currentLearning: this.options.currentLearning,
                                 nativeLanguages: [...this.options.nativeLanguages]
                             });
+                        };
+
+                        // Строка/кнопка «Без перевода» — двухпозиционный переключатель:
+                        // пустой круг ↔ большая галочка.
+                        const noTranslationBtn = e.target.closest('.flag-pair-no-translation-btn, .flag-pair-no-translation-toggle');
+                        if (noTranslationBtn) {
+                            e.stopPropagation();
+                            this._normalizeCheckboxPanelState();
+                            const set = new Set(
+                                (Array.isArray(this.options.nativeLanguages) ? this.options.nativeLanguages : [])
+                                    .map(x => String(x || '').trim().toLowerCase())
+                                    .filter(Boolean)
+                            );
+                            if (set.size === 0) {
+                                // Было «без перевода» — ставим большую галочку возле родного языка юзера.
+                                const native = String(this.options.userNativeLanguage || '').trim().toLowerCase();
+                                const hasNative = native && this.languageData && this.languageData[native];
+                                const firstAvailable = Object.keys(this.languageData || {})
+                                    .map(x => String(x || '').trim().toLowerCase())
+                                    .filter(Boolean)[0] || '';
+                                const target = hasNative ? native : firstAvailable;
+                                if (target) {
+                                    this.options.nativeLanguages = [target];
+                                    this.options.nativeLanguage = target;
+                                }
+                            } else {
+                                // Есть выбранные языки — снимаем все флаги перевода.
+                                this.options.nativeLanguages = [];
+                                this.options.nativeLanguage = '';
+                            }
+                            refreshPanel();
                             return;
                         }
 
-                        // Клик по строке языка (toggle-btn) — установить как текущий отображаемый
-                        const toggleBtn = e.target.closest('.flag-pair-toggle-btn');
-                        if (toggleBtn) {
+                        // Единый алгоритм: клик по кружочку ИЛИ по названию языка делает одно и то же.
+                        // Пустой круг → маленькая галочка → большая галочка → пустой круг.
+                        const langBtn = e.target.closest('.flag-pair-checkbox-btn, .flag-pair-toggle-btn');
+                        if (langBtn) {
                             e.stopPropagation();
-                            const lang = toggleBtn.dataset.lang;
+                            const lang = langBtn.dataset.lang;
                             if (!lang) return;
                             const lc = String(lang).trim().toLowerCase();
-                            this.options.nativeLanguage = lang;
-                            // Перерисовываем панель: подсвечиваем новую строку
-                            this._renderCheckboxPanelCurrentHighlight(lc);
-                            this._updateRightFlagImage();
-                            this.triggerChange({
-                                nativeLanguage: this.options.nativeLanguage,
-                                learningLanguages: [...this.options.learningLanguages],
-                                currentLearning: this.options.currentLearning,
-                                nativeLanguages: [...this.options.nativeLanguages]
-                            });
+                            this._normalizeCheckboxPanelState();
+                            const set = new Set(
+                                (Array.isArray(this.options.nativeLanguages) ? this.options.nativeLanguages : [])
+                                    .map(x => String(x || '').trim().toLowerCase())
+                                    .filter(Boolean)
+                            );
+                            const displayed = String(this.options.nativeLanguage || '').trim().toLowerCase();
+
+                            if (!set.has(lc)) {
+                                // Пустой круг → маленькая галочка:
+                                // перевод создаётся, но язык НЕ отправляется в шапку.
+                                set.add(lc);
+                                this.options.nativeLanguages = Array.from(set);
+                            } else if (lc === displayed) {
+                                // Большая галочка → снять выбор.
+                                // Первому из оставшихся языков даём большую галочку;
+                                // если языков не осталось — «Без перевода».
+                                set.delete(lc);
+                                this.options.nativeLanguages = Array.from(set);
+                                const remaining = Array.from(set);
+                                this.options.nativeLanguage = remaining[0] || '';
+                            } else {
+                                // Маленькая галочка → большая:
+                                // отправляем язык перевода в шапку.
+                                this.options.nativeLanguage = lc;
+                            }
+
+                            refreshPanel();
                         }
                     });
                 }
@@ -3415,6 +3438,22 @@ class LanguageSelector {
         }
     }
 
+    // Приводим состояние панели к согласованному виду:
+    // отображаемый язык обязан входить в набор выбранных языков перевода.
+    _normalizeCheckboxPanelState() {
+        const set = new Set(
+            (Array.isArray(this.options.nativeLanguages) ? this.options.nativeLanguages : [])
+                .map(x => String(x || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        let displayed = String(this.options.nativeLanguage || '').trim().toLowerCase();
+        if (displayed && !set.has(displayed)) {
+            displayed = set.values().next().value || '';
+        }
+        this.options.nativeLanguage = displayed;
+        this.options.nativeLanguages = Array.from(set);
+    }
+
     // Вспомогательный метод: обновить иконки чекбоксов в панели без полного перерендера
     _renderCheckboxPanelIcons() {
         const panel = this.options.container.querySelector('.flag-pair-checkboxes-panel');
@@ -3424,20 +3463,24 @@ class LanguageSelector {
                 .map(x => String(x || '').trim().toLowerCase())
                 .filter(Boolean)
         );
+        const displayed = String(this.options.nativeLanguage || '').trim().toLowerCase();
         const checkboxes = panel.querySelectorAll('.flag-pair-checkbox-btn');
         checkboxes.forEach(btn => {
             const lang = btn.dataset.lang;
             if (!lang) return;
             const lc = String(lang).trim().toLowerCase();
-            const isChecked = checkedLangs.has(lc);
-            this._renderLucideCheckboxButton(btn, isChecked, false);
+            let state = 'empty';
+            if (checkedLangs.has(lc)) {
+                state = (displayed && lc === displayed) ? 'big' : 'small';
+            }
+            this._renderCheckboxTriStateButton(btn, state, false);
         });
 
-        // Кнопка «Без перевода» отмечена, когда ни один язык перевода не выбран
+        // Кнопка «Без перевода» отмечена (большая галочка), когда ни один язык перевода не выбран
         const noTranslationBtn = panel.querySelector('.flag-pair-no-translation-btn');
         if (noTranslationBtn) {
             const isEmpty = checkedLangs.size === 0;
-            this._renderLucideCheckboxButton(noTranslationBtn, isEmpty, false);
+            this._renderCheckboxTriStateButton(noTranslationBtn, isEmpty ? 'big' : 'empty', false);
         }
     }
 
@@ -3445,6 +3488,11 @@ class LanguageSelector {
     _renderCheckboxPanelCurrentHighlight(currentLangLc) {
         const panel = this.options.container.querySelector('.flag-pair-checkboxes-panel');
         if (!panel) return;
+        const checkedLangs = new Set(
+            (Array.isArray(this.options.nativeLanguages) ? this.options.nativeLanguages : [])
+                .map(x => String(x || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
         const rows = panel.querySelectorAll('.flag-pair-checkboxes-row');
         rows.forEach(row => {
             const lang = row.dataset.lang;
@@ -3452,8 +3500,8 @@ class LanguageSelector {
             const isNoTranslationRow = row.classList.contains('flag-pair-no-translation-row');
             let highlighted = false;
             if (isNoTranslationRow) {
-                // Подсвечиваем строку «Без перевода», когда перевод отсутствует
-                highlighted = !currentLangLc;
+                // Подсвечиваем строку «Без перевода», когда не выбран ни один язык перевода
+                highlighted = checkedLangs.size === 0;
             } else if (currentLangLc && lc === currentLangLc) {
                 highlighted = true;
             }
