@@ -2411,10 +2411,16 @@ class LanguageSelector {
                             const displayed = String(this.options.nativeLanguage || '').trim().toLowerCase();
 
                             if (!set.has(lc)) {
-                                // Пустой круг → маленькая галочка:
-                                // перевод создаётся, но язык НЕ отправляется в шапку.
                                 set.add(lc);
                                 this.options.nativeLanguages = Array.from(set);
+                                if (set.size === 1) {
+                                    // Первый язык после «без перевода»:
+                                    // альтернативы ещё нет, поэтому сразу большая галочка —
+                                    // язык сразу уходит в шапку.
+                                    this.options.nativeLanguage = lc;
+                                }
+                                // Иначе (языков уже несколько) — маленькая галочка:
+                                // перевод создаётся, но язык НЕ отправляется в шапку.
                             } else if (lc === displayed) {
                                 // Большая галочка → снять выбор.
                                 // Первому из оставшихся языков даём большую галочку;

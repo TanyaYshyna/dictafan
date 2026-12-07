@@ -6852,7 +6852,8 @@ window.NewDictationFillModal = {
         // Для нового диктанта, если язык оригинала совпадает с языком перевода
         // (например, в шапке рабочего стола выбран украинский и родной язык украинский),
         // ставим «Без перевода», чтобы не создавать задвоенные записи.
-        if (isNew && !cfgOrig && cfgTrList.length === 0 && !cfgTr) {
+        // cfgOrig здесь не учитываем: язык оригинала мог прийти и из шапки стола.
+        if (isNew && cfgTrList.length === 0 && !cfgTr) {
           if (defaultLearning && nativeLang && String(defaultLearning).toLowerCase() === String(nativeLang).toLowerCase()) {
             nativeLang = '';
           }
