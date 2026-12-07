@@ -825,6 +825,10 @@ def api_get_dictation_book(dictation_id: int):
 def api_move_dictation_to_book(dictation_id: int):
     """
     Перемещает диктант в указанную книгу/раздел.
+
+    Разрешено только владельцу диктанта (или администратору). Целевая книга
+    должна принадлежать пользователю (или администратору) и совпадать по языку
+    оригинала с диктантом.
     """
     current_email = get_jwt_identity()
     user = get_user_by_email(current_email)
@@ -838,7 +842,42 @@ def api_move_dictation_to_book(dictation_id: int):
         return jsonify({"success": False, "error": "book_id is required"}), 400
 
     try:
+        book_id = int(book_id)
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "error": "Invalid book_id"}), 400
+
+    try:
         from helpers.db_books import move_dictation_to_book
+        from helpers.db_dictations import get_dictation_by_id
+        from helpers.db_license import get_user_current_role
+
+        role = get_user_current_role(int(user["id"]))
+        is_admin = bool(role and str(role.get("code") or "").lower() == "admin")
+
+        # 1. Диктант должен существовать и принадлежать текущему пользователю (или админу).
+        dictation = get_dictation_by_id(dictation_id)
+        if not dictation:
+            return jsonify({"success": False, "error": "Dictation not found"}), 404
+
+        if not is_admin:
+            owner_id = dictation.get("owner_id")
+            if not owner_id or int(owner_id) != int(user["id"]):
+                return jsonify({"success": False, "error": "You don't have permission to move this dictation"}), 403
+
+        # 2. Целевая книга/раздел должна принадлежать текущему пользователю (или админу).
+        target_book = get_book_by_id(book_id)
+        if not target_book:
+            return jsonify({"success": False, "error": "Target book not found"}), 404
+
+        if not is_admin and int(target_book.get("creator_user_id") or 0) != int(user["id"]):
+            return jsonify({"success": False, "error": "You don't have permission to move into this book"}), 403
+
+        # 3. Язык оригинала книги должен совпадать с языком диктанта.
+        book_lang = str(target_book.get("original_language") or "").strip().lower()
+        dictation_lang = str(dictation.get("language_code") or "").strip().lower()
+        if book_lang and dictation_lang and book_lang != dictation_lang:
+            return jsonify({"success": False, "error": "Book language does not match dictation language"}), 400
+
         move_dictation_to_book(dictation_id, book_id)
         return jsonify({"success": True})
     except Exception as exc:

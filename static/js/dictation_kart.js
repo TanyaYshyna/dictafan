@@ -1292,13 +1292,15 @@ window.DictationKart = window.DictationKart || {
             const dictationId = btn.getAttribute('data-dictation-id');
             if (!dictationId) return;
 
+            const langOriginal = btn.getAttribute('data-lang-original') || '';
+
             if (window.BookModal && typeof window.BookModal.openMoveDictation === 'function') {
-              await window.BookModal.openMoveDictation(dictationId);
+              await window.BookModal.openMoveDictation(dictationId, langOriginal);
               return;
             }
 
             if (typeof window.openMoveDictationModal === 'function') {
-              window.openMoveDictationModal(dictationId);
+              window.openMoveDictationModal(dictationId, langOriginal);
               return;
             }
 
@@ -1799,6 +1801,9 @@ window.DictationKart = window.DictationKart || {
               } else if (it.action === 'remove-from-desk') {
                 attrs.push(`data-desk-item-id="${window.escapeHtml(String(deskItemId || ''))}"`);
                 attrs.push(`data-dictation-id="${window.escapeHtml(String(dictationId || ''))}"`);
+              } else if (it.action === 'move-dictation') {
+                attrs.push(`data-dictation-id="${window.escapeHtml(String(dictationId || ''))}"`);
+                attrs.push(`data-lang-original="${window.escapeHtml(String(langOriginal || ''))}"`);
               } else if (it.action === 'prefetch-dictation-cache') {
                 attrs.push(`type="button"`);
                 attrs.push(`data-dictation-id="${window.escapeHtml(String(dictationId || ''))}"`);

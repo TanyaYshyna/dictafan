@@ -541,7 +541,7 @@
       }
     }
 
-    async function openMoveDictationModal(dictationId) {
+    async function openMoveDictationModal(dictationId, langOriginal) {
       const modal = document.getElementById('move-dictation-modal');
       const dictIdInput = document.getElementById('move-dictation-id');
       const bookSelect = document.getElementById('move-target-book');
@@ -557,11 +557,21 @@
       if (sectionsContainer) sectionsContainer.style.display = 'none';
       if (sectionsList) sectionsList.innerHTML = '';
 
+      // Язык оригинала перемещаемого диктанта — показываем только книги с тем же языком.
+      const dictationLang = String(langOriginal || '').trim().toLowerCase();
+
       showLoadingIndicator('Загрузка книг...');
       try {
         const booksData = await apiRequest('/library/api/user-books');
         const own = (booksData && booksData.success) ? (booksData.own_books || []) : [];
-        const books = Array.isArray(own) ? own.filter((b) => b && !b.is_workbook) : [];
+        const books = Array.isArray(own)
+          ? own.filter((b) => {
+              if (!b || b.is_workbook) return false;
+              if (!dictationLang) return true;
+              const bookLang = String(b.original_language || '').trim().toLowerCase();
+              return !bookLang || bookLang === dictationLang;
+            })
+          : [];
 
         bookSelect.innerHTML = '<option value=""></option>';
         for (const b of books) {
@@ -2157,7 +2167,7 @@
           openNewBookWithReservedId();
         }
       },
-      openMoveDictation: (dictationId) => openMoveDictationModal(dictationId),
+      openMoveDictation: (dictationId, langOriginal) => openMoveDictationModal(dictationId, langOriginal),
       closeView: () => closeBookViewModal(),
       closeEdit: () => closeBookModal(),
       onNewDictationSaved: () => refreshOpenBookViewForNewDictation(),
