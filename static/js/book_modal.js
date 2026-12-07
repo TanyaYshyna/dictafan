@@ -213,6 +213,9 @@
 
       bookEditDirty: false,
       bookLanguageSelector: null,
+      /** Текущий выбранный язык оригинала в модалке (дублируется в state,
+       *  чтобы при сохранении не зависеть от асинхронной инициализации селектора). */
+      bookLanguageSelected: null,
 
       lastLoadedBook: null,
 
@@ -1165,6 +1168,7 @@
         // Для новой книги (book.__isNewReserved с original_language: null) берём дефолт
         // из активного языка в шапке стола, а не из профильного значения.
         const defaultLang = (book && book.original_language) ? book.original_language : getDefaultOriginalLanguageForNewBook();
+        state.bookLanguageSelected = defaultLang ? String(defaultLang).trim().toLowerCase() : '';
         initBookLanguageSelector(defaultLang);
 
         try {
@@ -1268,7 +1272,16 @@
             mode: 'native-selector',
             nativeLanguage: defaultLanguage,
             languageData: languageData,
-            onLanguageChange: function (_values) { },
+            onLanguageChange: function (values) {
+              try {
+                const v = values && values.nativeLanguage ? String(values.nativeLanguage).trim().toLowerCase() : '';
+                if (v) {
+                  state.bookLanguageSelected = v;
+                }
+                setBookEditDirty(true);
+              } catch (e) {
+              }
+            },
           });
         }
       };
@@ -1298,10 +1311,21 @@
         return false;
       }
 
+      // Читаем язык оригинала из явно отслеживаемого состояния, затем из селектора.
+      // Если селектор ещё не инициализирован (асинхронно) — берём последнее загруженное
+      // значение книги, чтобы не отправить пустую строку (backend отбрасывает пустое).
       let originalLanguage = '';
-      if (state.bookLanguageSelector && typeof state.bookLanguageSelector.getValues === 'function') {
-        const values = state.bookLanguageSelector.getValues();
-        originalLanguage = values.nativeLanguage || '';
+      if (state.bookLanguageSelected) {
+        originalLanguage = String(state.bookLanguageSelected);
+      } else if (state.bookLanguageSelector && typeof state.bookLanguageSelector.getValues === 'function') {
+        try {
+          const values = state.bookLanguageSelector.getValues();
+          originalLanguage = (values && values.nativeLanguage) ? String(values.nativeLanguage).trim().toLowerCase() : '';
+        } catch (e) {
+        }
+      }
+      if (!originalLanguage && state.lastLoadedBook && state.lastLoadedBook.original_language) {
+        originalLanguage = String(state.lastLoadedBook.original_language).trim().toLowerCase();
       }
 
       showLoadingIndicator('Сохранение книги...');
