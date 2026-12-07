@@ -1355,6 +1355,163 @@ async function purgeAvatarFromMediaCache(userId) {
   return { deleted, userId: userKey };
 }
 
+// ===== Офлайн-очередь обновления профиля (current_learning) =====
+// Когда пользователь меняет «язык оригинала» на рабочем столе, клиент применяет
+// изменение сразу (оптимистично), а Service Worker гарантирует доставку PUT
+// /user/api/profile на сервер. Если сети нет — запись сохраняется в IndexedDB
+// и отправляется через Background Sync, как только интернет появится.
+
+const SW_SYNC_DB_NAME = 'dictafan_sw_sync';
+const SW_SYNC_DB_VERSION = 1;
+const SW_SYNC_STORE = 'profile_queue';
+const SW_PROFILE_SYNC_TAG = 'profile-update-sync';
+
+function openSwSyncDb() {
+  return new Promise((resolve, reject) => {
+    try {
+      const req = indexedDB.open(SW_SYNC_DB_NAME, SW_SYNC_DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(SW_SYNC_STORE)) {
+          db.createObjectStore(SW_SYNC_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('idb_open_failed'));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function swQueuePut(record) {
+  return new Promise((resolve, reject) => {
+    openSwSyncDb()
+      .then((db) => {
+        try {
+          const tx = db.transaction(SW_SYNC_STORE, 'readwrite');
+          tx.objectStore(SW_SYNC_STORE).put(record);
+          tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(); };
+          tx.onerror = () => { try { db.close(); } catch (e) {} reject(tx.error || new Error('idb_put_failed')); };
+          tx.onabort = () => { try { db.close(); } catch (e) {} reject(tx.error || new Error('idb_put_aborted')); };
+        } catch (e) {
+          try { db.close(); } catch (e2) {}
+          reject(e);
+        }
+      })
+      .catch(reject);
+  });
+}
+
+function swQueueGetAll() {
+  return new Promise((resolve, reject) => {
+    openSwSyncDb()
+      .then((db) => {
+        try {
+          const tx = db.transaction(SW_SYNC_STORE, 'readonly');
+          const req = tx.objectStore(SW_SYNC_STORE).getAll();
+          req.onsuccess = () => { try { db.close(); } catch (e) {} resolve(req.result || []); };
+          req.onerror = () => { try { db.close(); } catch (e) {} reject(req.error || new Error('idb_get_failed')); };
+        } catch (e) {
+          try { db.close(); } catch (e2) {}
+          reject(e);
+        }
+      })
+      .catch(reject);
+  });
+}
+
+function swQueueDelete(key) {
+  return new Promise((resolve, reject) => {
+    openSwSyncDb()
+      .then((db) => {
+        try {
+          const tx = db.transaction(SW_SYNC_STORE, 'readwrite');
+          tx.objectStore(SW_SYNC_STORE).delete(key);
+          tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(); };
+          tx.onerror = () => { try { db.close(); } catch (e) {} reject(tx.error || new Error('idb_delete_failed')); };
+          tx.onabort = () => { try { db.close(); } catch (e) {} reject(tx.error || new Error('idb_delete_aborted')); };
+        } catch (e) {
+          try { db.close(); } catch (e2) {}
+          reject(e);
+        }
+      })
+      .catch(reject);
+  });
+}
+
+function registerProfileSync() {
+  try {
+    if (self.registration && 'sync' in self.registration) {
+      return self.registration.sync.register(SW_PROFILE_SYNC_TAG);
+    }
+  } catch (e) {
+  }
+  return Promise.resolve();
+}
+
+async function flushProfileQueue() {
+  let records = [];
+  try {
+    records = await swQueueGetAll();
+  } catch (e) {
+    return;
+  }
+
+  let pending = false;
+  for (const rec of records || []) {
+    if (!rec || !rec.token || !rec.payload || typeof rec.payload.current_learning !== 'string') {
+      try { await swQueueDelete(rec && rec.key); } catch (e) {}
+      continue;
+    }
+
+    let res = null;
+    let ok = false;
+    try {
+      res = await fetch('/user/api/profile', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${rec.token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(rec.payload)
+      });
+      ok = res.ok;
+    } catch (e) {
+      ok = false;
+    }
+
+    if (ok) {
+      try { await swQueueDelete(rec.key); } catch (e) {}
+    } else if (res && (res.status === 401 || res.status === 403 || res.status === 422)) {
+      // Токен недействителен или данные невалидны — хранить запись нет смысла.
+      try { await swQueueDelete(rec.key); } catch (e) {}
+    } else {
+      pending = true;
+    }
+  }
+
+  if (pending) {
+    await registerProfileSync();
+  }
+}
+
+async function enqueueProfileUpdate(data) {
+  const token = String(data && data.token ? data.token : '').trim();
+  const payload = data && data.payload && typeof data.payload === 'object' ? data.payload : null;
+  if (!token || !payload || typeof payload.current_learning !== 'string') return { ok: false };
+
+  const key = 'profile_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+  await swQueuePut({ key, token, payload, ts: Date.now() });
+
+  // Пробуем отправить сразу (если есть сеть).
+  await flushProfileQueue();
+  // На случай, если сейчас офлайн — регистрируем Background Sync.
+  await registerProfileSync();
+
+  return { ok: true };
+}
+
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   const { action, requestId } = data;
@@ -1444,9 +1601,29 @@ self.addEventListener('message', (event) => {
         return;
       }
 
+      if (action === 'queueProfileUpdate') {
+        const result = await enqueueProfileUpdate(data);
+        respond({ success: true, result });
+        return;
+      }
+
+      if (action === 'flushProfileQueue') {
+        await flushProfileQueue();
+        respond({ success: true });
+        return;
+      }
+
       respond({ success: false, error: 'unknown_action' });
     } catch (e) {
       respond({ success: false, error: String(e) });
     }
   })();
+});
+
+// Background Sync: когда интернет снова появляется, отправляем накопленные
+// обновления профиля (current_learning) на сервер.
+self.addEventListener('sync', (event) => {
+  if (event.tag === SW_PROFILE_SYNC_TAG) {
+    event.waitUntil(flushProfileQueue());
+  }
 });

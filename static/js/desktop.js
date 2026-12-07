@@ -845,6 +845,13 @@ window.Desktop = window.Desktop || {
           return function (data) {
             if (data && data.currentLearning) {
               self._activeLanguage = data.currentLearning;
+
+              // Язык оригинала изменился — обновляем изучаемый язык (current_learning)
+              // в профиле пользователя. Клиент применяет изменение сразу (оптимистично),
+              // а доставку на сервер гарантирует Service Worker: если сети нет, запрос
+              // попадёт в офлайн-очередь и отправится по Background Sync.
+              self._syncCurrentLearningToProfile(data.currentLearning);
+
               self.updateLangCounter();
 
               // Оповещаем остальные части приложения (например, открытые модалки
@@ -898,6 +905,84 @@ window.Desktop = window.Desktop || {
           + '</div>';
       } catch (e2) {
       }
+    }
+  },
+
+  /**
+   * Синхронизирует изучаемый язык (current_learning) с профилем пользователя.
+   *
+   * На клиенте применяем изменение сразу (оптимистично): обновляем in-memory
+   * userData и локальный кеш. На сервер отправляем через Service Worker —
+   * если интернета нет, SW положит PUT /user/api/profile в офлайн-очередь и
+   * отправит его по Background Sync, как только сеть появится.
+   */
+  _syncCurrentLearningToProfile(currentLearning) {
+    const code = String(currentLearning || '').trim();
+    if (!code) return;
+
+    try {
+      if (window.UM) {
+        if (!window.UM.userData || typeof window.UM.userData !== 'object') {
+          window.UM.userData = {};
+        }
+        // Пропускаем лишний сетевой/очередной запрос, если значение уже актуально.
+        if (String(window.UM.userData.current_learning || '').trim().toLowerCase() === code.toLowerCase()) {
+          return;
+        }
+        window.UM.userData.current_learning = code;
+        if (typeof window.UM._saveUserCache === 'function') {
+          window.UM._saveUserCache(window.UM.userData);
+        }
+      }
+    } catch (e) {
+    }
+
+    const token = (function () {
+      try {
+        if (window.UM && typeof window.UM.getToken === 'function') {
+          return window.UM.getToken() || '';
+        }
+      } catch (e) {
+      }
+      try {
+        return localStorage.getItem('jwt_token') || '';
+      } catch (e) {
+        return '';
+      }
+    })();
+
+    if (!token) return;
+
+    const payload = { current_learning: code };
+
+    // Основной путь — через Service Worker (офлайн-устойчивая очередь + Background Sync).
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          action: 'queueProfileUpdate',
+          token: token,
+          payload: payload
+        });
+        return;
+      }
+    } catch (e) {
+    }
+
+    // Фолбэк: SW недоступен (нет controller) — пробуем отправить напрямую.
+    try {
+      if (window.UM && typeof window.UM.updateProfile === 'function') {
+        window.UM.updateProfile(payload).catch(function () {});
+      } else {
+        fetch('/user/api/profile', {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        }).catch(function () {});
+      }
+    } catch (e) {
     }
   },
 

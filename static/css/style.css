@@ -451,12 +451,12 @@ body.dictation-vk-enabled #userInput.text-input {
 
 .text-input.text-input-rtl {
     text-align: right;
-    direction: rtl;
+    unicode-bidi: plaintext;
 }
 
 .text-input.text-input-ltr {
     text-align: left;
-    direction: ltr;
+    unicode-bidi: plaintext;
 }
 
 
