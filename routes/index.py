@@ -48,6 +48,11 @@ def get_app_cache_revision() -> str:
             os.path.join('static', 'js', 'user_manager.js'),
             os.path.join('static', 'js', 'desktop.js'),
             os.path.join('static', 'css', 'desktop.css'),
+            # Общий менеджер языков: от него зависят выпадающие списки флагов
+            # на рабочем столе и в редакторе диктантов. Без него service worker
+            # мог продолжать отдавать старую версию language_selector.js.
+            os.path.join('static', 'js', 'language_selector.js'),
+            os.path.join('static', 'js', 'language_manager.js'),
             # os.path.join('static', 'css', 'style_dictation.css'),
         ]
         parts = []

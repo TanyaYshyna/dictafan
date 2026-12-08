@@ -803,7 +803,9 @@ window.Desktop = window.Desktop || {
     } catch (e) {
     }
 
-    // Если список пуст — показываем хотя бы currentLearning
+    // Если список пуст — показываем хотя бы currentLearning.
+    // Если и его нет, оставляем 'en', чтобы выпадающий список гарантированно
+    // содержал хотя бы одну строку (иначе клик по флагу «ничего не открывает»).
     if (availableLangs.length === 0) {
       try {
         if (window.UM && window.UM.userData && window.UM.userData.current_learning) {
@@ -811,6 +813,9 @@ window.Desktop = window.Desktop || {
         }
       } catch (e) {
       }
+    }
+    if (availableLangs.length === 0) {
+      availableLangs = ['en'];
     }
 
     const currentLearning = (function () {

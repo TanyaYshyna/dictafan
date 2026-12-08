@@ -62,6 +62,13 @@ def get_app_cache_revision() -> str:
             os.path.join('static', 'js', 'desktop.js'),
             os.path.join('static', 'js', 'admin.js'),
             os.path.join('static', 'css', 'desktop.css'),
+            # Общий менеджер языков и его данные: от него зависят выпадающие
+            # списки флагов на рабочем столе и в редакторе диктантов. Раньше их
+            # не было в хеше ревизии, поэтому service worker мог продолжать
+            # отдавать старую версию language_selector.js после деплоя.
+            os.path.join('static', 'js', 'language_selector.js'),
+            os.path.join('static', 'js', 'language_manager.js'),
+            os.path.join('static', 'js', 'user_manager.js'),
             # os.path.join('static', 'css', 'style_dictation.css'),
             # Файлы редактора/диктанта и их рантайм-зависимостей. Раньше их не было
             # в хеше ревизии, поэтому после правок JS браузер (через service worker
