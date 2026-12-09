@@ -474,6 +474,42 @@
                   </button>
                 </div>
               </div>
+
+              <div class="dictation-settings-card dictation-settings-card-check-case">
+                <div class="dictation-settings-title">{{ t('profile.text_check.case_label') }}</div>
+                <div class="dictation-settings-star-counting-modes">
+                  <button
+                    type="button"
+                    id="modal-caseCheckToggle"
+                    class="dictation-settings-star-counting-toggle"
+                    data-value="off"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="{{ t('profile.text_check.case_hint_off') }}"
+                    title="{{ t('profile.text_check.case_hint_off') }}">
+                    <i data-lucide="case-lower"></i>
+                    <span class="dictation-settings-star-counting-text">{{ t('profile.text_check.case_off') }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dictation-settings-card dictation-settings-card-check-punctuation">
+                <div class="dictation-settings-title">{{ t('profile.text_check.punctuation_label') }}</div>
+                <div class="dictation-settings-star-counting-modes">
+                  <button
+                    type="button"
+                    id="modal-punctuationCheckToggle"
+                    class="dictation-settings-star-counting-toggle"
+                    data-value="off"
+                    role="switch"
+                    aria-checked="false"
+                    aria-label="{{ t('profile.text_check.punctuation_hint_off') }}"
+                    title="{{ t('profile.text_check.punctuation_hint_off') }}">
+                    <i data-lucide="remove-formatting"></i>
+                    <span class="dictation-settings-star-counting-text">{{ t('profile.text_check.punctuation_off') }}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -132,6 +132,18 @@
       "star_hint": "لمحبي الكمال (أقصى عبء)",
       "half_hint": "وهكذا يمشي (وضع خفيف)"
     },
+    "text_check": {
+      "case_label": "الأحرف الكبيرة",
+      "case_on": "مراعاة حالة الأحرف (Aa)",
+      "case_off": "تجاهل حالة الأحرف (aa)",
+      "case_hint_on": "مراعاة حالة الأحرف: «البيت» ≠ «البيت»",
+      "case_hint_off": "تجاهل حالة الأحرف: «البيت» = «البيت»",
+      "punctuation_label": "علامات الترقيم",
+      "punctuation_on": "مراعاة علامات الترقيم",
+      "punctuation_off": "تجاهل علامات الترقيم",
+      "punctuation_hint_on": "تُفحص علامات الترقيم",
+      "punctuation_hint_off": "تُتجاهل علامات الترقيم"
+    },
     "assignment_history": {
       "retention": {
         "label": "الاحتفاظ بسجل المهام",

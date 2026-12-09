@@ -2006,6 +2006,8 @@
           prevCorrected,
           requiredPassedStarHalf,
           totalMistakeCount,
+          checkCase: getCheckCaseSetting(),
+          checkPunctuation: getCheckPunctuationSetting(),
         });
 
         try {
@@ -4266,6 +4268,38 @@
     } catch (e) {
     }
     return 'star';
+  }
+
+  function getCheckCaseSetting() {
+    // Возвращает true, если пользователь включил проверку регистра (Aa).
+    try {
+      const um = window.UM;
+      if (um && um.userData && um.userData.settings_json) {
+        const raw = String(um.userData.settings_json || '');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.check_case != null) return !!parsed.check_case;
+        }
+      }
+    } catch (e) {
+    }
+    return false;
+  }
+
+  function getCheckPunctuationSetting() {
+    // Возвращает true, если пользователь включил проверку пунктуации.
+    try {
+      const um = window.UM;
+      if (um && um.userData && um.userData.settings_json) {
+        const raw = String(um.userData.settings_json || '');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.check_punctuation != null) return !!parsed.check_punctuation;
+        }
+      }
+    } catch (e) {
+    }
+    return false;
   }
 
   function loadPlaySequenceStartFromUser() {
@@ -7236,6 +7270,8 @@
       const hintTranslationToggle = document.getElementById('modal-audioExerciseHintTranslation');
       const hintOriginalToggle = document.getElementById('modal-audioExerciseHintOriginal');
       const starCountingToggle = document.getElementById('modal-starCountingToggle');
+      const caseCheckToggle = document.getElementById('modal-caseCheckToggle');
+      const punctuationCheckToggle = document.getElementById('modal-punctuationCheckToggle');
       const star = document.getElementById('audioSettingsDirtyStar');
       const saveBtn = document.getElementById('saveAudioSettingsModalBtn');
 
@@ -7243,6 +7279,8 @@
         start: 'oto',
         exercise_mode: 'record',
         star_counting: 'star',
+        check_case: false,
+        check_punctuation: false,
         hint_translation: false,
         hint_original: false,
       };
@@ -7324,6 +7362,96 @@
         }
       };
 
+      const updateModalCaseCheckToggleUI = (value) => {
+        const toggle = caseCheckToggle;
+        if (!toggle) return;
+        const isOn = value === 'on';
+        toggle.dataset.value = isOn ? 'on' : 'off';
+        toggle.setAttribute('aria-checked', isOn ? 'true' : 'false');
+        toggle.classList.toggle('is-on', isOn);
+        const icon = toggle.querySelector('[data-lucide]');
+        if (icon) {
+          icon.setAttribute('data-lucide', isOn ? 'case-sensitive' : 'case-lower');
+          try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons({ root: toggle });
+            }
+          } catch (e) {
+          }
+        }
+        const text = toggle.querySelector('.dictation-settings-star-counting-text');
+        if (text) {
+          const key = 'profile.text_check.' + (isOn ? 'case_on' : 'case_off');
+          let label = '';
+          try {
+            if (window.I18n && typeof window.I18n.t === 'function') {
+              const translated = window.I18n.t(key);
+              if (translated && translated !== key) label = translated;
+            }
+          } catch (e) {
+          }
+          if (label) text.textContent = label;
+        }
+        const hintKey = 'profile.text_check.' + (isOn ? 'case_hint_on' : 'case_hint_off');
+        let hint = '';
+        try {
+          if (window.I18n && typeof window.I18n.t === 'function') {
+            const translated = window.I18n.t(hintKey);
+            if (translated && translated !== hintKey) hint = translated;
+          }
+        } catch (e) {
+        }
+        if (hint) {
+          toggle.setAttribute('title', hint);
+          toggle.setAttribute('aria-label', hint);
+        }
+      };
+
+      const updateModalPunctuationCheckToggleUI = (value) => {
+        const toggle = punctuationCheckToggle;
+        if (!toggle) return;
+        const isOn = value === 'on';
+        toggle.dataset.value = isOn ? 'on' : 'off';
+        toggle.setAttribute('aria-checked', isOn ? 'true' : 'false');
+        toggle.classList.toggle('is-on', isOn);
+        const icon = toggle.querySelector('[data-lucide]');
+        if (icon) {
+          icon.setAttribute('data-lucide', isOn ? 'pilcrow' : 'remove-formatting');
+          try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons({ root: toggle });
+            }
+          } catch (e) {
+          }
+        }
+        const text = toggle.querySelector('.dictation-settings-star-counting-text');
+        if (text) {
+          const key = 'profile.text_check.' + (isOn ? 'punctuation_on' : 'punctuation_off');
+          let label = '';
+          try {
+            if (window.I18n && typeof window.I18n.t === 'function') {
+              const translated = window.I18n.t(key);
+              if (translated && translated !== key) label = translated;
+            }
+          } catch (e) {
+          }
+          if (label) text.textContent = label;
+        }
+        const hintKey = 'profile.text_check.' + (isOn ? 'punctuation_hint_on' : 'punctuation_hint_off');
+        let hint = '';
+        try {
+          if (window.I18n && typeof window.I18n.t === 'function') {
+            const translated = window.I18n.t(hintKey);
+            if (translated && translated !== hintKey) hint = translated;
+          }
+        } catch (e) {
+        }
+        if (hint) {
+          toggle.setAttribute('title', hint);
+          toggle.setAttribute('aria-label', hint);
+        }
+      };
+
       const readFromUser = () => {
         try {
           const um = window.UM;
@@ -7348,6 +7476,8 @@
               hint_translation: hintTranslation,
               hint_original: hintOriginal,
               star_counting: starCounting === 'half' ? 'half' : defaults.star_counting,
+              check_case: !!parsed.check_case,
+              check_punctuation: !!parsed.check_punctuation,
             };
           }
         } catch (e) {
@@ -7358,6 +7488,8 @@
           hint_translation: defaults.hint_translation,
           hint_original: defaults.hint_original,
           star_counting: defaults.star_counting,
+          check_case: defaults.check_case,
+          check_punctuation: defaults.check_punctuation,
         };
       };
 
@@ -7394,6 +7526,24 @@
           return v === 'half' ? 'half' : defaults.star_counting;
         } catch (e) {
           return defaults.star_counting;
+        }
+      };
+
+      const getSelectedCheckCase = () => {
+        try {
+          const v = caseCheckToggle && caseCheckToggle.dataset ? String(caseCheckToggle.dataset.value || '') : '';
+          return v === 'on';
+        } catch (e) {
+          return defaults.check_case;
+        }
+      };
+
+      const getSelectedCheckPunctuation = () => {
+        try {
+          const v = punctuationCheckToggle && punctuationCheckToggle.dataset ? String(punctuationCheckToggle.dataset.value || '') : '';
+          return v === 'on';
+        } catch (e) {
+          return defaults.check_punctuation;
         }
       };
 
@@ -7450,6 +7600,16 @@
         try {
           updateModalStarCountingToggleUI(starCounting);
         } catch (e3) {
+        }
+
+        try {
+          updateModalCaseCheckToggleUI((settings && settings.check_case) ? 'on' : 'off');
+        } catch (eCase) {
+        }
+
+        try {
+          updateModalPunctuationCheckToggleUI((settings && settings.check_punctuation) ? 'on' : 'off');
+        } catch (ePunct) {
         }
 
         // Применяем режим распознавания из localStorage
@@ -7533,6 +7693,8 @@
             hint_translation: getAudioHintToggleState(hintTranslationToggle),
             hint_original: getAudioHintToggleState(hintOriginalToggle),
             star_counting: getSelectedStarCounting(),
+            check_case: getSelectedCheckCase(),
+            check_punctuation: getSelectedCheckPunctuation(),
           };
 
           let merged = {};
@@ -7551,6 +7713,8 @@
           merged.audio.hint_translation = !!settings.hint_translation;
           merged.audio.hint_original = !!settings.hint_original;
           merged.star_counting = settings.star_counting || defaults.star_counting;
+          merged.check_case = !!settings.check_case;
+          merged.check_punctuation = !!settings.check_punctuation;
 
           await um.updateProfile({
             settings_json: JSON.stringify(merged),
@@ -7565,6 +7729,8 @@
               hint_translation: !!merged.audio.hint_translation,
               hint_original: !!merged.audio.hint_original,
               star_counting: merged.star_counting || defaults.star_counting,
+              check_case: !!merged.check_case,
+              check_punctuation: !!merged.check_punctuation,
             };
           } catch (e1) {
           }
@@ -7705,6 +7871,30 @@
           starCountingToggle.addEventListener('click', () => {
             const current = (starCountingToggle.dataset && starCountingToggle.dataset.value === 'half') ? 'half' : 'star';
             updateModalStarCountingToggleUI(current === 'half' ? 'star' : 'half');
+            onAnyChange();
+          });
+        }
+      } catch (e) {
+      }
+
+      try {
+        if (caseCheckToggle && !caseCheckToggle.dataset.boundDictafanCaseToggle) {
+          caseCheckToggle.dataset.boundDictafanCaseToggle = '1';
+          caseCheckToggle.addEventListener('click', () => {
+            const current = (caseCheckToggle.dataset && caseCheckToggle.dataset.value === 'on') ? 'on' : 'off';
+            updateModalCaseCheckToggleUI(current === 'on' ? 'off' : 'on');
+            onAnyChange();
+          });
+        }
+      } catch (e) {
+      }
+
+      try {
+        if (punctuationCheckToggle && !punctuationCheckToggle.dataset.boundDictafanPunctToggle) {
+          punctuationCheckToggle.dataset.boundDictafanPunctToggle = '1';
+          punctuationCheckToggle.addEventListener('click', () => {
+            const current = (punctuationCheckToggle.dataset && punctuationCheckToggle.dataset.value === 'on') ? 'on' : 'off';
+            updateModalPunctuationCheckToggleUI(current === 'on' ? 'off' : 'on');
             onAnyChange();
           });
         }

@@ -159,6 +159,35 @@ def translate_text():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+
+# Символы, которые gTTS озвучивает как "кавычка" (или вообще коряво),
+# поэтому их нужно убирать из текста перед синтезом речи.
+_QUOTE_CHARS_RE = re.compile(r'[""«»‹›「」『』„‟❝❞❮❯]')
+
+def _strip_quotes_for_tts(text):
+    """Удаляет кавычки из текста перед автоозвучкой.
+
+    gTTS на разных языках произносит символы кавычек как слово "кавычка".
+    Чтобы этого избежать, очищаем текст от всех видов кавычек.
+    Прямые одинарные кавычки ('), которые являются апострофами внутри слова
+    (например, don't, l'école), сохраняем, чтобы не ломать произношение.
+    """
+    if not text:
+        return text
+
+    text = str(text)
+
+    # 1) Удаляем двойные и типографские кавычки всегда.
+    text = _QUOTE_CHARS_RE.sub('', text)
+
+    # 2) Удаляем прямые одинарные кавычки, используемые как кавычки
+    #    (окружены пробелом/пунктуацией или стоят на границе строки),
+    #    но сохраняем апострофы внутри слов.
+    text = re.sub(r"(?<!\w)'|'(?!\w)", '', text)
+
+    return text
+
+
 @editor_bp.route('/generate_audio', methods=['POST'])
 def generate_audio():
     data = request.json
@@ -201,6 +230,9 @@ def generate_audio():
         filepath = tmp.name
         tmp.close()
         
+        # Очищаем текст от кавычек, чтобы gTTS не произносил "кавычка"
+        text = _strip_quotes_for_tts(text)
+
         # Генерируем аудио с обработкой ошибок
         try:
             logging.info(f"[TTS] gTTS(text_len={len(text) if text else 0}, lang={lang}) начало...")

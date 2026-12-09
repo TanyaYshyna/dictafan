@@ -1774,6 +1774,72 @@ function toggleStarCountingValue(toggle) {
     updateStarCountingToggleUI(current === 'half' ? 'star' : 'half');
 }
 
+function updateCheckCaseToggleUI(value) {
+    const toggle = document.getElementById('caseCheckToggle');
+    if (!toggle) return;
+    const isOn = value === 'on';
+    toggle.dataset.value = isOn ? 'on' : 'off';
+    toggle.setAttribute('aria-checked', isOn ? 'true' : 'false');
+    toggle.classList.toggle('is-on', isOn);
+    const icon = toggle.querySelector('[data-lucide]');
+    if (icon) {
+        icon.setAttribute('data-lucide', isOn ? 'case-sensitive' : 'case-lower');
+        try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ root: toggle });
+            }
+        } catch (e) { }
+    }
+    const text = toggle.querySelector('.dictation-settings-star-counting-text');
+    if (text) {
+        const label = profileT(isOn ? 'profile.text_check.case_on' : 'profile.text_check.case_off', null, '');
+        if (label) text.textContent = label;
+    }
+    const hint = profileT(isOn ? 'profile.text_check.case_hint_on' : 'profile.text_check.case_hint_off', null, '');
+    if (hint) {
+        toggle.setAttribute('title', hint);
+        toggle.setAttribute('aria-label', hint);
+    }
+}
+
+function toggleCheckCaseValue(toggle) {
+    const current = (toggle && toggle.dataset && toggle.dataset.value === 'on') ? 'on' : 'off';
+    updateCheckCaseToggleUI(current === 'on' ? 'off' : 'on');
+}
+
+function updateCheckPunctuationToggleUI(value) {
+    const toggle = document.getElementById('punctuationCheckToggle');
+    if (!toggle) return;
+    const isOn = value === 'on';
+    toggle.dataset.value = isOn ? 'on' : 'off';
+    toggle.setAttribute('aria-checked', isOn ? 'true' : 'false');
+    toggle.classList.toggle('is-on', isOn);
+    const icon = toggle.querySelector('[data-lucide]');
+    if (icon) {
+        icon.setAttribute('data-lucide', isOn ? 'pilcrow' : 'remove-formatting');
+        try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ root: toggle });
+            }
+        } catch (e) { }
+    }
+    const text = toggle.querySelector('.dictation-settings-star-counting-text');
+    if (text) {
+        const label = profileT(isOn ? 'profile.text_check.punctuation_on' : 'profile.text_check.punctuation_off', null, '');
+        if (label) text.textContent = label;
+    }
+    const hint = profileT(isOn ? 'profile.text_check.punctuation_hint_on' : 'profile.text_check.punctuation_hint_off', null, '');
+    if (hint) {
+        toggle.setAttribute('title', hint);
+        toggle.setAttribute('aria-label', hint);
+    }
+}
+
+function toggleCheckPunctuationValue(toggle) {
+    const current = (toggle && toggle.dataset && toggle.dataset.value === 'on') ? 'on' : 'off';
+    updateCheckPunctuationToggleUI(current === 'on' ? 'off' : 'on');
+}
+
 function normalizeExerciseModeValue(mode) {
     const v = String(mode || '');
     if (v === 'audio-only-no-hint' || v === 'audio-only-hint') return 'audio-only';
@@ -1843,12 +1909,24 @@ function getAudioSettingsFromDom() {
     if (starCountingToggle && starCountingToggle.dataset && starCountingToggle.dataset.value) {
         star_counting = starCountingToggle.dataset.value === 'half' ? 'half' : 'star';
     }
+    let check_case = false;
+    const caseCheckToggle = document.getElementById('caseCheckToggle');
+    if (caseCheckToggle && caseCheckToggle.dataset && caseCheckToggle.dataset.value === 'on') {
+        check_case = true;
+    }
+    let check_punctuation = false;
+    const punctuationCheckToggle = document.getElementById('punctuationCheckToggle');
+    if (punctuationCheckToggle && punctuationCheckToggle.dataset && punctuationCheckToggle.dataset.value === 'on') {
+        check_punctuation = true;
+    }
     return {
         start,
         exercise_mode,
         hint_translation,
         hint_original,
         star_counting,
+        check_case,
+        check_punctuation,
         typo: 'o',
         success: 'ot',
         repeats: 3,
@@ -1873,6 +1951,8 @@ async function initializeAudioSettings() {
 
         let userSettings = {};
         let starCounting = 'star';
+        let checkCase = 'off';
+        let checkPunctuation = 'off';
         if (UM.userData.settings_json) {
             try {
                 const settings = JSON.parse(UM.userData.settings_json);
@@ -1884,6 +1964,8 @@ async function initializeAudioSettings() {
                     audio_hint_original: !!audioSettings.hint_original,
                 };
                 if (settings.star_counting === 'half') starCounting = 'half';
+                if (settings.check_case) checkCase = 'on';
+                if (settings.check_punctuation) checkPunctuation = 'on';
             } catch (e) {
                 userSettings = {
                     audio_start: UM.userData.audio_start,
@@ -1931,6 +2013,14 @@ async function initializeAudioSettings() {
         } catch (e) { }
 
         try {
+            updateCheckCaseToggleUI(checkCase);
+        } catch (e) { }
+
+        try {
+            updateCheckPunctuationToggleUI(checkPunctuation);
+        } catch (e) { }
+
+        try {
             const bindInput = (id) => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -1971,6 +2061,22 @@ async function initializeAudioSettings() {
                 starCountingToggle.dataset.boundStarToggle = '1';
                 starCountingToggle.addEventListener('click', () => {
                     toggleStarCountingValue(starCountingToggle);
+                    checkForChanges();
+                });
+            }
+            const caseCheckToggle = document.getElementById('caseCheckToggle');
+            if (caseCheckToggle && !caseCheckToggle.dataset.boundCaseToggle) {
+                caseCheckToggle.dataset.boundCaseToggle = '1';
+                caseCheckToggle.addEventListener('click', () => {
+                    toggleCheckCaseValue(caseCheckToggle);
+                    checkForChanges();
+                });
+            }
+            const punctuationCheckToggle = document.getElementById('punctuationCheckToggle');
+            if (punctuationCheckToggle && !punctuationCheckToggle.dataset.boundPunctToggle) {
+                punctuationCheckToggle.dataset.boundPunctToggle = '1';
+                punctuationCheckToggle.addEventListener('click', () => {
+                    toggleCheckPunctuationValue(punctuationCheckToggle);
                     checkForChanges();
                 });
             }
@@ -2086,6 +2192,8 @@ try { window.checkForChanges = checkForChanges; } catch (e) {}
         without_entering_text: Boolean(currentValues.without_entering_text) !== Boolean(originalData.without_entering_text),
         show_text: Boolean(currentValues.show_text) !== Boolean(originalData.show_text),
         star_counting: (currentValues.star_counting || 'star') !== (originalData.star_counting || 'star'),
+        check_case: Boolean(currentValues.check_case) !== Boolean(originalData.check_case),
+        check_punctuation: Boolean(currentValues.check_punctuation) !== Boolean(originalData.check_punctuation),
         assignment_history_retention_days: currentValues.assignment_history_retention_days !== (originalData.assignment_history_retention_days ?? 7),
         daily_activity_goal: currentValues.daily_activity_goal !== (originalData.daily_activity_goal ?? 100),
         daily_time_plan: currentValues.daily_time_plan !== (originalData.daily_time_plan ?? 10),
@@ -2137,6 +2245,8 @@ function getCurrentFormValues() {
         without_entering_text: Boolean(settings.without_entering_text),
         show_text: Boolean(settings.show_text),
         star_counting: settings.star_counting || 'star',
+        check_case: Boolean(settings.check_case),
+        check_punctuation: Boolean(settings.check_punctuation),
     };
     return {
         username: document.getElementById('username').value,
@@ -2155,6 +2265,8 @@ function getCurrentFormValues() {
         without_entering_text: audioSettings.without_entering_text,
         show_text: audioSettings.show_text,
         star_counting: audioSettings.star_counting,
+        check_case: audioSettings.check_case,
+        check_punctuation: audioSettings.check_punctuation,
         assignment_history_retention_days: (() => {
             try {
                 const el = document.getElementById('assignmentHistoryRetentionDays');
@@ -2249,6 +2361,26 @@ function loadUserData() {
         return 'star';
     })();
 
+    const initialCheckCase = (() => {
+        try {
+            if (userData && userData.settings_json) {
+                const parsed = JSON.parse(userData.settings_json);
+                if (parsed && parsed.check_case != null) return !!parsed.check_case;
+            }
+        } catch (e) { }
+        return false;
+    })();
+
+    const initialCheckPunctuation = (() => {
+        try {
+            if (userData && userData.settings_json) {
+                const parsed = JSON.parse(userData.settings_json);
+                if (parsed && parsed.check_punctuation != null) return !!parsed.check_punctuation;
+            }
+        } catch (e) { }
+        return false;
+    })();
+
     const normalizeLangs = (langs) => {
         try {
             return (Array.isArray(langs) ? langs : [])
@@ -2272,6 +2404,8 @@ function loadUserData() {
         hint_translation: initialHintTranslation,
         hint_original: initialHintOriginal,
         star_counting: initialStarCounting,
+        check_case: initialCheckCase,
+        check_punctuation: initialCheckPunctuation,
         audio_repeats: userData.audio_repeats || 3,
         audio_required_passed_star_half: userData.audio_required_passed_star_half || 3,
         without_entering_text: Boolean(userData.without_entering_text),
@@ -2370,7 +2504,9 @@ async function saveProfile(options = {}) {
         (formValues.audio_success || '') !== (originalData.audio_success || '') ||
         (formValues.audio_repeats || 3) !== (originalData.audio_repeats || 3) ||
         (formValues.audio_required_passed_star_half || 3) !== (originalData.audio_required_passed_star_half || 3) ||
-        (formValues.star_counting || 'star') !== (originalData.star_counting || 'star')
+        (formValues.star_counting || 'star') !== (originalData.star_counting || 'star') ||
+        Boolean(formValues.check_case) !== Boolean(originalData.check_case) ||
+        Boolean(formValues.check_punctuation) !== Boolean(originalData.check_punctuation)
         );
         
     if (!hasUnsavedChanges && !hasAudioChanges) {
@@ -2426,6 +2562,8 @@ async function saveProfile(options = {}) {
                 merged.audio.hint_translation = !!settings.hint_translation;
                 merged.audio.hint_original = !!settings.hint_original;
                 merged.star_counting = (settings.star_counting !== undefined && settings.star_counting !== null) ? settings.star_counting : 'star';
+                merged.check_case = !!settings.check_case;
+                merged.check_punctuation = !!settings.check_punctuation;
             } catch (e) { }
 
             try { updateData.settings_json = JSON.stringify(merged); } catch (e) { }
@@ -2493,6 +2631,18 @@ async function saveProfile(options = {}) {
                     const v = s && s.star_counting != null ? String(s.star_counting).trim() : '';
                     return (v === 'half' || v === 'star') ? v : 'star';
                 } catch (e) { return 'star'; }
+            })(),
+            check_case: (() => {
+                try {
+                    const s = JSON.parse(updatedUser.settings_json || '{}');
+                    return !!(s && s.check_case);
+                } catch (e) { return false; }
+            })(),
+            check_punctuation: (() => {
+                try {
+                    const s = JSON.parse(updatedUser.settings_json || '{}');
+                    return !!(s && s.check_punctuation);
+                } catch (e) { return false; }
             })(),
             audio_typo: audioSettings.audio_typo,
             audio_success: audioSettings.audio_success,

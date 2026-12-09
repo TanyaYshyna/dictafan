@@ -137,6 +137,18 @@
       "star_hint": "for perfectionists (maximum load)",
       "half_hint": "good enough (easy mode)"
     },
+    "text_check": {
+      "case_label": "Capital letters",
+      "case_on": "case-sensitive (Aa)",
+      "case_off": "case-insensitive (aa)",
+      "case_hint_on": "case-sensitive: \"House\" ≠ \"house\"",
+      "case_hint_off": "case-insensitive: \"House\" = \"house\"",
+      "punctuation_label": "Punctuation",
+      "punctuation_on": "check punctuation",
+      "punctuation_off": "ignore punctuation",
+      "punctuation_hint_on": "punctuation marks are checked",
+      "punctuation_hint_off": "punctuation marks are ignored"
+    },
     "assignment_history": {
       "retention": {
         "label": "Keep assignment history",

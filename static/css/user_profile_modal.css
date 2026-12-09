@@ -1349,7 +1349,7 @@
 #user-profile-modal .dictation-settings-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "order params" "star-counting star-counting";
+  grid-template-areas: "order params" "star-counting star-counting" "case punctuation";
   gap: 16px;
 }
 
@@ -1363,6 +1363,14 @@
 
 #user-profile-modal .dictation-settings-card-star-counting {
   grid-area: star-counting;
+}
+
+#user-profile-modal .dictation-settings-card-check-case {
+  grid-area: case;
+}
+
+#user-profile-modal .dictation-settings-card-check-punctuation {
+  grid-area: punctuation;
 }
 
 #user-profile-modal .dictation-settings-star-counting-modes {

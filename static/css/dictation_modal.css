@@ -932,7 +932,7 @@ html[dir="rtl"] #dictationModal .sentence-nav-bottom-inner {
 #audioSettingsModal .dictation-settings-grid {
 display: grid;
 grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-grid-template-areas: "order params" "speech-rec star-counting";
+grid-template-areas: "order params" "speech-rec star-counting" "case punctuation";
 gap: 16px;
 }
 
@@ -946,6 +946,14 @@ grid-area: params;
 
 #audioSettingsModal .dictation-settings-card-star-counting {
 grid-area: star-counting;
+}
+
+#audioSettingsModal .dictation-settings-card-check-case {
+grid-area: case;
+}
+
+#audioSettingsModal .dictation-settings-card-check-punctuation {
+grid-area: punctuation;
 }
 
 #audioSettingsModal .dictation-settings-star-counting-modes {

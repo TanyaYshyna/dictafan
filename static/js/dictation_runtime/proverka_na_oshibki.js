@@ -3,6 +3,12 @@ class ПроверкаНаОшибки {
     this.opts = {
       requireEveryWord: true,
       requiredPassedStarHalf: 3,
+      // checkCase: true — учитывать регистр (заглавные/строчные буквы),
+      // false — игнорировать регистр (текущее поведение по умолчанию).
+      checkCase: false,
+      // checkPunctuation: true — учитывать знаки препинания,
+      // false — игнорировать пунктуацию (текущее поведение по умолчанию).
+      checkPunctuation: false,
       ...opts,
     };
 
@@ -47,6 +53,14 @@ class ПроверкаНаОшибки {
 
     this.DASHES = /[\u2010\u2011\u2012\u2013\u2014\u2015\u2212-]/g;
     this.CURLY_APOS = /[\u2019\u2018\u02BC]/g;
+    // Канонизация кавычек и апострофов перед сравнением.
+    // Все варианты двойных кавычек → прямая " (U+0022):
+    // « » (ёлочки), „ " " (немецкие/типографские), ‟ ″ ‶ (двойные штрихи).
+    this.DOUBLE_QUOTES_REGEX = /[\u00AB\u00BB\u201E\u201C\u201D\u201F\u2033\u2036]/g;
+    // Все варианты апострофов/одиночных кавычек → прямой ' (U+0027):
+    // ʼ ’ ‘ ʻ ` ´ ʹ ‚ ‛ ‹ › — нужно для украинских слов с апострофом
+    // (обʼєкт / об'єкт / об’єкт) и английских сокращений (don't / donʼt / don’t).
+    this.SINGLE_QUOTES_REGEX = /[\u2019\u2018\u02BC\u02BB\u0060\u00B4\u02B9\u201A\u201B\u2039\u203A]/g;
     // Английские сокращения вида "-in'" (разговорная запись окончания -ing):
     // hangin' → hanging, nothin' → nothing, runnin' → running и т.п.
     // Правило срабатывает только на латинице (буква перед "in'" + апостроф в конце),
@@ -384,39 +398,59 @@ class ПроверкаНаОшибки {
       .replace(/\u00AD/g, '');
   }
 
-  splitWordsForDisplay(text) {
+  /**
+   * Приводит все варианты кавычек и апострофов к каноническому виду:
+   *  - апострофы/одиночные кавычки (ʼ ’ ‘ ʻ ` ´ ʹ ‚ ‛ ‹ ›) → '
+   *  - двойные кавычки (« » „ " " ‟ ″ ‶) → "
+   * Нужно, чтобы украинские слова с апострофом (обʼєкт/об'єкт/об’єкт),
+   * английские сокращения (don't/donʼt/don’t) и прямая речь в разных
+   * кавычках («слово»/"слово") сравнивались одинаково.
+   */
+  _canonicalizeQuotes(text) {
     return String(text || '')
+      .replace(this.SINGLE_QUOTES_REGEX, "'")
+      .replace(this.DOUBLE_QUOTES_REGEX, '"');
+  }
+
+  splitWordsForDisplay(text) {
+    let result = String(text || '')
       .normalize('NFKC')
       .replace(/\u0307/g, '')
       .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
       .replace(/[\u00A0\u202F\u2007\u2009\u200A]/g, ' ')
       .replace(/[\u200B\u200C\u200D\u2060\uFEFF]/g, '')
-      .replace(/\u00AD/g, '')
-      .replace(this.DASHES, ' ')
-      .trim()
-      .split(/\s+/);
+      .replace(/\u00AD/g, '');
+    result = this._canonicalizeQuotes(result);
+    if (!this.opts.checkPunctuation) {
+      result = result.replace(this.DASHES, ' ');
+    }
+    return result.trim().split(/\s+/);
   }
 
   splitUserWords(text) {
-    return String(text || '')
+    let result = String(text || '')
       .normalize('NFKC')
       .replace(/\u0307/g, '')
       .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
       .replace(/[\u00A0\u202F\u2007\u2009\u200A]/g, ' ')
       .replace(/[\u200B\u200C\u200D\u2060\uFEFF]/g, '')
-      .replace(/\u00AD/g, '')
-      .replace(this.DASHES, ' ')
-      .replace(this.PUNCTUATION_REGEX, '')
-      .trim()
-      .split(/\s+/)
-      .filter(w => w.length > 0);
+      .replace(/\u00AD/g, '');
+    result = this._canonicalizeQuotes(result);
+    if (!this.opts.checkPunctuation) {
+      result = result
+        .replace(this.DASHES, ' ')
+        .replace(this.PUNCTUATION_REGEX, '');
+    }
+    return result.trim().split(/\s+/).filter(w => w.length > 0);
   }
 
   simplifyText(text) {
     const originalText = String(text || '');
     let result = this.normalizeDictationInvisibleChars(originalText)
-      .normalize('NFKC')
-      .toLowerCase();
+      .normalize('NFKC');
+    if (!this.opts.checkCase) {
+      result = result.toLowerCase();
+    }
 
     result = this.normalizeTurkishDottedI(result);
 
@@ -430,19 +464,32 @@ class ПроверкаНаОшибки {
     } catch (e) {
     }
 
-    const allQuotesRegex = /["'""""«»„"\u201C\u201D\u201E\u201F\u2033\u2036]/g;
+    // Канонизируем кавычки и апострофы в ОБОИХ режимах:
+    // ʼ ’ ‘ ʻ ` ´ ʹ ‚ ‛ ‹ › → ' ; « » „ " " ‟ ″ ‶ → "
+    // Это даёт «обʼєкт» = «об'єкт» = «об’єкт», «don't» = «donʼt» = «don’t»
+    // и «слово» = «"слово"» = «„слово“».
+    result = this._canonicalizeQuotes(result);
 
-    result = result
-      .replace(this.CURLY_APOS, "'")
-      .replace(this.EN_GDROP_REGEX, '$1ing')
-      .replace(/['`´]/g, '')
-      .replace(allQuotesRegex, '')
-      .replace(this.DASHES, ' ')
-      .replace(this.PUNCTUATION_REGEX, '')
-      .replace(this.ARABIC_DIACRITICS_REGEX, '')
-      .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
-      .replace(/\s+/g, ' ')
-      .trim();
+    if (this.opts.checkPunctuation) {
+      // Режим «учитывать пунктуацию»: НЕ убираем знаки препинания, кавычки,
+      // дефисы и английские разговорные формы. Диакритики и макроны
+      // по-прежнему нормализуем (это не пунктуация). Кавычки/апострофы
+      // уже приведены к каноническому виду вызовом _canonicalizeQuotes выше.
+      result = result
+        .replace(this.ARABIC_DIACRITICS_REGEX, '')
+        .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+        .replace(/\s+/g, ' ')
+        .trim();
+    } else {
+      result = result
+        .replace(this.EN_GDROP_REGEX, '$1ing')
+        .replace(this.DASHES, ' ')
+        .replace(this.PUNCTUATION_REGEX, '')
+        .replace(this.ARABIC_DIACRITICS_REGEX, '')
+        .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
     return result ? result.split(' ') : [];
   }
@@ -750,28 +797,52 @@ class ПроверкаНаОшибки {
 
   normalizeForMinLength(raw) {
     try {
-      return this.normalizeDictationInvisibleChars(String(raw || ''))
-        .normalize('NFKC')
-        .toLowerCase()
-        .replace(this.EN_GDROP_REGEX, '$1ing')
-        .replace(this.ARABIC_ALIF_VARIANTS_REGEX, 'ا')
-        .replace(this.PUNCTUATION_REGEX, '')
-        .replace(this.ARABIC_DIACRITICS_REGEX, '')
-        .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
-        .replace(/\s+/g, '')
-        .trim();
+      let result = this.normalizeDictationInvisibleChars(String(raw || ''))
+        .normalize('NFKC');
+      if (!this.opts.checkCase) {
+        result = result.toLowerCase();
+      }
+      result = result.replace(this.ARABIC_ALIF_VARIANTS_REGEX, 'ا');
+      result = this._canonicalizeQuotes(result);
+      if (this.opts.checkPunctuation) {
+        result = result
+          .replace(this.ARABIC_DIACRITICS_REGEX, '')
+          .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+          .replace(/\s+/g, '');
+      } else {
+        result = result
+          .replace(this.EN_GDROP_REGEX, '$1ing')
+          .replace(this.PUNCTUATION_REGEX, '')
+          .replace(this.ARABIC_DIACRITICS_REGEX, '')
+          .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+          .replace(/\s+/g, '');
+      }
+      return result.trim();
     } catch (e) {
-      return String(raw || '')
-        .toLowerCase()
-        .replace(/[.,!?:;"«»()\[\]{}—–\-]/g, '')
-        .replace(this.ARABIC_DIACRITICS_REGEX, '')
-        .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
-        .replace(/\s+/g, '')
-        .trim();
+      let fallback = String(raw || '');
+      if (!this.opts.checkCase) {
+        fallback = fallback.toLowerCase();
+      }
+      fallback = this._canonicalizeQuotes(fallback);
+      if (this.opts.checkPunctuation) {
+        fallback = fallback
+          .replace(this.ARABIC_DIACRITICS_REGEX, '')
+          .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+          .replace(/\s+/g, '');
+      } else {
+        fallback = fallback
+          .replace(/[.,!?:;"«»()\[\]{}—–\-]/g, '')
+          .replace(this.ARABIC_DIACRITICS_REGEX, '')
+          .replace(this.MACRON_REGEX, (ch) => (this.MACRON_CHAR_MAP[ch] !== undefined ? this.MACRON_CHAR_MAP[ch] : ''))
+          .replace(/\s+/g, '');
+      }
+      return fallback.trim();
     }
   }
 
-  analyze({ originalText, userText, langOriginal, textAttemptCount = 0, prevPerfect = 0, prevCorrected = 0, requiredPassedStarHalf, totalMistakeCount = 0 } = {}) {
+  analyze({ originalText, userText, langOriginal, textAttemptCount = 0, prevPerfect = 0, prevCorrected = 0, requiredPassedStarHalf, totalMistakeCount = 0, checkCase, checkPunctuation } = {}) {
+    this.opts.checkCase = !!checkCase;
+    this.opts.checkPunctuation = !!checkPunctuation;
     const script = this.getDictationScript(langOriginal);
 
     const userNorm = this.normalizeForMinLength(userText);
