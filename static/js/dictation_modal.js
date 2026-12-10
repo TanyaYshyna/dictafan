@@ -3973,14 +3973,15 @@
       try {
         if (allCompleted && dictationModalState.dictationStarted && !dictationModalState._completionShown) {
           if (!isStartModalOpen()) {
-            // Если выполнены все предложения диктанта — показываем окно успеха
-            if (allDictationCompleted) {
-              dictationModalState._completionShown = true;
-              showCompletionModal();
-            } else {
-              // Если выполнены только выбранные, но не все в диктанте —
-              // проставляем completed для выполненных, checked для невыполненных
-              // и показываем модалку выбора предложений
+            // Победа по полному завершению диктанта показывается ТОЛЬКО по кнопке
+            // «Далее» (см. window.nextSentence). Здесь, при выполнении последнего
+            // действия (звезда/аудио), мы намеренно НЕ открываем модалку победы:
+            // пользователь должен успеть сохранить/отправить аудио последнего
+            // предложения (кнопки play/save/telegram) до фанфар.
+            //
+            // Если же выполнены только выбранные предложения (но не весь диктант),
+            // проставляем completed/checked и показываем модалку выбора предложений.
+            if (!allDictationCompleted) {
               dictationModalState._completionShown = true;
               try {
                 _markCompletedAndShowStartModal(session);
