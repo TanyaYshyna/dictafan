@@ -53,6 +53,13 @@ def get_app_cache_revision() -> str:
             # мог продолжать отдавать старую версию language_selector.js.
             os.path.join('static', 'js', 'language_selector.js'),
             os.path.join('static', 'js', 'language_manager.js'),
+            # Файлы диктанта и номер сборки: без них при локальных запусках
+            # (без env-переменных Railway) service worker продолжает отдавать
+            # старые CSS/JS с тем же ?v=, и исправления "не доезжают".
+            os.path.join('static', 'js', 'app_build.js'),
+            os.path.join('static', 'js', 'dictation_modal.js'),
+            os.path.join('static', 'css', 'style.css'),
+            os.path.join('static', 'css', 'dictation_modal.css'),
             # os.path.join('static', 'css', 'style_dictation.css'),
         ]
         parts = []

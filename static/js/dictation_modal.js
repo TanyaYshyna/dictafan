@@ -1435,9 +1435,10 @@
     const completionModal = document.getElementById('completionModal');
     const exitBtn = document.getElementById('completionExitBtn');
     const resultsBtn = document.getElementById('completionResultsBtn');
+    const closeBtn = document.getElementById('completionCloseBtn');
     if (!completionModal || !exitBtn) return;
 
-    // Фокус-ловушка: Tab перемещает фокус между "Результаты" и "Выйти"
+    // Фокус-ловушка: Tab перемещает фокус между "Крестик", "Результаты" и "Выйти"
     // и обратно, не уходя на элементы под модальным окном.
     try {
       if (completionModal.dataset.boundFocusTrap !== '1') {
@@ -1446,9 +1447,10 @@
           try {
             if (completionModal.style.display === 'none') return;
             if (!e || e.key !== 'Tab') return;
+            const cBtn = document.getElementById('completionCloseBtn');
             const rBtn = document.getElementById('completionResultsBtn');
             const eBtn = document.getElementById('completionExitBtn');
-            const focusables = [rBtn, eBtn].filter(Boolean);
+            const focusables = [cBtn, rBtn, eBtn].filter(Boolean);
             if (!focusables.length) return;
             const active = document.activeElement;
             const idx = focusables.indexOf(active);
@@ -1481,6 +1483,19 @@
             }
           } catch (e2) {
           }
+        });
+      }
+    } catch (e) {
+    }
+
+    try {
+      if (closeBtn && closeBtn.dataset.boundDictafanCompletionModal !== '1') {
+        closeBtn.dataset.boundDictafanCompletionModal = '1';
+        closeBtn.addEventListener('click', () => {
+          // Просто закрываем модалку победы БЕЗ перерисовки и БЕЗ сброса
+          // текущего задания: пользователь возвращается на последнее
+          // выполненное предложение и может сохранить/отправить аудио.
+          hideCompletionModal();
         });
       }
     } catch (e) {
@@ -1718,6 +1733,8 @@
         correct.textContent = '';
         correct.style.display = 'none';
       }
+      // Сбрасываем слепок подсказки с ошибками при смене предложения/попытке.
+      dictationModalState._correctAnswerShownTextNorm = null;
     } catch (e4) {
     }
 
@@ -2084,7 +2101,17 @@
             if (!res.allCorrect) {
               correctAnswerDiv.style.display = 'block';
               try {
-                dictationModalState._hideCorrectAnswerOnNextUserInput = true;
+                // Запоминаем нормализованный текст, при котором показана подсказка
+                // с ошибками. Подсказка будет скрыта только когда пользователь
+                // реально изменит текст, а не при повторном Enter/клике.
+                let shownNorm = null;
+                try {
+                  if (checker && typeof checker.normalizeForMinLength === 'function') {
+                    shownNorm = checker.normalizeForMinLength(userText);
+                  }
+                } catch (eNorm) {
+                }
+                dictationModalState._correctAnswerShownTextNorm = shownNorm;
               } catch (e0h) {
               }
             }
@@ -2694,12 +2721,22 @@
       }
 
       try {
-        if (dictationModalState._hideCorrectAnswerOnNextUserInput) {
-          dictationModalState._hideCorrectAnswerOnNextUserInput = false;
-          const correct = document.getElementById('correctAnswer');
-          if (correct) {
-            correct.textContent = '';
-            correct.style.display = 'none';
+        // Скрываем подсказку с ошибками только когда пользователь действительно
+        // изменил текст, а не при повторном Enter/клике по «Проверить».
+        // (повторная проверка без изменений больше не должна стирать подсказку).
+        const correct = document.getElementById('correctAnswer');
+        if (correct && correct.style.display !== 'none') {
+          const shownNorm = dictationModalState._correctAnswerShownTextNorm;
+          if (shownNorm != null) {
+            const checkerForHide = getChecker();
+            if (checkerForHide && typeof checkerForHide.normalizeForMinLength === 'function') {
+              const curNorm = checkerForHide.normalizeForMinLength(String(input.textContent || ''));
+              if (curNorm !== shownNorm) {
+                correct.textContent = '';
+                correct.style.display = 'none';
+                dictationModalState._correctAnswerShownTextNorm = null;
+              }
+            }
           }
         }
       } catch (e0h) {
@@ -6662,6 +6699,12 @@
     if (!input) return;
     const lang = String(langOriginal || '').trim().toLowerCase();
     const isRtl = lang.startsWith('ar');
+    // Выравнивание арабского — только text-align: right (класс text-input-rtl).
+    // Направление самого поля ВСЕГДА оставляем LTR: если поставить dir="rtl"
+    // или позволить Chrome определить rtl по содержимому (арабский текст),
+    // macOS/Chrome переключает системную раскладку и "гасит" в меню ввода
+    // все источники, несовместимые с RTL (список доступных языков сокращается).
+    input.setAttribute('dir', 'ltr');
     input.classList.toggle('text-input-rtl', isRtl);
     input.classList.toggle('text-input-ltr', !isRtl);
   }

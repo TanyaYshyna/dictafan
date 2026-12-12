@@ -129,7 +129,7 @@
             </div>
           </div>
         </div>
-        <div id="userInput" tabindex="0" contenteditable="true" class="text-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-autocomplete="none" data-gramm="false" data-enable-grammarly="false"></div>
+        <div id="userInput" dir="ltr" tabindex="0" contenteditable="true" class="text-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-autocomplete="none" data-gramm="false" data-enable-grammarly="false"></div>
         <div id="userInputNotice" class="user-input-notice" style="display:none;"></div>
         <div class="result-panel">
           <div class="text-column">
@@ -520,6 +520,9 @@
   <!-- completion-modal: окно завершения диктанта (результат, медаль) -->
   <div id="completionModal" class="modal" style="display: none;">
     <div class="modal-content completion-modal-content" style="background:#ffffff; border-radius:16px;">
+      <button id="completionCloseBtn" class="modal-close" type="button" title="Закрыть" aria-label="Закрыть">
+        <i data-lucide="x"></i>
+      </button>
       <div id="multContainer">
         <canvas id="multCanvas" width="200" height="200"></canvas>
       </div>
