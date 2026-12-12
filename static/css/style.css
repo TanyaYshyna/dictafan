@@ -449,14 +449,18 @@ body.dictation-vk-enabled #userInput.text-input {
      height: 20px;
  }
 
+/* Выравнивание поля ввода по языку оригинала.
+   ВАЖНО: здесь НЕ используем `direction: rtl/ltr` и `unicode-bidi`,
+   потому что на macOS/Safari это заставляет систему переключать
+   раскладку клавиатуры на арабскую (и "сжимать" список источников ввода),
+   когда фокус попадает в contenteditable с арабским текстом.
+   Только text-align даёт нужное выравнивание без смены раскладки. */
 .text-input.text-input-rtl {
     text-align: right;
-    unicode-bidi: plaintext;
 }
 
 .text-input.text-input-ltr {
     text-align: left;
-    unicode-bidi: plaintext;
 }
 
 
