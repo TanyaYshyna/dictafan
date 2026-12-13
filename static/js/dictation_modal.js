@@ -6692,27 +6692,6 @@
     } catch (e) {
     }
 
-    // Направление текста поля ввода зависит от языка оригинала:
-    // арабский — справа налево (rtl), остальные — слева направо (ltr).
-    try {
-      applyUserInputDirection(parsed.langOriginal);
-    } catch (e) {
-    }
-  }
-
-  function applyUserInputDirection(langOriginal) {
-    const input = document.getElementById('userInput');
-    if (!input) return;
-    const lang = String(langOriginal || '').trim().toLowerCase();
-    const isRtl = lang.startsWith('ar');
-    // Выравнивание арабского — только text-align: right (класс text-input-rtl).
-    // Направление самого поля ВСЕГДА оставляем LTR: если поставить dir="rtl"
-    // или позволить Chrome определить rtl по содержимому (арабский текст),
-    // macOS/Chrome переключает системную раскладку и "гасит" в меню ввода
-    // все источники, несовместимые с RTL (список доступных языков сокращается).
-    input.setAttribute('dir', 'ltr');
-    input.classList.toggle('text-input-rtl', isRtl);
-    input.classList.toggle('text-input-ltr', !isRtl);
   }
 
   function ensureScript(src) {
@@ -8756,15 +8735,6 @@
       if (input) {
         input.textContent = '';
         input.setAttribute('contenteditable', 'true');
-      }
-    } catch (e) {
-    }
-    // Сбрасываем направление текста поля ввода до явной установки
-    // в applyUserInputDirection() для нового диктанта.
-    try {
-      const input = document.getElementById('userInput');
-      if (input) {
-        input.classList.remove('text-input-rtl', 'text-input-ltr');
       }
     } catch (e) {
     }
