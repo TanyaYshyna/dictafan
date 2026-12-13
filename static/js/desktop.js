@@ -174,8 +174,8 @@ window.Desktop = window.Desktop || {
 
       if (enabled) {
         btn.classList.add('active');
-        btn.style.background = 'rgba(0,0,0,0.08)';
-        btn.style.border = '1px solid rgba(0,0,0,0.18)';
+        btn.style.background = 'var(--bg-hover, rgba(0,0,0,0.08))';
+        btn.style.border = '1px solid var(--border-strong, rgba(0,0,0,0.18))';
       } else {
         btn.classList.remove('active');
         btn.style.background = '';
@@ -183,6 +183,43 @@ window.Desktop = window.Desktop || {
       }
     } catch (e) {
     }
+  },
+
+  updateThemeToggleButton() {
+    try {
+      const btn = document.getElementById('btnThemeToggle');
+      if (!btn) return;
+      const isDark = !!(window.ThemeManager && window.ThemeManager.current() === 'dark');
+      const tr = (key, fallback) => {
+        try {
+          if (window.I18n && typeof window.I18n.t === 'function') {
+            const v = window.I18n.t(key);
+            if (v && v !== key) return String(v);
+          }
+        } catch (e) {
+        }
+        return fallback;
+      };
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      // Показываем иконку той темы, которая СЕЙЧАС НЕ активна (что включится по клику).
+      btn.title = isDark
+        ? tr('desktop.tooltips.theme_light', 'Включить светлую тему')
+        : tr('desktop.tooltips.theme_dark', 'Включить тёмную тему');
+      const iconName = isDark ? 'sun' : 'moon';
+      btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
+      this.renderLucide(btn);
+    } catch (e) {
+    }
+  },
+
+  toggleTheme() {
+    try {
+      if (window.ThemeManager && typeof window.ThemeManager.toggle === 'function') {
+        window.ThemeManager.toggle();
+      }
+    } catch (e) {
+    }
+    this.updateThemeToggleButton();
   },
 
   enableDeskFreeLayout(container) {
@@ -1172,11 +1209,20 @@ window.Desktop = window.Desktop || {
     this.applyDeskLayoutIfNeeded();
 
     this.applyToolPaletteTooltips();
+    this.updateThemeToggleButton();
 
     try {
       window.addEventListener('ui-language-changed', () => {
         this.applyToolPaletteTooltips();
         this.applyDeskLayoutIfNeeded();
+        this.updateThemeToggleButton();
+      });
+    } catch (e) {
+    }
+
+    try {
+      window.addEventListener('theme-changed', () => {
+        this.updateThemeToggleButton();
       });
     } catch (e) {
     }
@@ -1235,6 +1281,11 @@ window.Desktop = window.Desktop || {
           const enabled = !this.isDeskFreeLayoutEnabled();
           this.setDeskFreeLayoutEnabled(enabled);
           this.applyDeskLayoutIfNeeded();
+          return;
+        }
+
+        if (action === 'desktop-theme-toggle') {
+          this.toggleTheme();
           return;
         }
 

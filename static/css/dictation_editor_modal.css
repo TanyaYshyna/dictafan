@@ -9,7 +9,7 @@
   inset: 0;
   z-index: 100249;
   display: none;
-  background: rgba(17, 24, 39, 0.38);
+  background: var(--overlay, rgba(17, 24, 39, 0.38));
   backdrop-filter: blur(1px);
 }
 
@@ -18,7 +18,7 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-panel-bg, #f5f3f0);
+  background: var(--bg-panel, #f5f3f0);
   overflow: hidden;
 }
 
@@ -29,8 +29,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  background: var(--color-hover, #f8f9fa);
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  background: var(--bg-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, #e9ecef);
   flex-shrink: 0;
 }
 
@@ -57,7 +57,7 @@
   height: 36px;
   border-radius: 4px;
   overflow: hidden;
-  background: var(--color-hover, #e8e6e3);
+  background: var(--bg-hover, #e8e6e3);
   flex-shrink: 0;
 }
 
@@ -84,7 +84,7 @@
 .dictation-editor-modal__username {
   font-size: 15px;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,15 +150,15 @@
   letter-spacing: 0.5px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #e8f5e9;
-  color: #2e7d32;
-  border: 1px solid #c8e6c9;
+  background: var(--bg-success, #e8f5e9);
+  color: var(--text-success, #2e7d32);
+  border: 1px solid var(--border-success, #c8e6c9);
 }
 
 .dictation-editor-modal__mode-badge[data-mode="append"] {
-  background: #f5f5f5;
-  color: #757575;
-  border-color: #e0e0e0;
+  background: var(--bg-subtle, #f5f5f5);
+  color: var(--text-muted, #757575);
+  border-color: var(--border, #e0e0e0);
 }
 
 .dictation-editor-modal__lang-pair {
@@ -203,7 +203,7 @@
   margin: 0;
   font-size: 22px;
   font-weight: 600;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   flex: 1;
 }
 
@@ -219,13 +219,13 @@
 }
 
 .dictation-editor-modal__source--server {
-  color: #1a7f37;
-  background: rgba(26, 127, 55, 0.12);
+  color: var(--text-success, #1a7f37);
+  background: var(--bg-success, rgba(26, 127, 55, 0.12));
 }
 
 .dictation-editor-modal__source--cache {
-  color: #9a6700;
-  background: rgba(154, 103, 0, 0.14);
+  color: var(--text-warning, #9a6700);
+  background: var(--bg-warning, rgba(154, 103, 0, 0.14));
 }
 
 .dictation-editor-modal__id {
@@ -237,7 +237,7 @@
 
 /* ===== PANEL С ЗАКЛАДКАМИ ===== */
 .dictation-editor-modal__tabs-panel {
-  background: var(--color-panel-bg);
+  background: var(--bg-panel);
   border-radius: 8px;
   margin-bottom: 12px;
   /* Панель закладок тянется по содержимому, а не делит высоту
@@ -253,13 +253,13 @@
   display: flex;
   gap: 0;
   padding: 8px 8px 0 0;
-  background: var(--color-panel-bg);
+  background: var(--bg-panel);
 }
 
 .dictation-editor-modal__tab-btn {
   padding: 9px 20px;
-  background: var(--color-hover);
-  border: 1px solid var(--color-border-light);
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
   color: var(--color-button-text-transparent);
   border-radius: 6px 6px 0 0;
   cursor: pointer;
@@ -275,22 +275,22 @@
 
 .dictation-editor-modal__tab-btn:hover {
   color: var(--color-button-text-transparent);
-  background: var(--color-hover);
-  border: 1px solid var(--color-border-light);
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
   border-bottom: 2px solid transparent;
 }
 
 .dictation-editor-modal__tab-btn.active {
   color: var(--color-button-text-transparent);
-  background: var(--color-panel-bg);
-  border-bottom: 2px solid var(--color-panel-bg);
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--bg-panel);
   margin-bottom: -1px;
   z-index: 2;
 }
 
 .dictation-editor-modal__tabs-body {
-  background: var(--color-panel-bg);
-  border: 1px solid var(--color-border-light);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
   border-radius: 0 8px 8px 8px;
   flex: 1;
   min-height: 0;
@@ -347,7 +347,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-hover);
+  background: var(--bg-hover);
 }
 
 .dictation-editor-modal__cover-display img {
@@ -399,7 +399,7 @@
   border-radius: 8px;
   border: 0;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -439,9 +439,9 @@
   flex: 0 0 auto;
   padding: 0;
   border-radius: 8px;
-  border: 1px solid var(--color-border-light, #ddd);
-  background: var(--color-panel-bg, #ffffff);
-  color: var(--color-text, #224156);
+  border: 1px solid var(--border, #ddd);
+  background: var(--bg-panel, #ffffff);
+  color: var(--text-primary, #224156);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -471,18 +471,18 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .dictation-editor-modal__form-group-line .text-input {
   flex: 1;
   padding: 8px 12px;
-  border: 1px solid var(--color-border-light, #ddd);
+  border: 1px solid var(--border, #ddd);
   border-radius: 6px;
   font-size: 16px;
   font-weight: 600;
-  background: var(--color-panel-bg);
-  color: var(--color-text, #224156);
+  background: var(--bg-panel);
+  color: var(--text-primary, #224156);
 }
 
 /* Title + level row */
@@ -509,12 +509,12 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 1px solid var(--color-border-light, #ddd);
+  border: 1px solid var(--border, #ddd);
   border-radius: 6px;
-  background: var(--color-panel-bg);
+  background: var(--bg-panel);
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   min-width: 80px;
 }
 
@@ -529,10 +529,10 @@
   left: 0;
   z-index: 100;
   min-width: 100%;
-  background: var(--color-panel-bg);
-  border: 1px solid var(--color-border-light, #ddd);
+  background: var(--bg-panel);
+  border: 1px solid var(--border, #ddd);
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px var(--shadow, rgba(0,0,0,0.1));
   list-style: none;
   margin: 4px 0 0;
   padding: 4px 0;
@@ -546,12 +546,12 @@
   padding: 6px 16px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   white-space: nowrap;
 }
 
 .dictation-editor-modal__form-group-line .custom-speed-select .speed-options li:hover {
-  background: var(--color-hover);
+  background: var(--bg-hover);
 }
 
 .dictation-editor-modal__form-group-line .custom-speed-select .speed-options li.selected {
@@ -565,14 +565,14 @@
   align-items: flex-start;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid var(--color-border-light, #eee);
+  border-top: 1px solid var(--border, #eee);
 }
 
 .dictation-editor-modal__voice-mode-label {
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   padding-top: 0;
 }
 
@@ -590,7 +590,7 @@
   gap: 6px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .dictation-editor-modal__voice-mode-radio input[type="radio"] {
@@ -598,7 +598,7 @@
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--color-border-light, #bbb);
+  border: 2px solid var(--border, #bbb);
   border-radius: 50%;
   outline: none;
   cursor: pointer;
@@ -703,7 +703,7 @@
 
 .dictation-editor-modal__auto-audio-text {
   font-size: 14px;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -789,7 +789,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: 14px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   background: transparent;
   border: none;
   box-shadow: none;
@@ -800,7 +800,7 @@
 .dictation-editor-modal__waveform-filename {
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -809,7 +809,7 @@
 .dictation-editor-modal__waveform-sentence-text {
   font-size: 14px;
   font-weight: 700;
-  color: var(--color-text-secondary, #5a6b7a);
+  color: var(--text-secondary, #5a6b7a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -866,7 +866,7 @@
   width: 100%;
   height: 100px;
   min-height: 100px;
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -883,7 +883,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 /* Группа полей Start/End под волной — внешняя панель */
@@ -893,17 +893,17 @@
   gap: 0;
   height: 44px;
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 8px var(--shadow, rgba(0, 0, 0, 0.12));
   overflow: hidden;
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border-light, #ddd);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #ddd);
 }
 
 .time-input-field {
   display: flex;
   align-items: center;
   gap: 0;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   overflow: visible;
   height: 44px;
   box-shadow: none;
@@ -917,7 +917,7 @@
   font-weight: 600;
   font-family: inherit;
   background: transparent;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   text-align: center;
   appearance: textfield;
   height: 44px;
@@ -961,7 +961,7 @@
 
 .time-input-field .time-input-arrow:hover {
   color: var(--color-button-text-yellow, #f9c609);
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 .time-input-field .time-input-arrow i {
@@ -971,7 +971,7 @@
 
 /* Start: правые углы прямые, разделитель справа */
 .time-input-field--start {
-  border-right: 1px solid var(--color-border-light, #ddd);
+  border-right: 1px solid var(--border, #ddd);
 }
 
 
@@ -982,10 +982,10 @@
   gap: 6px;
   padding: 8px 14px;
   height: 44px;
-  border: 1px solid var(--color-border-light, #ddd);
+  border: 1px solid var(--border, #ddd);
   border-radius: 8px;
-  background: var(--color-panel-bg, #fff);
-  color: var(--color-text, #224156);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #224156);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -994,8 +994,8 @@
 }
 
 .dictation-editor-modal__wave-btn:hover {
-  background: var(--color-hover, #f0eeeb);
-  border-color: var(--color-border, #ccc);
+  background: var(--bg-hover, #f0eeeb);
+  border-color: var(--border-strong, #ccc);
 }
 
 .dictation-editor-modal__wave-btn i {
@@ -1047,10 +1047,10 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px solid var(--color-border-light, #ddd);
+  border: 1px solid var(--border, #ddd);
   border-radius: 8px;
-  background: var(--color-panel-bg, #fff);
-  color: var(--color-text, #224156);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #224156);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -1059,8 +1059,8 @@
 }
 
 .dictation-editor-modal__table-control-btn:hover {
-  background: var(--color-hover, #f0eeeb);
-  border-color: var(--color-border, #ccc);
+  background: var(--bg-hover, #f0eeeb);
+  border-color: var(--border-strong, #ccc);
 }
 
 .dictation-editor-modal__table-control-btn i {
@@ -1097,7 +1097,7 @@
   padding: 4px 8px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   background: transparent;
   border-radius: 6px;
 }
@@ -1111,9 +1111,9 @@
 .dictation-editor-modal__sentences-table-wrapper {
   overflow-x: auto;
   overflow-y: auto;
-  border: 1px solid var(--color-border-light, #e5e3df);
+  border: 1px solid var(--border, #e5e3df);
   border-radius: 8px;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   flex: 1;
   min-height: 0;
 }
@@ -1133,7 +1133,7 @@
 .dictation-editor-modal__sentences-table td {
   display: none;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--color-border-light, #e5e3df);
+  border-bottom: 1px solid var(--border, #e5e3df);
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
@@ -1142,14 +1142,14 @@
 .dictation-editor-modal__sentences-table thead th {
   position: sticky;
   top: 0;
-  background: var(--color-hover-panel, #f7f6f5);
+  background: var(--bg-hover-panel, #f7f6f5);
   font-weight: 600;
   font-size: 13px;
   color: var(--color-button-text-transparent, #888);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   z-index: 2;
-  border-bottom: 2px solid var(--color-border-light, #e5e3df);
+  border-bottom: 2px solid var(--border, #e5e3df);
 }
 
 /* Скруглённые углы шапки таблицы, повторяющие радиус обёртки (8px минус 1px рамки),
@@ -1245,7 +1245,7 @@
   font-size: 13px;
   font-family: monospace;
   text-align: center;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   background: transparent;
 }
 
@@ -1257,7 +1257,7 @@
   padding: 4px 6px;
   font-size: 13px;
   font-family: inherit;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -1266,23 +1266,23 @@
 }
 
 .dictation-editor-modal__sentences-table td input.table-input:hover {
-  border-color: var(--color-border-light, #d0d0d0);
-  background: rgba(255,255,255,0.5);
+  border-color: var(--border, #d0d0d0);
+  background: var(--bg-surface, rgba(255,255,255,0.5));
 }
 
 .dictation-editor-modal__sentences-table td input.table-input:focus {
   border-color: var(--color-button-purple, #7c5cbf);
-  background: #fff;
+  background: var(--bg-surface, #fff);
   box-shadow: 0 0 0 2px rgba(124, 92, 191, 0.15);
 }
 
 /* Выделенная строка */
 .dictation-editor-modal__sentences-table tbody tr.selected {
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 .dictation-editor-modal__sentences-table tbody tr:hover {
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 /* Кнопка edit-all-creating */
@@ -1389,7 +1389,7 @@
   width: 162px;
   height: 44px;
   border-radius: 6px;
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 /* Кнопка запису (фіолетова, як "...") */
@@ -1448,7 +1448,7 @@
 
 .dictation-editor-modal__self-mic-filename {
   font-size: 13px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   white-space: nowrap;
   max-width: 120px;
   overflow: hidden;
@@ -1494,10 +1494,10 @@
   left: 0;
   z-index: 10;
   min-width: 180px;
-  background: #fff;
-  border: 1px solid var(--color-border-light, #ddd);
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border, #ddd);
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px var(--shadow, rgba(0,0,0,0.12));
   padding: 4px 0;
 }
 
@@ -1507,16 +1507,16 @@
   gap: 6px;
   padding: 6px 12px;
   font-size: 13px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   cursor: pointer;
   transition: background 0.15s;
   white-space: nowrap;
 }
 .dictation-editor-modal__self-mic-dropdown-item:hover {
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
 }
 .dictation-editor-modal__self-mic-dropdown-item.active {
-  background: var(--color-hover, #f0eeeb);
+  background: var(--bg-hover, #f0eeeb);
   font-weight: 600;
 }
 .dictation-editor-modal__self-mic-dropdown-item i {
@@ -1589,7 +1589,7 @@
   inset: 0;
   z-index: 100310;
   display: none;
-  background: rgba(17, 24, 39, 0.45);
+  background: var(--overlay, rgba(17, 24, 39, 0.45));
   backdrop-filter: blur(2px);
   align-items: center;
   justify-content: center;
@@ -1600,9 +1600,9 @@
   width: min(90vw, 800px);
   max-height: 95vh;
   height: 90vh;
-  background: var(--color-panel-bg, #f5f3f0);
+  background: var(--bg-panel, #f5f3f0);
   border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  box-shadow: 0 20px 60px var(--shadow-strong, rgba(0,0,0,0.3));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1629,7 +1629,7 @@
 
 .new-dictation-fill-modal__id-label {
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   white-space: nowrap;
   font-family: monospace;
 }
@@ -1638,11 +1638,11 @@
   flex: 1;
   min-width: 0;
   padding: 8px 12px;
-  border: 1px solid var(--color-border, #d1d5db);
+  border: 1px solid var(--border-strong, #d1d5db);
   border-radius: 6px;
   font-size: 15px;
-  background: var(--color-input-bg, #fff);
-  color: var(--color-text, #1f2937);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2937);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -1699,14 +1699,14 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
 #newDictationFillCloseBtn:hover {
-  background: var(--color-hover, #f3f4f6);
-  color: var(--color-text, #1f2937);
+  background: var(--bg-hover, #f3f4f6);
+  color: var(--text-primary, #1f2937);
 }
 
 #newDictationFillCloseBtn i {
@@ -1760,7 +1760,7 @@
 .new-dictation-fill-modal__lang-pair .flag-pair-combo i[data-lucide] {
   width: 18px;
   height: 18px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .new-dictation-fill-modal__delimiter-row {
@@ -1771,18 +1771,18 @@
 
 .new-dictation-fill-modal__delimiter-row label {
   font-size: 13px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   white-space: nowrap;
 }
 
 #newDictationFillDelimiter {
   width: 60px;
   padding: 4px 8px;
-  border: 1px solid var(--color-border, #d1d5db);
+  border: 1px solid var(--border-strong, #d1d5db);
   border-radius: 4px;
   font-size: 13px;
-  background: var(--color-input-bg, #fff);
-  color: var(--color-text, #1f2937);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2937);
   outline: none;
   text-align: center;
   font-family: monospace;
@@ -1803,14 +1803,14 @@
   align-items: flex-start;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid var(--color-border-light, #eee);
+  border-top: 1px solid var(--border, #eee);
 }
 
 .new-dictation-fill-modal__right-panel .new-dictation-fill-modal__voice-mode-label {
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   padding-top: 0;
 }
 
@@ -1828,7 +1828,7 @@
   gap: 6px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .new-dictation-fill-modal__right-panel .new-dictation-fill-modal__voice-mode-radio input[type="radio"] {
@@ -1836,7 +1836,7 @@
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--color-border-light, #bbb);
+  border: 2px solid var(--border, #bbb);
   border-radius: 50%;
   outline: none;
   cursor: pointer;
@@ -1876,7 +1876,7 @@
 .new-dictation-fill-modal__text-section > label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text, #1f2937);
+  color: var(--text-primary, #1f2937);
   flex-shrink: 0;
 }
 
@@ -1884,12 +1884,12 @@
   flex: 1;
   min-height: 120px;
   padding: 12px;
-  border: 1px solid var(--color-border, #d1d5db);
+  border: 1px solid var(--border-strong, #d1d5db);
   border-radius: 6px;
   font-size: 14px;
   line-height: 1.6;
-  background: var(--color-input-bg, #fff);
-  color: var(--color-text, #1f2937);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2937);
   outline: none;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -1906,7 +1906,7 @@
 
 #newDictationFillText:empty::before {
   content: attr(data-placeholder);
-  color: var(--color-text-placeholder, #9ca3af);
+  color: var(--text-muted, #9ca3af);
   pointer-events: none;
 }
 
@@ -1925,12 +1925,12 @@
 }
 
 #newDictationFillText::-webkit-scrollbar-thumb {
-  background: var(--color-border, #d1d5db);
+  background: var(--border-strong, #d1d5db);
   border-radius: 3px;
 }
 
 #newDictationFillText::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-secondary, #6b7280);
+  background: var(--text-secondary, #6b7280);
 }
 
 /* ===== ВКЛАДКА 5: ЯЗЫКИ ПЕРЕВОДА (tab-voice-translations) ===== */
@@ -1947,7 +1947,7 @@
 .dictation-editor-modal__translations-table td {
   padding: 0;
   text-align: left;
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  border-bottom: 1px solid var(--border, #e9ecef);
 }
 
 .dictation-editor-modal__translations-table th:first-child,
@@ -1958,7 +1958,7 @@
 .dictation-editor-modal__translations-table th {
   font-weight: 600;
   font-size: 13px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -1982,13 +1982,13 @@
   border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   cursor: pointer;
 }
 
 .dictation-editor-modal__translations-table .translations-add-btn:hover {
   background: transparent;
-  color: #27ae60;
+  color: var(--text-success, #27ae60);
 }
 
 .dictation-editor-modal__translations-table .translations-add-btn i {
@@ -2008,13 +2008,13 @@
   border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-secondary, #999);
   cursor: pointer;
 }
 
 .dictation-editor-modal__translations-table .translations-delete-btn:hover {
   background: transparent;
-  color: #e74c3c;
+  color: var(--text-error, #e74c3c);
 }
 
 .dictation-editor-modal__translations-table .translations-delete-btn i {
@@ -2031,16 +2031,16 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.35);
+  background-color: var(--overlay, rgba(0, 0, 0, 0.35));
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   z-index: 100260;
 }
 
 .add-translation-modal__content {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 32px var(--shadow-strong, rgba(0, 0, 0, 0.3));
   max-width: 480px;
   width: calc(100% - 32px);
   padding: 20px;
@@ -2057,7 +2057,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .add-translation-modal__close-btn {
@@ -2070,14 +2070,14 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-secondary, #999);
   border-radius: 6px;
   transition: color 0.2s, background 0.2s;
 }
 
 .add-translation-modal__close-btn:hover {
-  color: var(--color-text, #224156);
-  background: var(--color-hover, #f0eeeb);
+  color: var(--text-primary, #224156);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 .add-translation-modal__close-btn i {
@@ -2127,16 +2127,16 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.35);
+  background-color: var(--overlay, rgba(0, 0, 0, 0.35));
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   z-index: 100270;
 }
 
 .add-row-modal__content {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 32px var(--shadow-strong, rgba(0, 0, 0, 0.3));
   max-width: 640px;
   width: calc(100% - 32px);
   padding: 20px;
@@ -2155,7 +2155,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .add-row-modal__close-btn {
@@ -2168,14 +2168,14 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  color: var(--color-text-secondary, #999);
+  color: var(--text-secondary, #999);
   border-radius: 6px;
   transition: color 0.2s, background 0.2s;
 }
 
 .add-row-modal__close-btn:hover {
-  color: var(--color-text, #224156);
-  background: var(--color-hover, #f0eeeb);
+  color: var(--text-primary, #224156);
+  background: var(--bg-hover, #f0eeeb);
 }
 
 .add-row-modal__close-btn i {
@@ -2198,7 +2198,7 @@
 .add-row-modal__orig-row label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -2206,11 +2206,11 @@
 .add-row-modal__orig-row input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--color-border-light, #ddd);
+  border: 1px solid var(--border, #ddd);
   border-radius: 8px;
   font-size: 14px;
-  color: var(--color-text, #224156);
-  background: var(--color-panel-bg, #f9f9f9);
+  color: var(--text-primary, #224156);
+  background: var(--bg-panel, #f9f9f9);
   outline: none;
   box-sizing: border-box;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -2230,13 +2230,13 @@
 .add-row-modal__translations-section label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .add-row-modal__translations-panel {
-  border: 1px solid var(--color-border-light, #e9ecef);
+  border: 1px solid var(--border, #e9ecef);
   border-radius: 8px;
   overflow: hidden;
   min-height: 96px;
@@ -2272,13 +2272,13 @@
 #addRowModalTranslationsTable td {
   padding: 6px 8px;
   text-align: left;
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  border-bottom: 1px solid var(--border, #e9ecef);
 }
 
 #addRowModalTranslationsTable th {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 #addRowModalTranslationsTable td input {
@@ -2294,7 +2294,7 @@
   font-size: 14px;
   line-height: 1.4;
   background: transparent;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
   box-sizing: border-box;
   white-space: pre-wrap;
   word-wrap: break-word;
@@ -2303,7 +2303,7 @@
 
 #addRowModalTranslationsTable td input:focus {
   outline: none;
-  background: var(--color-hover, #eeede8);
+  background: var(--bg-hover, #eeede8);
 }
 
 .add-row-modal__title {
@@ -2352,7 +2352,7 @@
 .add-row-modal__position-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -2369,7 +2369,7 @@
   gap: 4px;
   cursor: pointer;
   font-size: 13px;
-  color: var(--color-text, #224156);
+  color: var(--text-primary, #224156);
 }
 
 .add-row-modal__position-radio input[type="radio"] {
@@ -2377,7 +2377,7 @@
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--color-border-light, #bbb);
+  border: 2px solid var(--border, #bbb);
   border-radius: 50%;
   outline: none;
   cursor: pointer;
@@ -2446,6 +2446,6 @@
 
 /* ---- Строка перевода hover ---- */
 #addRowModalTranslationsTable tbody tr:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 

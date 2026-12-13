@@ -1001,9 +1001,9 @@ class LoginModal {
 
             if (infoMessage) {
                 infoMessage.style.display = 'block';
-                infoMessage.style.background = '#ecfdf5';
-                infoMessage.style.color = '#065f46';
-                infoMessage.style.border = '1px solid #a7f3d0';
+                infoMessage.style.background = 'var(--bg-success, #ecfdf5)';
+                infoMessage.style.color = 'var(--text-success, #065f46)';
+                infoMessage.style.border = '1px solid var(--border-success, #a7f3d0)';
                 infoMessage.style.padding = '10px';
                 infoMessage.style.borderRadius = '6px';
                 infoMessage.textContent = this._t('login_modal.messages.reset_sent_email', 'Если аккаунт существует — ссылка для сброса пароля отправлена на почту.');
@@ -1060,9 +1060,9 @@ class LoginModal {
 
             if (infoMessage) {
                 infoMessage.style.display = 'block';
-                infoMessage.style.background = '#ecfdf5';
-                infoMessage.style.color = '#065f46';
-                infoMessage.style.border = '1px solid #a7f3d0';
+                infoMessage.style.background = 'var(--bg-success, #ecfdf5)';
+                infoMessage.style.color = 'var(--text-success, #065f46)';
+                infoMessage.style.border = '1px solid var(--border-success, #a7f3d0)';
                 infoMessage.style.padding = '10px';
                 infoMessage.style.borderRadius = '6px';
                 infoMessage.textContent = this._t('login_modal.messages.reset_sent_telegram', 'Если аккаунт существует и Telegram привязан — ссылка для сброса пароля отправлена в Telegram.');
@@ -1120,9 +1120,9 @@ class LoginModal {
             }
             if (infoMessage) {
                 infoMessage.style.display = 'block';
-                infoMessage.style.background = '#ecfdf5';
-                infoMessage.style.color = '#065f46';
-                infoMessage.style.border = '1px solid #a7f3d0';
+                infoMessage.style.background = 'var(--bg-success, #ecfdf5)';
+                infoMessage.style.color = 'var(--text-success, #065f46)';
+                infoMessage.style.border = '1px solid var(--border-success, #a7f3d0)';
                 infoMessage.style.padding = '10px';
                 infoMessage.style.borderRadius = '6px';
                 infoMessage.textContent = this._t('login_modal.messages.password_updated', 'Пароль обновлён. Теперь можно войти.');

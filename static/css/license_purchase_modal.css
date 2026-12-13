@@ -10,7 +10,7 @@
 
 .license-purchase-subtitle {
   font-size: 14px;
-  color: var(--color-text-secondary, #666);
+  color: var(--text-secondary, #666);
   margin: 0 0 20px;
   text-align: center;
 }
@@ -25,8 +25,8 @@
 /* --- Карточка тарифа --- */
 .license-plan-card {
   position: relative;
-  background: var(--color-bg-card, #fff);
-  border: 2px solid var(--color-border, #e5e5e5);
+  background: var(--bg-surface, #fff);
+  border: 2px solid var(--border-strong, #e5e5e5);
   border-radius: 12px;
   padding: 16px 14px 14px;
   display: flex;
@@ -36,7 +36,7 @@
 }
 
 .license-plan-card:hover {
-  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  box-shadow: 0 2px 12px var(--shadow, rgba(0,0,0,0.08));
 }
 
 .license-plan-card--highlighted {
@@ -72,12 +72,12 @@
 .license-plan-name {
   font-size: 17px;
   font-weight: 700;
-  color: var(--color-text, #222);
+  color: var(--text-primary, #222);
 }
 
 .license-plan-price {
   font-size: 12px;
-  color: var(--color-text-secondary, #888);
+  color: var(--text-secondary, #888);
 }
 
 /* --- Список фич --- */
@@ -93,7 +93,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--color-text-secondary, #555);
+  color: var(--text-secondary, #555);
 }
 
 .license-plan-feature svg {
@@ -126,8 +126,8 @@
 }
 
 .license-plan-btn--free {
-  background: var(--color-bg-secondary, #f0f0f0);
-  color: var(--color-text, #333);
+  background: var(--bg-subtle, #f0f0f0);
+  color: var(--text-primary, #333);
 }
 
 .license-plan-btn--primary {
@@ -155,13 +155,13 @@
 }
 
 .license-purchase-message.success {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: var(--bg-success, #e8f5e9);
+  color: var(--text-success, #2e7d32);
 }
 
 .license-purchase-message.error {
-  background: #ffebee;
-  color: #c62828;
+  background: var(--bg-error, #ffebee);
+  color: var(--text-error, #c62828);
 }
 
 /* --- Адаптация --- */

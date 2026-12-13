@@ -77,13 +77,13 @@
         el.style.top = '24px';
         el.style.transform = 'translateX(-50%)';
         el.style.zIndex = '200500';
-        el.style.background = 'rgba(0,0,0,0.78)';
-        el.style.color = '#fff';
+        el.style.background = 'var(--bg-tooltip, rgba(0,0,0,0.78))';
+        el.style.color = 'var(--text-on-tooltip, #fff)';
         el.style.padding = '10px 14px';
         el.style.borderRadius = '12px';
         el.style.fontSize = '14px';
         el.style.maxWidth = 'min(92vw, 520px)';
-        el.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
+        el.style.boxShadow = '0 10px 30px var(--shadow-strong, rgba(0,0,0,0.25))';
         el.style.userSelect = 'text';
         el.style.cursor = 'pointer';
         el.style.display = 'none';
@@ -652,7 +652,7 @@
         const td = document.createElement('td');
         td.colSpan = 3;
         td.style.padding = '12px 10px';
-        td.style.color = 'rgba(0,0,0,0.55)';
+        td.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
         td.textContent = 'Добавь план кнопкой +';
         tr.appendChild(td);
         body.appendChild(tr);
@@ -673,7 +673,7 @@
 
       tasks.forEach((row, idx) => {
         const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid rgba(0,0,0,0.06)';
+        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
         const rowId = (row && row.id != null) ? Number(row.id) : null;
         try { tr.dataset.taskId = (rowId != null ? String(rowId) : ''); } catch (e) { }
         if (rowId != null && currentId != null && Number(rowId) === Number(currentId)) {

@@ -269,7 +269,7 @@
     drawPlaceholder() {
       if (!this.ctx) return;
       this.clear();
-      this.ctx.fillStyle = '#f0f0f0';
+      this.ctx.fillStyle = 'var(--bg-subtle, #f0f0f0)';
       this.ctx.fillRect(0, 0, this.frameSize, this.frameSize);
     }
 

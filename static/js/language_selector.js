@@ -299,14 +299,14 @@ class LanguageSelector {
         const languages = Object.keys(this.languageData || {});
 
         return `
-        <div class="learning-flags-list" style="border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; background: var(--color-panel-bg, #fff); padding: 8px; max-height: 240px; overflow: auto;">
+        <div class="learning-flags-list" style="border: 1px solid var(--border, rgba(0,0,0,0.12)); border-radius: 12px; background: var(--bg-panel, #fff); padding: 8px; max-height: 240px; overflow: auto;">
             ${languages.map(code => {
                 const c = String(code || '').trim().toLowerCase();
                 if (!c) return '';
                 const isChecked = selected.has(c);
                 const isCurrent = current && c === current;
                 return `
-                    <div class="learning-flag-row" data-lang="${c}" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${isCurrent ? 'background: var(--color-hover, #f8f9fa);' : ''}">
+                    <div class="learning-flag-row" data-lang="${c}" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${isCurrent ? 'background: var(--bg-hover, #f8f9fa);' : ''}">
                         <button type="button" class="topbar-icon-btn checkbox-btn learning-flag-checkbox" data-lang="${c}" aria-label="${this.getLanguageName(c)}" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;"></button>
                         ${this.createFlagElement(c, 'small')}
                         <button type="button" class="learning-flag-toggle" data-lang="${c}" style="all: unset; cursor: pointer; flex: 1; min-width: 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${this.getLanguageName(c)}</button>
@@ -330,20 +330,20 @@ class LanguageSelector {
         const currentFlag = currentCode && currentCode !== 'all' ? this.createFlagElement(currentCode, 'small') : '';
 
         return `
-            <div class="report-language-combo" style="display:flex; align-items:center; justify-content: space-between; gap: 10px; cursor:pointer; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.12); background: #fff; min-height: 36px;">
+            <div class="report-language-combo" style="display:flex; align-items:center; justify-content: space-between; gap: 10px; cursor:pointer; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border, rgba(0,0,0,0.12)); background: var(--bg-surface, #fff); min-height: 36px;">
                 <div style="display:flex; align-items:center; gap: 8px; min-width: 0;">
                     ${currentFlag ? currentFlag : ''}
                     <span class="report-language-label" style="overflow:hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 500;">${getLabel(current)}</span>
                 </div>
                 <i data-lucide="chevron-down" style="width: 18px; height: 18px; flex: 0 0 auto;"></i>
             </div>
-            <div class="report-language-dropdown" style="display:none; position:absolute; left:0; top: calc(100% + 6px); width: 100%; max-height: 300px; overflow:auto; background: #fff; border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); z-index: 6; padding: 6px;">
+            <div class="report-language-dropdown" style="display:none; position:absolute; left:0; top: calc(100% + 6px); width: 100%; max-height: 300px; overflow:auto; background: var(--bg-surface, #fff); border: 1px solid var(--border, rgba(0,0,0,0.12)); border-radius: 12px; box-shadow: 0 10px 30px var(--shadow, rgba(0,0,0,0.12)); z-index: 6; padding: 6px;">
                 ${availableLanguages.map(code => {
                     const c = String(code || '').trim().toLowerCase();
                     const selected = c === String(current || '').trim().toLowerCase();
                     const flagHtml = (c && c !== 'all') ? this.createFlagElement(c, 'small') : '';
                     return `
-                        <div class="report-language-option ${selected ? 'selected' : ''}" data-value="${c}" style="display:flex; align-items:center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; ${selected ? 'background: rgba(0,0,0,0.06);' : ''}">
+                        <div class="report-language-option ${selected ? 'selected' : ''}" data-value="${c}" style="display:flex; align-items:center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; ${selected ? 'background: var(--bg-hover, rgba(0,0,0,0.06));' : ''}">
                             ${flagHtml ? `<div style="display:flex; align-items:center; flex: 0 0 auto;">${flagHtml}</div>` : ''}
                             <span style="overflow:hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px;">${getLabel(c)}</span>
                         </div>
@@ -359,14 +359,14 @@ class LanguageSelector {
         const el = document.createElement('div');
         el.style.position = 'fixed';
         el.style.inset = '0';
-        el.style.background = 'rgba(0,0,0,0.45)';
+        el.style.background = 'var(--overlay, rgba(0,0,0,0.45))';
         el.style.zIndex = '99999';
         el.style.display = 'none';
         el.innerHTML = `
-            <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(520px, calc(100vw - 40px)); background:#fff; border-radius:10px; padding:18px 18px 14px 18px; box-shadow: 0 12px 40px rgba(0,0,0,0.25);">
-                <div style="font-size:14px; font-weight:600; color:#333; margin-bottom:10px;">${this._t('profile.models.download_modal.title', null, 'Загрузка модели')}</div>
-                <div data-role="models-centric-modal-text" style="font-size:13px; color:#555; margin-bottom:10px;">...</div>
-                <div style="height:10px; background:#eee; border-radius:999px; overflow:hidden;">
+            <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(520px, calc(100vw - 40px)); background:var(--bg-surface, #fff); border-radius:10px; padding:18px 18px 14px 18px; box-shadow: 0 12px 40px var(--shadow-strong, rgba(0,0,0,0.25));">
+                <div style="font-size:14px; font-weight:600; color:var(--text-primary, #333); margin-bottom:10px;">${this._t('profile.models.download_modal.title', null, 'Загрузка модели')}</div>
+                <div data-role="models-centric-modal-text" style="font-size:13px; color:var(--text-secondary, #555); margin-bottom:10px;">...</div>
+                <div style="height:10px; background:var(--bg-subtle, #eee); border-radius:999px; overflow:hidden;">
                     <div data-role="models-centric-modal-bar" style="height:100%; width:0%; background:#8B4513; transition: width 0.15s;"></div>
                 </div>
             </div>
@@ -805,14 +805,14 @@ class LanguageSelector {
         </div>
         
         <!-- ПАНЕЛЬ С БЕГУНКОМ (под двумя панелями) -->
-        <div class="storage-info-full" style="margin-top: 20px; padding: 12px; background: #f9f9f9; border-radius: 4px; border: 1px solid #eee;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: #555;">
+        <div class="storage-info-full" style="margin-top: 20px; padding: 12px; background: var(--bg-subtle, #f9f9f9); border-radius: 4px; border: 1px solid var(--border, #eee);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary, #555);">
                 <span style="font-weight: bold;">Хранилище браузера:</span>
-                <span style="color: #333;" id="storage-stats-text">
+                <span style="color: var(--text-primary, #333);" id="storage-stats-text">
                     Загрузка информации...
                 </span>
             </div>
-            <div class="storage-progress-full" style="height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; position: relative;">
+            <div class="storage-progress-full" style="height: 8px; background: var(--border, #e0e0e0); border-radius: 4px; overflow: hidden; position: relative;">
                 <div class="storage-progress-fill-full" id="storage-progress-fill"
                      style="height: 100%; background: #4CAF50; width: 0%; transition: width 0.3s;">
                 </div>
@@ -821,7 +821,7 @@ class LanguageSelector {
                     0%
                 </div>
             </div>
-            <div style="font-size: 11px; color: #888; margin-top: 4px; text-align: center;" id="storage-details">
+            <div style="font-size: 11px; color: var(--text-muted, #888); margin-top: 4px; text-align: center;" id="storage-details">
                 Рассчитываем использование памяти...
             </div>
         </div>
@@ -859,14 +859,14 @@ class LanguageSelector {
                                 ${hasModels ? `
                                     <div class="model-select-wrapper" style="margin-left: auto; position: relative;">
                                         <div class="model-select-trigger" data-lang="${code}" 
-                                             style="display: flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; cursor: pointer; min-width: 200px; max-width: 250px;">
-                                            <span class="model-select-text" style="flex-grow: 1; font-size: 13px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                             style="display: flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--border, #ddd); border-radius: 4px; background: var(--bg-surface, #fff); cursor: pointer; min-width: 200px; max-width: 250px;">
+                                            <span class="model-select-text" style="flex-grow: 1; font-size: 13px; color: var(--text-secondary, #666); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                                                 ${selectedModels ? selectedModels : 'Выберите модель'}
                                             </span>
                                             <i data-lucide="chevron-down" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
                                         </div>
                                         <div class="model-select-dropdown" id="model-dropdown-${code}" 
-                                             style="display: none; position: fixed; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 10000; max-height: 400px; overflow-y: auto; width: 350px;">
+                                             style="display: none; position: fixed; background: var(--bg-surface, #fff); border: 1px solid var(--border, #ddd); border-radius: 4px; box-shadow: 0 4px 12px var(--shadow, rgba(0,0,0,0.1)); z-index: 10000; max-height: 400px; overflow-y: auto; width: 350px;">
                                             ${this.createModelDropdownItems(code)}
                                         </div>
                                     </div>
@@ -886,7 +886,7 @@ class LanguageSelector {
     createModelDropdownItems(langCode) {
         const languageData = this.languageData[langCode];
         if (!languageData || !languageData.models) {
-            return '<div style="padding: 12px; color: #999; font-size: 12px; text-align: center;">Нет доступных моделей</div>';
+            return '<div style="padding: 12px; color: var(--text-muted, #999); font-size: 12px; text-align: center;">Нет доступных моделей</div>';
         }
 
         let items = [];
@@ -967,14 +967,14 @@ class LanguageSelector {
                      data-type="${item.type}"
                      data-is-none="${item.isNone}"
                      data-is-downloaded="${isDownloaded}"
-                     style="padding: 10px 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                     style="padding: 10px 12px; border-bottom: 1px solid var(--border, #f0f0f0); cursor: pointer; display: flex; align-items: center; gap: 10px;">
                     <!-- ГАЛОЧКА ВЫБРАННОЙ МОДЕЛИ (или заглушка для выравнивания) -->
                     <div style="width: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         ${isSelected ? '<span style="color: var(--color-button-text-yellow); font-size: 16px; font-weight: bold;">✓</span>' : '<span style="width: 16px;"></span>'}
                     </div>
                     
                     <!-- НАЗВАНИЕ МОДЕЛИ -->
-                    <span style="font-size: 13px; color: #333; ${item.isNone ? 'font-style: italic;' : ''}; flex-grow: 1;">${item.displayText}</span>
+                    <span style="font-size: 13px; color: var(--text-primary, #333); ${item.isNone ? 'font-style: italic;' : ''}; flex-grow: 1;">${item.displayText}</span>
                     
                     <!-- СЛАЙДЕР ЗАГРУЗКИ (только для обычных моделей) -->
                     ${!item.isNone ? `
@@ -988,9 +988,9 @@ class LanguageSelector {
                                    data-type="${item.type}"
                                    style="opacity: 0; width: 0; height: 0;">
                             <span class="model-slider ${isDownloaded ? 'downloaded' : ''}" 
-                                  style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${isDownloaded ? '#8B4513' : '#ccc'}; transition: .4s; border-radius: 20px;">
+                                  style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${isDownloaded ? '#8B4513' : 'var(--border-strong, #ccc)'}; transition: .4s; border-radius: 20px;">
                                 <span class="model-slider-circle" 
-                                      style="position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: ${isDownloaded ? '#FFD700' : 'white'}; transition: .4s; border-radius: 50%; ${isDownloaded ? 'transform: translateX(20px);' : ''}"></span>
+                                      style="position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: ${isDownloaded ? '#FFD700' : 'var(--bg-surface, #fff)'}; transition: .4s; border-radius: 50%; ${isDownloaded ? 'transform: translateX(20px);' : ''}"></span>
                             </span>
                         </label>
                     </div>
@@ -1008,7 +1008,7 @@ class LanguageSelector {
             return `
             <div class="downloaded-models-panel">
                 <label class="language-label">Язык - модель</label>
-                <div class="empty-models-message" style="padding: 20px; text-align: center; color: #888; font-style: italic;">
+                <div class="empty-models-message" style="padding: 20px; text-align: center; color: var(--text-muted, #888); font-style: italic;">
                     Нет загруженных моделей
                 </div>
             </div>
@@ -1018,7 +1018,7 @@ class LanguageSelector {
         return `
         <div class="downloaded-models-panel">
             <label class="language-label">Все языковые модели в памяти</label>
-            <div class="models-list-container" style="max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px; padding: 8px;">
+            <div class="models-list-container" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border, #eee); border-radius: 4px; padding: 8px;">
                 ${models.map(model => {
             const isActive = this.isModelActive(model.langCode, model.modelId, model.modelType);
             const languageName = this.getLanguageName(model.langCode);
@@ -1029,7 +1029,7 @@ class LanguageSelector {
                          data-lang="${model.langCode}"
                          data-model="${model.modelId}"
                          data-type="${model.modelType}"
-                         style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; cursor: pointer; ${isActive ? 'background-color: #f0f9ff;' : ''}">
+                         style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border, #f0f0f0); cursor: pointer; ${isActive ? 'background-color: var(--bg-info, #f0f9ff);' : ''}">
                         <div style="width: 20px; text-align: center; flex-shrink: 0;">
                             ${isActive ? '<span style="color: #4CAF50; font-weight: bold;">✓</span>' : ''}
                         </div>
@@ -1037,14 +1037,14 @@ class LanguageSelector {
                             ${this.createFlagElement(model.langCode)}
                             <span style="font-weight: 500;">${languageName}</span>
                         </div>
-                        <div style="flex-shrink: 0; color: #666; font-size: 12px; min-width: 70px;">
+                        <div style="flex-shrink: 0; color: var(--text-secondary, #666); font-size: 12px; min-width: 70px;">
                             ${modelTypeName}
                         </div>
                         <div style="flex-grow: 1; min-width: 0;">
                             <span style="font-size: 13px;">${model.modelName}</span>
-                            ${model.quality ? `<span style="color: #666; font-size: 12px;"> (${model.quality})</span>` : ''}
+                            ${model.quality ? `<span style="color: var(--text-secondary, #666); font-size: 12px;"> (${model.quality})</span>` : ''}
                         </div>
-                        <div style="flex-shrink: 0; color: #666; font-size: 12px; min-width: 80px; text-align: right;">
+                        <div style="flex-shrink: 0; color: var(--text-secondary, #666); font-size: 12px; min-width: 80px; text-align: right;">
                             ${model.size}
                         </div>
                         <button class="remove-model-btn" 
@@ -1052,7 +1052,7 @@ class LanguageSelector {
                                 data-model="${model.modelId}"
                                 data-type="${model.modelType}"
                                 style="padding: 6px; background: transparent; color: #dc3545; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; transition: background-color 0.2s; flex-shrink: 0;"
-                                onmouseover="this.style.backgroundColor='#fee'"
+                                onmouseover="this.style.backgroundColor='var(--bg-error, #fee)'"
                                 onmouseout="this.style.backgroundColor='transparent'"
                                 title="Удалить модель">
                             <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
@@ -1061,7 +1061,7 @@ class LanguageSelector {
                 `;
         }).join('')}
             </div>
-            <div style="font-size: 12px; color: #666; margin-top: 8px; padding: 0 4px;">
+            <div style="font-size: 12px; color: var(--text-secondary, #666); margin-top: 8px; padding: 0 4px;">
                 Всего загружено: ${models.length} моделей | Двойной щелчок по строке - выбор модели
             </div>
         </div>
@@ -1578,7 +1578,7 @@ class LanguageSelector {
                                 const selected = (!rightLang || rightLang === '') ? 'selected' : '';
                                 return `
                                     <div class="header-dropdown-option ${selected}" data-side="right" data-value="">
-                                        <span class="header-option-text" style="color:#999;">—</span>
+                                        <span class="header-option-text" style="color:var(--text-muted, #999);">—</span>
                                     </div>
                                 `;
                             }
@@ -1659,16 +1659,16 @@ class LanguageSelector {
         // Правая панель с чекбоксами.
         // Первая строка — «Без перевода» (снимает все флаги перевода).
         const emptyRowHtml = `
-            <div class="learning-flag-row flag-pair-checkboxes-row flag-pair-no-translation-row" data-lang="" data-side="right" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${!showRight ? 'background: var(--color-hover, #f8f9fa);' : ''}">
+            <div class="learning-flag-row flag-pair-checkboxes-row flag-pair-no-translation-row" data-lang="" data-side="right" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${!showRight ? 'background: var(--bg-hover, #f8f9fa);' : ''}">
                 <button type="button" class="topbar-icon-btn checkbox-btn learning-flag-checkbox flag-pair-no-translation-btn" data-side="right" aria-label="Без перевода" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;"></button>
-                <span class="flag-pair-empty-flag" style="width:30px; height:20px; display:inline-flex; align-items:center; justify-content:center; color: var(--color-text-secondary, #6b7280);">—</span>
+                <span class="flag-pair-empty-flag" style="width:30px; height:20px; display:inline-flex; align-items:center; justify-content:center; color: var(--text-secondary, #6b7280);">—</span>
                 <button type="button" class="learning-flag-toggle flag-pair-no-translation-toggle" data-side="right" style="all: unset; cursor: pointer; flex: 1; min-width: 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${this.getNoTranslationLabel()}</button>
             </div>
         `;
 
         const rightPanelHtml = `
             <div class="header-selector-dropdown flag-pair-checkboxes-panel" data-side="right" style="display: none;">
-                <div class="learning-flags-list" style="border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; background: var(--color-panel-bg, #fff); padding: 8px; max-height: 240px; overflow: auto;">
+                <div class="learning-flags-list" style="border: 1px solid var(--border, rgba(0,0,0,0.12)); border-radius: 12px; background: var(--bg-panel, #fff); padding: 8px; max-height: 240px; overflow: auto;">
                     ${emptyRowHtml}
                     ${allLangs.map(code => {
                         const c = String(code || '').trim().toLowerCase();
@@ -1676,7 +1676,7 @@ class LanguageSelector {
                         const isChecked = checkedLangs.has(c);
                         const isCurrent = currentRight && c === currentRight;
                         return `
-                            <div class="learning-flag-row flag-pair-checkboxes-row" data-lang="${c}" data-side="right" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${isCurrent ? 'background: var(--color-hover, #f8f9fa);' : ''}">
+                            <div class="learning-flag-row flag-pair-checkboxes-row" data-lang="${c}" data-side="right" style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius: 10px; ${isCurrent ? 'background: var(--bg-hover, #f8f9fa);' : ''}">
                                 <button type="button" class="topbar-icon-btn checkbox-btn learning-flag-checkbox flag-pair-checkbox-btn" data-lang="${c}" data-side="right" aria-label="${this.getLanguageName(c)}" style="width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center;"></button>
                                 ${this.createFlagElement(c, 'small')}
                                 <button type="button" class="learning-flag-toggle flag-pair-toggle-btn" data-lang="${c}" data-side="right" style="all: unset; cursor: pointer; flex: 1; min-width: 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${this.getLanguageName(c)}</button>
@@ -2580,7 +2580,7 @@ class LanguageSelector {
                 left: 0;
                 width: 100%;
                 height: 100%;
-                background: rgba(0,0,0,0.5);
+                background: var(--overlay, rgba(0,0,0,0.5));
                 z-index: 10001;
                 justify-content: center;
                 align-items: center;
@@ -2588,17 +2588,17 @@ class LanguageSelector {
 
             modal.innerHTML = `
                 <div style="
-                    background: white;
+                    background: var(--bg-surface, #fff);
                     padding: 24px;
                     border-radius: 8px;
                     max-width: 450px;
                     width: 90%;
-                    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+                    box-shadow: 0 4px 20px var(--shadow, rgba(0,0,0,0.2));
                 ">
-                    <h3 style="margin: 0 0 16px 0; color: #333; font-size: 18px;">
+                    <h3 style="margin: 0 0 16px 0; color: var(--text-primary, #333); font-size: 18px;">
                         Удаление модели
                     </h3>
-                    <div style="margin: 0 0 20px 0; color: #666; font-size: 14px; line-height: 1.6;">
+                    <div style="margin: 0 0 20px 0; color: var(--text-secondary, #666); font-size: 14px; line-height: 1.6;">
                         <p style="margin: 0 0 12px 0;">
                             Вы уверены, что хотите удалить модель
                         </p>
@@ -2617,14 +2617,14 @@ class LanguageSelector {
                     <div style="display: flex; gap: 12px; justify-content: flex-end;">
                         <button id="remove-cancel-btn" style="
                             padding: 10px 20px;
-                            border: 1px solid #ddd;
+                            border: 1px solid var(--border, #ddd);
                             border-radius: 6px;
-                            background: white;
-                            color: #333;
+                            background: var(--bg-surface, #fff);
+                            color: var(--text-primary, #333);
                             cursor: pointer;
                             font-size: 14px;
                             transition: background-color 0.2s;
-                        " onmouseover="this.style.backgroundColor='#f5f5f5'" onmouseout="this.style.backgroundColor='white'">
+                        " onmouseover="this.style.backgroundColor='var(--bg-hover, #f5f5f5)'" onmouseout="this.style.backgroundColor='var(--bg-surface, #fff)'">
                             Не удалять
                         </button>
                         <button id="remove-confirm-btn" style="
@@ -2691,7 +2691,7 @@ class LanguageSelector {
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
+            background: var(--overlay, rgba(0,0,0,0.5));
             z-index: 10002;
             justify-content: center;
             align-items: center;
@@ -2699,17 +2699,17 @@ class LanguageSelector {
 
         loadingModal.innerHTML = `
             <div style="
-                background: white;
+                background: var(--bg-surface, #fff);
                 padding: 30px;
                 border-radius: 8px;
                 text-align: center;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+                box-shadow: 0 4px 20px var(--shadow, rgba(0,0,0,0.2));
                 min-width: 200px;
             ">
                 <div class="loading-spinner" style="
                     width: 40px;
                     height: 40px;
-                    border: 4px solid #e0e0e0;
+                    border: 4px solid var(--border, #e0e0e0);
                     border-top: 4px solid #dc3545;
                     border-radius: 50%;
                     animation: spin 1s linear infinite;
@@ -2717,7 +2717,7 @@ class LanguageSelector {
                 "></div>
                 <p style="
                     margin: 0;
-                    color: #666;
+                    color: var(--text-secondary, #666);
                     font-size: 14px;
                 ">Удаление модели...</p>
             </div>
@@ -2886,10 +2886,10 @@ class LanguageSelector {
                             }
                             if (slider) {
                                 slider.classList.remove('downloaded');
-                                slider.style.backgroundColor = '#ccc';
+                                slider.style.backgroundColor = 'var(--border-strong, #ccc)';
                             }
                             if (sliderCircle) {
-                                sliderCircle.style.backgroundColor = 'white';
+                                sliderCircle.style.backgroundColor = 'var(--bg-surface, #fff)';
                                 sliderCircle.style.transform = 'translateX(0)';
                             }
                             throw downloadError;
@@ -2991,9 +2991,9 @@ class LanguageSelector {
             // Обновляем UI если переданы элементы
             if (slider) {
                 slider.classList.remove('downloaded');
-                slider.style.backgroundColor = '#ccc';
+                slider.style.backgroundColor = 'var(--border-strong, #ccc)';
                 if (sliderCircle) {
-                    sliderCircle.style.backgroundColor = 'white';
+                    sliderCircle.style.backgroundColor = 'var(--bg-surface, #fff)';
                     sliderCircle.style.transform = 'translateX(0)';
                 }
             }
@@ -3039,7 +3039,7 @@ class LanguageSelector {
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
+            background: var(--overlay, rgba(0,0,0,0.5));
             z-index: 10000;
             justify-content: center;
             align-items: center;
@@ -3049,24 +3049,24 @@ class LanguageSelector {
 
         modal.innerHTML = `
             <div class="modal-content whisper-download-modal-content" style="
-                background: white;
+                background: var(--bg-surface, #fff);
                 padding: 20px;
                 border-radius: 8px;
                 max-width: 400px;
                 width: 90%;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+                box-shadow: 0 4px 20px var(--shadow, rgba(0,0,0,0.2));
             ">
                 <div class="whisper-download-header">
-                    <h3 style="margin: 0 0 15px 0; color: #333;">Загрузка модели</h3>
+                    <h3 style="margin: 0 0 15px 0; color: var(--text-primary, #333);">Загрузка модели</h3>
                 </div>
                 <div class="whisper-download-body">
-                    <p class="whisper-download-text" style="margin: 0 0 15px 0; color: #666;">
+                    <p class="whisper-download-text" style="margin: 0 0 15px 0; color: var(--text-secondary, #666);">
                         Загрузка модели для языка: <strong>${languageName}</strong>
                     </p>
                     <div class="whisper-download-progress-container" style="margin-bottom: 15px;">
                         <div class="whisper-download-progress-bar" style="
                             height: 8px;
-                            background: #e0e0e0;
+                            background: var(--border, #e0e0e0);
                             border-radius: 4px;
                             overflow: hidden;
                         ">
@@ -3080,14 +3080,14 @@ class LanguageSelector {
                         <div class="whisper-download-percent" id="whisper-progress-percent" style="
                             text-align: right;
                             font-size: 12px;
-                            color: #666;
+                            color: var(--text-secondary, #666);
                             margin-top: 5px;
                         ">0%</div>
                     </div>
                     <p class="whisper-download-status" id="whisper-download-status" style="
                         margin: 0;
                         font-size: 14px;
-                        color: #666;
+                        color: var(--text-secondary, #666);
                     ">Подготовка к загрузке...</p>
                 </div>
             </div>
@@ -3324,7 +3324,7 @@ class LanguageSelector {
                 left: 0;
                 width: 100%;
                 height: 100%;
-                background: rgba(0,0,0,0.5);
+                background: var(--overlay, rgba(0,0,0,0.5));
                 z-index: 10001;
                 justify-content: center;
                 align-items: center;
@@ -3335,17 +3335,17 @@ class LanguageSelector {
 
             modal.innerHTML = `
                 <div style="
-                    background: white;
+                    background: var(--bg-surface, #fff);
                     padding: 24px;
                     border-radius: 8px;
                     max-width: 450px;
                     width: 90%;
-                    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+                    box-shadow: 0 4px 20px var(--shadow, rgba(0,0,0,0.2));
                 ">
-                    <h3 style="margin: 0 0 16px 0; color: #333; font-size: 18px;">
+                    <h3 style="margin: 0 0 16px 0; color: var(--text-primary, #333); font-size: 18px;">
                         Загрузка модели
                     </h3>
-                    <p style="margin: 0 0 20px 0; color: #666; font-size: 14px; line-height: 1.5;">
+                    <p style="margin: 0 0 20px 0; color: var(--text-secondary, #666); font-size: 14px; line-height: 1.5;">
                         Вы хотите загрузить модель: <strong>${modelTypeName} ${modelName}${qualityText}</strong><br>
                         Размер: <strong>${modelSize}</strong><br>
                         Язык: <strong>${languageName}</strong>
@@ -3353,14 +3353,14 @@ class LanguageSelector {
                     <div style="display: flex; gap: 12px; justify-content: flex-end;">
                         <button id="confirm-cancel-btn" style="
                             padding: 10px 20px;
-                            border: 1px solid #ddd;
+                            border: 1px solid var(--border, #ddd);
                             border-radius: 6px;
-                            background: white;
-                            color: #333;
+                            background: var(--bg-surface, #fff);
+                            color: var(--text-primary, #333);
                             cursor: pointer;
                             font-size: 14px;
                             transition: background-color 0.2s;
-                        " onmouseover="this.style.backgroundColor='#f5f5f5'" onmouseout="this.style.backgroundColor='white'">
+                        " onmouseover="this.style.backgroundColor='var(--bg-hover, #f5f5f5)'" onmouseout="this.style.backgroundColor='var(--bg-surface, #fff)'">
                             Отмена
                         </button>
                         <button id="confirm-ok-btn" style="
@@ -3512,7 +3512,7 @@ class LanguageSelector {
                 highlighted = true;
             }
             if (highlighted) {
-                row.style.background = 'var(--color-hover, #f8f9fa)';
+                row.style.background = 'var(--bg-hover, #f8f9fa)';
             } else {
                 row.style.background = '';
             }
@@ -3563,7 +3563,7 @@ window.initLanguageSelector = function (containerId, options = {}) {
 //         background-color: #FFD700 !important;
 //     }
 //     .model-dropdown-item.selected {
-//         background-color: #f0f9ff !important;
+//         background-color: var(--bg-info, #f0f9ff) !important;
 //     }
 // `;
 // document.head.appendChild(style);

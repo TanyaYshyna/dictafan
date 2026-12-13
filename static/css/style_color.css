@@ -1,134 +1,141 @@
-/* variables.css */
+/* ==========================================================================
+   DictaFan — цветовая система
+   --------------------------------------------------------------------------
+   Слой 1: ПАЛИТРА (--color-*, --tracker-*, --color-audio-*, --color-waveform-*)
+           Базовые цвета, не привязанные к роли. Тема напрямую их не меняет.
+
+   Слой 2: СЕМАНТИКА (--bg-*, --text-*, --border-*, --shadow-*, --overlay-*)
+           Роли, на которые пишется вёрстка. Переопределяются в тёмной теме
+           блоком :root[data-theme="dark"] ниже.
+
+   Как добавить новую тему:
+   Добавить блок :root[data-theme="..."] и переопределить в нём только
+   семантические переменные (--bg-*, --text-*, --border-*, --shadow-*,
+   --overlay-*). Палитру трогать не нужно.
+   ========================================================================== */
+
+/* ===== СЛОЙ 1: ПАЛИТРА ===== */
 :root {
   color-scheme: light;
+
+  /* Основные поверхности и текст */
   --color-panel-bg: #fdfdfdff;                 /* светло-бежевый фон панели */
   --color-hover: #eeede8ff;
   --color-cesh: rgb(255, 254, 249);
   --color-cesh-text: rgb(162, 161, 153);
   --color-hover-panel: rgb(247, 246, 245);
-  /*--color-text: rgb(207, 0, 21);*/                     /* основной цвет текста */
-  --color-text: #224156ff;                    /* основной цвет текста */
-  --color-text-secondary: #000000ff;              /* текст-пояснение (например, перевод) */
+  --color-text: #224156ff;                     /* основной цвет текста */
+  --color-text-secondary: #555;                /* текст-пояснение (например, перевод) */
   --color-white: #ffffff;
-  
-  --color-button-gray: #eeede8ff;  
-  --color-button-mint: #aae7e4ff;  
-  --color-button-lightgreen: #bbf1caff;  
-  --color-button-yellow: rgb(252, 235, 163);  
-  --color-button-orange: #f9d6a1ff;  
-  --color-button-orange66: #f9d6a1;  
-  --color-button-pink: #f5c0caff; 
-  --color-button-pink-min: rgb(248, 238, 240);  
-  --color-button-purple: #c8c9fbff;  
 
-  --color-panel-purple: rgb(225, 226, 251);  
-  --color-panel-text-purple: rgb(152, 154, 224); 
+  /* Кнопки — фоны */
+  --color-button-gray: #eeede8ff;
+  --color-button-mint: #aae7e4ff;
+  --color-button-lightgreen: #bbf1caff;
+  --color-button-yellow: rgb(252, 235, 163);
+  --color-button-orange: #f9d6a1ff;
+  --color-button-pink: #f5c0caff;
+  --color-button-pink-min: rgb(248, 238, 240);
+  --color-button-purple: #c8c9fbff;
 
-  --color-button-text-transparent: rgb(191, 188, 175);  
-  --color-button-text-gray: rgb(168, 167, 155);  
-  --color-button-text-mint: #28615fff;  
-  --color-button-text-lightgreen: #366f40ff;  
-  --color-button-text-yellow: rgb(255, 198, 9);  
-  --color-button-text-orange: rgb(250, 147, 21);  
-  --color-button-text-pink: #802c35ff;  
-  --color-button-text-purple: rgb(63, 66, 147);  
+  --color-panel-purple: rgb(225, 226, 251);
+  --color-panel-text-purple: rgb(152, 154, 224);
 
-  --color-button-shadow-transparent: #eeede8ff;  
-  --color-button-shadow-gray: #eeede8ff;  
-  --color-button-shadow-mint: rgb(125, 198, 194);  
-  --color-button-shadow-lightgreen: rgb(89, 184, 107);  
-  --color-button-shadow-yellow: #f8cd46ff;  
-  --color-button-shadow-orange: rgb(185, 121, 43);  
-  --color-button-shadow-pink: rgb(190, 66, 78);  
-  --color-button-shadow-purple: rgb(74, 77, 176);  
+  /* Кнопки — текст */
+  --color-button-text-transparent: rgb(191, 188, 175);
+  --color-button-text-gray: rgb(168, 167, 155);
+  --color-button-text-mint: #28615fff;
+  --color-button-text-lightgreen: #366f40ff;
+  --color-button-text-yellow: rgb(255, 198, 9);
+  --color-button-text-orange: rgb(250, 147, 21);
+  --color-button-text-pink: #802c35ff;
+  --color-button-text-purple: rgb(63, 66, 147);
 
-  --color-shadow: rgba(0, 0, 0, 0.1);         /* мягкая тень */
-  --color-shadow-strong: rgba(0, 0, 0, 0.3);  /* сильная тень (модалки) */
+  /* Кнопки — тени (3D-обводка снизу) */
+  --color-button-shadow-transparent: #eeede8ff;
+  --color-button-shadow-gray: #eeede8ff;
+  --color-button-shadow-mint: rgb(125, 198, 194);
+  --color-button-shadow-lightgreen: rgb(89, 184, 107);
+  --color-button-shadow-yellow: #f8cd46ff;
+  --color-button-shadow-orange: rgb(185, 121, 43);
+  --color-button-shadow-pink: rgb(190, 66, 78);
+  --color-button-shadow-purple: rgb(74, 77, 176);
 
+  /* Тени */
+  --color-shadow: rgba(0, 0, 0, 0.1);          /* мягкая тень */
+  --color-shadow-strong: rgba(0, 0, 0, 0.3);   /* сильная тень (модалки) */
 
+  --color-light-blue: #cae7fb;                 /* светло-голубой фон блоков */
 
-  --color-light-blue: #cae7fb;               /* светло-голубой фон блоков */
-
-body {
-    background: var(--color-hover);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    color: var(--color-text);
-    margin: 0;
-    height: 100vh;
-    overflow: hidden;
-}
-  --color-blue: #3498db;                     /* основной голубой */
-  --color-blue-hover: #2997e0;               /* наведение на голубую кнопку */
-  --color-text-secondary: #555;              /* текст-пояснение (например, перевод) */
-  --color-border: #ccc;                      /* нейтральные рамки */
-  --color-border-light: #ddd;                /* светлые рамки */
-  --color-border-strong: #aaa;               /* ярко-серые рамки */
-  --color-flag-border: #d0d0d0;              /* тонкая обводка флагов */
-  --color-muted: #999999;                    /* троеточия, неактивные элементы */
-  --color-error: red;                        /* ошибки */
-  --color-success: green;                    /* правильный ответ */
-  --color-bg-light: #f3f9fc;                 /* общий светлый фон */
-  --color-panel-light: #f9f9f9;              /* фон блоков и панелей */
-  --color-panel-muted: #eef7ff;              /* фон под волной */
-  --color-shadow: rgba(0, 0, 0, 0.1);         /* мягкая тень */
-  --color-shadow-strong: rgba(0, 0, 0, 0.3);  /* сильная тень (модалки) */
-  --color-overlay: rgba(0, 0, 0, 0.4);        /* затемнение фона */
-  --color-overlay-dark: rgba(0, 0, 0, 0.7);   /* тёмное затемнение */
-  --color-accent: #f9ebaf;                   /* жёлтая кнопка */
-  --color-accent-hover: #f9e26d;             /* при наведении на жёлтую */
-  --color-highlight: #ffd54f;                /* выделение слова */
-  /* --color-hover-panel: #e8e8e8;              наведение на фейковую кнопку */
-  --color-focus-blue: #4da1d9;               /* синие кнопки в index */
-  --color-focus-blue-hover: #45aef3;         /* hover для index */
-  --color-topbar: #2c3e50;                   /* фон верхней панели */
-  --color-header-text: #1e4870;              /* сине-серый текст */
-  --color-line: #eee;                        /* тонкая светлая линия */
-  --color-tooltip-bg: #333;                  /* фон всплывающей подсказки */
-  --color-tooltip-text: #fff;                /* текст во всплывашке */
-  --color-active-row: #e6f7ff;               /* активная строка в таблице */
-  --color-active-border: #1890ff;            /* синяя полоса в активной строке */
-  --color-yellow-bg: #f8ec93;                /* фон в главной (index) */
-  --color-grey-light: #f8f9fa;               /* левая панель index */
-  --color-grey-hover: #bdbdbd;               /* hover для разделителя */
-  --color-grey: #e0e0e0;                     /* серый фон и разделители */
-  --color-focus-border: #b0c4d8;             /* рамка текстового поля */
+  /* Разное */
+  --color-blue: #3498db;                       /* основной голубой */
+  --color-blue-hover: #2997e0;                 /* наведение на голубую кнопку */
+  --color-border: #ccc;                        /* нейтральные рамки */
+  --color-border-light: #ddd;                  /* светлые рамки */
+  --color-border-strong: #aaa;                 /* ярко-серые рамки */
+  --color-flag-border: #d0d0d0;                /* тонкая обводка флагов */
+  --color-muted: #999999;                      /* троеточия, неактивные элементы */
+  --color-error: red;                          /* ошибки */
+  --color-success: green;                      /* правильный ответ */
+  --color-bg-light: #f3f9fc;                   /* общий светлый фон */
+  --color-panel-light: #f9f9f9;                /* фон блоков и панелей */
+  --color-panel-muted: #eef7ff;                /* фон под волной */
+  --color-overlay: rgba(0, 0, 0, 0.4);         /* затемнение фона */
+  --color-overlay-dark: rgba(0, 0, 0, 0.7);    /* тёмное затемнение */
+  --color-accent: #f9ebaf;                     /* жёлтая кнопка */
+  --color-accent-hover: #f9e26d;               /* при наведении на жёлтую */
+  --color-highlight: #ffd54f;                  /* выделение слова */
+  --color-focus-blue: #4da1d9;                 /* синие кнопки в index */
+  --color-focus-blue-hover: #45aef3;           /* hover для index */
+  --color-topbar: #2c3e50;                     /* фон верхней панели */
+  --color-header-text: #1e4870;                /* сине-серый текст */
+  --color-line: #eee;                          /* тонкая светлая линия */
+  --color-tooltip-bg: #333;                    /* фон всплывающей подсказки */
+  --color-tooltip-text: #fff;                  /* текст во всплывашке */
+  --color-active-row: #e6f7ff;                 /* активная строка в таблице */
+  --color-active-border: #1890ff;              /* синяя полоса в активной строке */
+  --color-yellow-bg: #f8ec93;                  /* фон в главной (index) */
+  --color-grey-light: #f8f9fa;                 /* левая панель index */
+  --color-grey-hover: #bdbdbd;                 /* hover для разделителя */
+  --color-grey: #e0e0e0;                       /* серый фон и разделители */
+  --color-focus-border: #b0c4d8;               /* рамка текстового поля */
 
   /* ========== ЦВЕТА ДЛЯ НАСТРОЕК АУДИО ========== */
-  
+
   /* Фиолетовая группа - режим "весь файл" */
-  --color-audio-purple-primary: #c9b3fc;     /* основной фиолетовый */
-  --color-audio-purple-secondary: #9885b8;   /* темный фиолетовый */
-  --color-audio-purple-light: rgba(201, 179, 252, 0.1);   /* светлый фиолетовый фон */
-  --color-audio-purple-medium: rgba(201, 179, 252, 0.2);  /* средний фиолетовый */
-  
+  --color-audio-purple-primary: #c9b3fc;                    /* основной фиолетовый */
+  --color-audio-purple-secondary: #9885b8;                  /* темный фиолетовый */
+  --color-audio-purple-light: rgba(201, 179, 252, 0.1);     /* светлый фиолетовый фон */
+  --color-audio-purple-medium: rgba(201, 179, 252, 0.2);    /* средний фиолетовый */
+
   /* Бежевая группа - режим "предложение" */
-  --color-audio-beige-primary: #d4a574;      /* основной бежевый */
-  --color-audio-beige-secondary: #c49660;    /* темный бежевый */
-  --color-audio-beige-light: rgba(212, 165, 116, 0.1);   /* светлый бежевый фон */
-  --color-audio-beige-medium: rgba(212, 165, 116, 0.2);  /* средний бежевый */
-  
+  --color-audio-beige-primary: #d4a574;                     /* основной бежевый */
+  --color-audio-beige-secondary: #c49660;                   /* темный бежевый */
+  --color-audio-beige-light: rgba(212, 165, 116, 0.1);      /* светлый бежевый фон */
+  --color-audio-beige-medium: rgba(212, 165, 116, 0.2);     /* средний бежевый */
+
   /* Оранжевая группа - режим "микрофон" */
-  --color-audio-orange-primary: #f59e0b;     /* основной оранжевый */
-  --color-audio-orange-secondary: #d97706;   /* темный оранжевый */
-  --color-audio-orange-light: rgba(245, 158, 11, 0.1);   /* светлый оранжевый фон */
-  --color-audio-orange-medium: rgba(245, 158, 11, 0.2);  /* средний оранжевый */
+  --color-audio-orange-primary: #f59e0b;                    /* основной оранжевый */
+  --color-audio-orange-secondary: #d97706;                  /* темный оранжевый */
+  --color-audio-orange-light: rgba(245, 158, 11, 0.1);      /* светлый оранжевый фон */
+  --color-audio-orange-medium: rgba(245, 158, 11, 0.2);     /* средний оранжевый */
 
   /* ========== ЦВЕТА ДЛЯ ВОЛНЫ (waveform_canvas.js) ========== */
-  --color-waveform-bg-inside: #eeede8ff;            /* фиолетовый фон ВНУТРИ региона */
-  --color-waveform-bg-outside: #fdfdfdff;              /* бежевый фон СНАРУЖИ региона (panelBg) */
-  --color-waveform-wave-inside: rgb(63, 66, 147);     /* фиолетовый цвет столбиков волны ВНУТРИ региона */
-  --color-waveform-wave-outside: #eeede8ff;           /* цвет столбиков волны СНАРУЖИ региона (темнее panelBg) */
-  --color-waveform-region-overlay: #f8cd46ff;         /* жёлтый полупрозрачный слой поверх региона */
-  --color-waveform-marker: rgb(252, 235, 163);        /* жёлтый цвет маркеров */
-  --color-waveform-marker-dots: rgb(255, 198, 9);             /* белый цвет точек на маркерах */
-  --color-waveform-playhead: rgb(176, 78, 88);               /* розовый цвет плейхеда */
+  --color-waveform-bg-inside: #eeede8ff;                    /* фиолетовый фон ВНУТРИ региона */
+  --color-waveform-bg-outside: #fdfdfdff;                   /* бежевый фон СНАРУЖИ региона (panelBg) */
+  --color-waveform-wave-inside: rgb(63, 66, 147);           /* фиолетовый цвет столбиков волны ВНУТРИ региона */
+  --color-waveform-wave-outside: #eeede8ff;                 /* цвет столбиков волны СНАРУЖИ региона (темнее panelBg) */
+  --color-waveform-region-overlay: #f8cd46ff;               /* жёлтый полупрозрачный слой поверх региона */
+  --color-waveform-marker: rgb(252, 235, 163);              /* жёлтый цвет маркеров */
+  --color-waveform-marker-dots: rgb(255, 198, 9);           /* белый цвет точек на маркерах */
+  --color-waveform-playhead: rgb(176, 78, 88);              /* розовый цвет плейхеда */
 
   /* ========== ЦВЕТА ДЛЯ КОЛЕЦ СТАТИСТИКИ (desktop-stats-panel) ========== */
-  --color-stats-ring-money-bg: #eeede8ff;         /* фон внешнего кольца (деньги) */
-  --color-stats-ring-money: rgb(121, 124, 227);;             /* активное внешнее кольцо (деньги) */
-  --color-stats-ring-time-bg: #eeede8ff;           /* фон внутреннего сектора (время) */
-  --color-stats-ring-time: rgb(255, 198, 9);;      /* активный внутренний сектор (время) — корпоративный жёлтый */
-  --color-stats-ring-time-arc: #d99706;            /* активная внешняя дуга (время) — тёмно-жёлтая */
+  --color-stats-ring-money-bg: #eeede8ff;                   /* фон внешнего кольца (деньги) */
+  --color-stats-ring-money: rgb(121, 124, 227);             /* активное внешнее кольцо (деньги) */
+  --color-stats-ring-time-bg: #eeede8ff;                    /* фон внутреннего сектора (время) */
+  --color-stats-ring-time: rgb(255, 198, 9);                /* активный внутренний сектор (время) — корпоративный жёлтый */
+  --color-stats-ring-time-arc: #d99706;                     /* активная внешняя дуга (время) — тёмно-жёлтая */
 
   /* ========== ЦВЕТА ДЛЯ ТРЕКЕРА АКТИВНОСТИ (годовой календарь) ========== */
   --tracker-activity-0: rgb(218, 217, 213);
@@ -145,4 +152,91 @@ body {
   --tracker-activity-10: #1f7fff;
   --tracker-activity-11: #0f6aff;
   --tracker-activity-12: #0056e0;
+}
+
+/* ===== СЛОЙ 2: СЕМАНТИКА (светлая тема — маппинг на палитру) =====
+   В вёрстке используем именно эти переменные, а не --color-* напрямую. */
+:root {
+  --bg-base: var(--color-cesh);              /* основной фон приложения */
+  --bg-panel: var(--color-panel-bg);         /* фон панелей, модалок, карточек */
+  --bg-hover: var(--color-hover);            /* фон при наведении */
+  --bg-hover-panel: var(--color-hover-panel);/* фон наведения на панели */
+  --bg-surface: var(--color-white);          /* белые поверхности: карточки, поля ввода */
+  --bg-subtle: #f8f9fa;                      /* едва заметный серый фон (полосы, шапки секций) */
+
+  --text-primary: var(--color-text);         /* основной текст */
+  --text-secondary: var(--color-text-secondary); /* вторичный текст */
+  --text-muted: var(--color-muted);          /* приглушённый текст, плейсхолдеры */
+
+  --border: var(--color-border-light);       /* светлые рамки */
+  --border-strong: var(--color-border);      /* контрастные рамки */
+
+  --shadow: var(--color-shadow);             /* мягкая тень */
+  --shadow-strong: var(--color-shadow-strong); /* сильная тень (модалки) */
+
+  --overlay: var(--color-overlay);           /* затемнение фона под модалкой */
+  --overlay-dark: var(--color-overlay-dark); /* сильное затемнение */
+
+  --bg-tooltip: var(--color-tooltip-bg);     /* фон всплывающей подсказки/тоста */
+  --text-on-tooltip: var(--color-tooltip-text); /* текст на тёмной подсказке */
+
+  --bg-success: #e8f5e9;                     /* фон сообщения об успехе */
+  --text-success: #2e7d32;                   /* текст успеха */
+  --border-success: #c8e6c9;                 /* рамка успеха */
+  --bg-error: #ffebee;                       /* фон сообщения об ошибке */
+  --text-error: #c62828;                     /* текст ошибки */
+  --border-error: #ef9a9a;                   /* рамка ошибки */
+  --bg-warning: #fff3cd;                     /* фон предупреждения */
+  --text-warning: #856404;                   /* текст предупреждения */
+  --border-warning: #ffeaa7;                 /* рамка предупреждения */
+  --bg-info: #e3f2fd;                        /* фон информационного блока/выделения */
+  --text-info: #1e6bb8;                      /* текст информационного блока */
+  --border-info: #b8daff;                    /* рамка информационного блока */
+
+  --bg-highlight: #f5f5dc;                   /* фон подсветки строки перевода */
+  --text-highlight: #8b7355;                 /* текст подсветки строки перевода */
+}
+
+/* ===== ТЁМНАЯ ТЕМА ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base: #121417;
+  --bg-panel: #1c2025;
+  --bg-hover: #262b31;
+  --bg-hover-panel: #24282e;
+  --bg-surface: #23272d;
+  --bg-subtle: #20252a;
+
+  --text-primary: #e6e8eb;
+  --text-secondary: #a6adb5;
+  --text-muted: #7a828b;
+
+  --border: #333a42;
+  --border-strong: #454d56;
+
+  --shadow: rgba(0, 0, 0, 0.5);
+  --shadow-strong: rgba(0, 0, 0, 0.7);
+
+  --overlay: rgba(0, 0, 0, 0.55);
+  --overlay-dark: rgba(0, 0, 0, 0.8);
+
+  --bg-tooltip: #3a4148;
+  --text-on-tooltip: #f1f3f5;
+
+  --bg-success: rgba(46, 125, 50, 0.18);
+  --text-success: #81c784;
+  --border-success: rgba(129, 199, 132, 0.35);
+  --bg-error: rgba(198, 40, 40, 0.18);
+  --text-error: #ef9a9a;
+  --border-error: rgba(239, 154, 154, 0.35);
+  --bg-warning: rgba(133, 100, 4, 0.25);
+  --text-warning: #ffd54f;
+  --border-warning: rgba(255, 213, 79, 0.35);
+  --bg-info: rgba(30, 107, 184, 0.18);
+  --text-info: #90caf9;
+  --border-info: rgba(144, 202, 249, 0.35);
+
+  --bg-highlight: #3a3525;
+  --text-highlight: #d8c9a3;
 }

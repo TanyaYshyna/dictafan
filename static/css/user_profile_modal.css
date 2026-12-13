@@ -3,7 +3,7 @@
   inset: 0;
   z-index: 10080;
   display: none;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 #user-profile-modal.show {
@@ -18,7 +18,7 @@
   margin: 0;
   border-radius: 0;
   box-shadow: none;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   display: flex;
   flex-direction: column;
 }
@@ -29,8 +29,8 @@
   z-index: 2;
   height: 86px;
   padding: 0 16px;
-  background: var(--color-hover, #f8f9fa);
-  border-bottom: 1px solid var(--color-border-light, rgba(0,0,0,0.12));
+  background: var(--bg-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, rgba(0,0,0,0.12));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -71,7 +71,7 @@
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,7 +79,7 @@
 }
 
 #user-profile-modal .topbar-icon-btn:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 #user-profile-modal .topbar-icon-btn i[data-lucide] {
@@ -97,12 +97,12 @@
   background: none;
   border: none;
   padding: 0;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
 }
 
 #user-profile-modal .modal-close:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 #user-profile-modal .modal-close i[data-lucide] {
@@ -122,7 +122,7 @@
   font-weight: 700;
   text-align: center;
   padding: 18px 20px 0;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .profile-container {
@@ -142,24 +142,24 @@
 }
 
 #user-profile-modal .profile-container::-webkit-scrollbar-track {
-  background: var(--color-hover-panel, #f7f6f5);
+  background: var(--bg-hover-panel, #f7f6f5);
   border-radius: 6px;
 }
 
 #user-profile-modal .profile-container::-webkit-scrollbar-thumb {
-  background: var(--color-border-light, #dcdcdc);
+  background: var(--border, #dcdcdc);
   border-radius: 6px;
-  border: 2px solid var(--color-hover-panel, #f7f6f5);
+  border: 2px solid var(--bg-hover-panel, #f7f6f5);
 }
 
 #user-profile-modal .profile-container::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border, #bdbdbd);
+  background: var(--border-strong, #bdbdbd);
 }
 
 /* For Firefox */
 #user-profile-modal .profile-container {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-light, #dcdcdc) var(--color-hover-panel, #f7f6f5);
+  scrollbar-color: var(--border, #dcdcdc) var(--bg-hover-panel, #f7f6f5);
 }
 
 #user-profile-modal .profile-lang-panels {
@@ -206,12 +206,12 @@
   background: transparent;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   flex: 0 0 auto;
 }
 
 #user-profile-modal .profile-lang-refresh-btn:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 #user-profile-modal .profile-lang-refresh-btn i[data-lucide] {
@@ -258,24 +258,24 @@
   flex: 0 0 180px;
   padding: 0 10px;
   border-radius: 12px;
-  border: 1px solid rgba(0,0,0,0.16);
+  border: 1px solid var(--border, rgba(0,0,0,0.16));
 }
 
 #user-profile-modal .profile-activity-goal-help {
   margin-top: 8px;
   font-size: 12px;
-  color: rgba(0,0,0,0.55);
+  color: var(--text-secondary, rgba(0,0,0,0.55));
 }
 
 #user-profile-modal #playSequenceStart {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--border, #ced4da);
   border-radius: 8px;
   font-size: 20px;
   box-sizing: border-box;
-  background: #fff;
-  color: var(--color-text, #1f2933);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal #playSequenceStart:focus {
@@ -290,12 +290,12 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  border: 2px solid rgba(17, 24, 39, 0.55);
+  border: 2px solid var(--text-primary, rgba(17, 24, 39, 0.55));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  background: #fff;
+  background: var(--bg-surface, #fff);
   flex: 0 0 auto;
   cursor: pointer;
 }
@@ -305,7 +305,7 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.85);
+  background: var(--text-primary, rgba(17, 24, 39, 0.85));
   transform: scale(0);
   transition: transform 120ms ease;
 }
@@ -334,7 +334,7 @@
   position: fixed;
   inset: 0;
   z-index: 10100;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--overlay, rgba(0, 0, 0, 0.4));
   justify-content: center;
   align-items: center;
 }
@@ -342,12 +342,12 @@
 #groupModal .modal-content,
 #groupRestoreModal .modal-content,
 #groupEmailInviteModal .modal-content {
-  background: #fff;
+  background: var(--bg-surface, #fff);
   border-radius: 12px;
   padding: 15px;
   max-width: 90vw;
   max-height: 90vh;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  box-shadow: 0 8px 32px var(--shadow, rgba(0,0,0,0.2));
   position: relative;
 }
 
@@ -358,7 +358,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 0 12px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border, #eee);
   position: relative;
 }
 
@@ -372,7 +372,7 @@
   border: none;
   cursor: pointer;
   padding: 4px;
-  color: #666;
+  color: var(--text-secondary, #666);
 }
 
 #groupModal .modal-body,
@@ -388,7 +388,7 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 0 0 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border, #eee);
   margin-top: 12px;
 }
 
@@ -405,11 +405,11 @@
 #groupEmailInviteModal .form-row input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--border, #ced4da);
   border-radius: 8px;
   font-size: 16px;
-  background: #fff;
-  color: #1f2933;
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2933);
   box-sizing: border-box;
 }
 
@@ -424,7 +424,7 @@
 /* Архивная группа — перечёркнутый текст */
 #user-profile-modal .groups-table-row.archived .groups-table-cell-name {
   text-decoration: line-through;
-  color: #999;
+  color: var(--text-muted, #999);
 }
 
 /* Кнопка восстановления архивной группы — sticky-note-off */
@@ -435,14 +435,14 @@
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
-  color: #999;
+  color: var(--text-muted, #999);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 #user-profile-modal .groups-table-row.archived .groups-row-restore-btn:hover {
-  background: rgba(0,0,0,0.05);
+  background: var(--bg-hover, rgba(0,0,0,0.05));
 }
 
 #user-profile-modal .telegram-link-code-input {
@@ -476,9 +476,9 @@
   height: 44px;
   padding: 0 12px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--color-border-light, #e9ecef);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.06));
+  border: 1px solid var(--border, #e9ecef);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -491,7 +491,7 @@
 
 #user-profile-modal .telegram-chat-id {
   margin-left: auto;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--text-secondary, rgba(0, 0, 0, 0.65));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -543,9 +543,9 @@
 
 #user-profile-modal .telegram-link-controls #telegramGetCodeBtn {
   height: 44px;
-  background: rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--color-border-light, #e9ecef);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.06));
+  border: 1px solid var(--border, #e9ecef);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -571,7 +571,7 @@
   border-radius: 0;
   border: none;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   width: 100%;
@@ -594,10 +594,10 @@
   flex: 1;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--color-border-light, #e9ecef);
+  border: 1px solid var(--border, #e9ecef);
   border-radius: 10px;
-  background: #fff;
-  color: var(--color-text, #1f2933);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #1f2933);
   font-size: 14px;
   outline: none;
   box-sizing: border-box;
@@ -613,9 +613,9 @@
   min-width: 36px;
   padding: 0;
   border-radius: 10px;
-  border: 1px solid var(--color-border-light, #e9ecef);
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--color-text, #1f2933);
+  border: 1px solid var(--border, #e9ecef);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -623,7 +623,7 @@
 }
 
 #user-profile-modal .telegram-test-send-btn:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.1));
 }
 
 #user-profile-modal .telegram-test-send-btn i[data-lucide] {
@@ -640,9 +640,9 @@
 #user-profile-modal .telegram-qr-img {
   width: 120px;
   height: 120px;
-  border: 1px solid var(--color-border-light, #e9ecef);
+  border: 1px solid var(--border, #e9ecef);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bg-surface, #fff);
   display: none;
 }
 
@@ -656,19 +656,19 @@
 
 #user-profile-modal .groups-subsection-header {
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  border-bottom: 1px solid var(--border, #e9ecef);
 }
 
 #user-profile-modal .groups-subsection-title {
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .models-centric-test-recording-result {
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -694,7 +694,7 @@
 #user-profile-modal .models-centric-rec-mode-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .profile-speech-rec-mode-icon {
@@ -741,7 +741,7 @@
 }
 
 #user-profile-modal .groups-right {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-toolbar {
@@ -753,7 +753,7 @@
 
 #user-profile-modal .groups-students-toolbar {
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  border-bottom: 1px solid var(--border, #e9ecef);
 }
 
 #user-profile-modal .groups-toolbar-left {
@@ -778,7 +778,7 @@
 }
 
 #user-profile-modal .groups-right .groups-toolbar-actions button {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-toolbar-actions button {
@@ -811,14 +811,14 @@
 
 #user-profile-modal .groups-filter-label {
   font-size: 14px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   white-space: nowrap;
   cursor: pointer;
 }
 
 #user-profile-modal .groups-table,
 #user-profile-modal .groups-students-table {
-  border: 1px solid var(--color-border-light, #e9ecef);
+  border: 1px solid var(--border, #e9ecef);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -834,14 +834,14 @@
 }
 
 #user-profile-modal .groups-table-header {
-  background: var(--color-hover-panel, #f7f6f5);
+  background: var(--bg-hover-panel, #f7f6f5);
   font-weight: 700;
 }
 
 #user-profile-modal .groups-table-row {
   cursor: pointer;
-  border-top: 1px solid var(--color-border-light, #e9ecef);
-  background: #fff;
+  border-top: 1px solid var(--border, #e9ecef);
+  background: var(--bg-surface, #fff);
 }
 
 #user-profile-modal .groups-table-row.archived {
@@ -862,7 +862,7 @@
 }
 
 #user-profile-modal .groups-table-row.selected {
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.1));
 }
 
 #user-profile-modal .groups-details {
@@ -872,10 +872,10 @@
 }
 
 #user-profile-modal .groups-details {
-  border: 1px solid var(--color-border-light, #e9ecef);
+  border: 1px solid var(--border, #e9ecef);
   border-radius: 0 12px 12px 12px;
   padding: 12px;
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 #user-profile-modal .groups-details-row {
@@ -891,7 +891,7 @@
 
 #user-profile-modal .groups-details-label {
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-details-row .groups-details-label {
@@ -899,7 +899,7 @@
 }
 
 #user-profile-modal .groups-details-value {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   word-break: break-word;
 }
 
@@ -909,7 +909,7 @@
 
 #user-profile-modal #groupsDetailsTitle,
 #user-profile-modal #groupsDetailsDescription {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-details-row.invite-row {
@@ -927,7 +927,7 @@
 #user-profile-modal .groups-students-title {
   font-weight: 400;
   margin-top: 6px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-students-title-strong {
@@ -945,9 +945,9 @@
   min-width: 44px;
   padding: 0 12px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--color-border-light, #e9ecef);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.06));
+  border: 1px solid var(--border, #e9ecef);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -956,7 +956,7 @@
 #user-profile-modal #groupsInviteCopyBtn .groups-invite-btn-text {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   white-space: nowrap;
 }
 
@@ -968,10 +968,10 @@
 #user-profile-modal .groups-invite-input {
   flex: 1 1 auto;
   padding: 10px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--border, #ced4da);
   border-radius: 8px;
   font-size: 16px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-invite-input {
@@ -979,7 +979,7 @@
 }
 
 #user-profile-modal .groups-invite button {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .groups-students {
@@ -995,9 +995,9 @@
   gap: 12px;
   padding: 10px 12px;
   align-items: center;
-  border-top: 1px solid var(--color-border-light, #e9ecef);
+  border-top: 1px solid var(--border, #e9ecef);
   cursor: pointer;
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 #user-profile-modal .groups-memberships-table-row {
@@ -1033,7 +1033,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px solid #e9ecef;
+  border: 2px solid var(--border, #e9ecef);
   object-fit: cover;
 }
 
@@ -1042,7 +1042,7 @@
 }
 
 #user-profile-modal .groups-student-status {
-  color: #666;
+  color: var(--text-secondary, #666);
   text-align: right;
 }
 
@@ -1060,7 +1060,7 @@
 
 #user-profile-modal .groups-student-notify-label {
   font-size: 12px;
-  color: #666;
+  color: var(--text-secondary, #666);
 }
 
 #user-profile-modal .groups-lucide-toggle {
@@ -1070,7 +1070,7 @@
   border-radius: 8px;
   border: 0;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1154,11 +1154,11 @@
 }
 
 #user-profile-modal .profile-panel {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   border-radius: 10px;
   padding: 20px;
-  border: 1px solid var(--color-border-light, #e9ecef);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  border: 1px solid var(--border, #e9ecef);
+  box-shadow: 0 2px 4px var(--shadow, rgba(0,0,0,0.1));
 }
 
 #user-profile-modal .profile-panel.profile-panel-flat-top {
@@ -1183,7 +1183,7 @@
   height: 120px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #e9ecef;
+  border: 3px solid var(--border, #e9ecef);
 }
 
 #user-profile-modal .avatar-panel .avatar-small {
@@ -1191,7 +1191,7 @@
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #e9ecef;
+  border: 2px solid var(--border, #e9ecef);
 }
 
 #user-profile-modal .avatar-panel .avatar-upload {
@@ -1228,23 +1228,23 @@
 
 #user-profile-modal .form-row label {
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .form-row input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--border, #ced4da);
   border-radius: 8px;
   font-size: 16px;
-  background: var(--color-panel-bg, #fff);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
   box-sizing: border-box;
 }
 
 #user-profile-modal .form-row input[readonly] {
-  background: #f5f5f5;
-  color: #6c757d;
+  background: var(--bg-subtle, #f5f5f5);
+  color: var(--text-secondary, #6c757d);
 }
 
 #user-profile-modal .form-row input:focus {
@@ -1255,7 +1255,7 @@
 
 #user-profile-modal .form-row select,
 #user-profile-modal .form-row textarea {
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .email-test-block {
@@ -1276,9 +1276,9 @@
   min-width: 40px;
   padding: 0;
   border-radius: 8px;
-  border: 1px solid #ced4da;
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--color-text, #1f2933);
+  border: 1px solid var(--border, #ced4da);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary, #1f2933);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1287,7 +1287,7 @@
 }
 
 #user-profile-modal .email-test-send-btn:hover {
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--bg-hover, rgba(0, 0, 0, 0.12));
 }
 
 #user-profile-modal .email-test-send-btn:disabled {
@@ -1323,7 +1323,7 @@
   justify-content: space-between;
   padding-bottom: 10px;
   border-bottom: 2px solid var(--color-button-text-pink);
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   margin: 0;
 }
 
@@ -1334,7 +1334,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .form-section h3.profile-section-header .profile-section-toggle i[data-lucide] {
@@ -1343,7 +1343,7 @@
 }
 
 #user-profile-modal .dictation-settings-panel {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
 }
 
 #user-profile-modal .dictation-settings-grid {
@@ -1395,7 +1395,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -1404,14 +1404,14 @@
 }
 
 #user-profile-modal .dictation-settings-star-counting-toggle:hover {
-  border-color: var(--color-border-light, rgba(0, 0, 0, 0.12));
+  border-color: var(--border, rgba(0, 0, 0, 0.12));
   background: transparent;
 }
 
 #user-profile-modal .dictation-settings-star-counting-toggle:focus-visible {
   outline: none;
-  border-color: var(--color-border-light, rgba(0, 0, 0, 0.12));
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.12);
+  border-color: var(--border, rgba(0, 0, 0, 0.12));
+  box-shadow: 0 0 0 3px var(--shadow, rgba(0, 0, 0, 0.12));
 }
 
 #user-profile-modal .dictation-settings-star-counting-toggle i[data-lucide],
@@ -1422,16 +1422,16 @@
 }
 
 #user-profile-modal .dictation-settings-card {
-  border: 1px solid var(--color-border-light, rgba(0,0,0,0.12));
+  border: 1px solid var(--border, rgba(0,0,0,0.12));
   border-radius: 12px;
   padding: 12px;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
 }
 
 #user-profile-modal .dictation-settings-title {
   font-weight: 700;
   margin-bottom: 10px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal table.dictation-settings-table {
@@ -1450,7 +1450,7 @@
 #user-profile-modal .dictation-settings-td-label {
   text-align: right;
   white-space: nowrap;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   font-weight: 600;
   width: 1%;
 }
@@ -1524,8 +1524,8 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.35);
+  background-color: var(--bg-surface, #ffffff);
+  box-shadow: 0 1px 2px var(--shadow-strong, rgba(17, 24, 39, 0.35));
   transition: transform 0.2s ease;
 }
 
@@ -1555,7 +1555,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #user-profile-modal .dictation-settings-legend-row strong {
@@ -1642,7 +1642,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--overlay, rgba(0, 0, 0, 0.5));
   display: none;
   justify-content: center;
   align-items: center;
@@ -1656,7 +1656,7 @@
   padding: 32px;
   max-width: 400px;
   width: 90%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 32px var(--shadow, rgba(0, 0, 0, 0.2));
   animation: modalFadeIn 0.3s ease;
 }
 
@@ -1680,7 +1680,7 @@
   margin: 0;
   font-size: 20px;
   font-weight: 600;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
 }
 
 #user-profile-modal .whisper-download-body {
@@ -1690,11 +1690,11 @@
 #user-profile-modal .whisper-download-text {
   margin-bottom: 20px;
   font-size: 14px;
-  color: var(--color-text-secondary, #666);
+  color: var(--text-secondary, #666);
 }
 
 #user-profile-modal .whisper-download-text strong {
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
   font-weight: 600;
 }
 
@@ -1705,7 +1705,7 @@
 #user-profile-modal .whisper-download-progress-bar {
   width: 100%;
   height: 8px;
-  background-color: #e0e0e0;
+  background-color: var(--border, #e0e0e0);
   border-radius: 4px;
   overflow: hidden;
   margin-bottom: 8px;
@@ -1722,13 +1722,13 @@
 #user-profile-modal .whisper-download-percent {
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
 }
 
 #user-profile-modal .whisper-download-status {
   margin-top: 16px;
   font-size: 14px;
-  color: var(--color-text-secondary, #666);
+  color: var(--text-secondary, #666);
   min-height: 20px;
 }
 
@@ -1801,15 +1801,15 @@
 #user-profile-modal #userAudioSettingsContainer .audio-settings-input .play-sequence-input {
   margin-right: 8px !important;
   margin-bottom: 8px !important;
-  border: 1px solid #ced4da !important;
+  border: 1px solid var(--border, #ced4da) !important;
   border-radius: 8px !important;
   padding: 10px 12px !important;
-  background: #fff !important;
+  background: var(--bg-surface, #fff) !important;
   box-sizing: border-box !important;
 }
 
 #user-profile-modal #userAudioSettingsContainer .audio-settings-input .play-sequence-input::placeholder {
-  color: var(--color-text-placeholder, #9ca3af) !important;
+  color: var(--text-muted, #9ca3af) !important;
   opacity: 1 !important;
 }
 
@@ -1932,7 +1932,7 @@
 #user-profile-modal .profile-plan-label {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
 }
 
 #user-profile-modal .profile-plan-control {
@@ -1944,14 +1944,14 @@
 #user-profile-modal .profile-plan-value {
   font-size: 24px;
   font-weight: 700;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
   min-width: 48px;
   text-align: center;
 }
 
 #user-profile-modal .profile-plan-unit {
   font-size: 13px;
-  color: var(--color-text-secondary, #888);
+  color: var(--text-secondary, #888);
   margin-right: 4px;
 }
 
@@ -1967,18 +1967,18 @@
   justify-content: center;
   width: 28px;
   height: 22px;
-  border: 1px solid var(--color-border, #ccc);
+  border: 1px solid var(--border-strong, #ccc);
   border-radius: 4px;
-  background: var(--color-surface, #fff);
+  background: var(--bg-surface, #fff);
   cursor: pointer;
-  color: var(--color-text, #333);
+  color: var(--text-primary, #333);
   padding: 0;
   line-height: 1;
   transition: background 0.15s, border-color 0.15s;
 }
 
 #user-profile-modal .profile-plan-btn:hover {
-  background: var(--color-hover, #f0f0f0);
+  background: var(--bg-hover, #f0f0f0);
   border-color: var(--color-primary, #7c3aed);
 }
 

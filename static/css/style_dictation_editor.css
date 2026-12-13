@@ -17,7 +17,7 @@
   max-width: 120px;
   border-radius: 8px;
   object-fit: cover;
-  border: 1px solid var(--color-border-light, rgba(255, 255, 255, 0.2));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
 }
 
 .level-select-group {
@@ -57,10 +57,10 @@
     justify-content: space-between;
     gap: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--color-border-light, #ddd);
+    border: 1px solid var(--border, #ddd);
     border-radius: 14px;
-    background: var(--color-panel-bg, #fff);
-    color: var(--color-text, #224156);
+    background: var(--bg-panel, #fff);
+    color: var(--text-primary, #224156);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -68,7 +68,7 @@
 
 .level-select-group .speed-select-button:hover,
 .level-select-group .speed-select-button:focus-visible {
-    border-color: var(--color-border-light, #ddd);
+    border-color: var(--border, #ddd);
     box-shadow: 0 0 0 2px var(--color-button-text-yellow, #f9c609);
 }
 
@@ -90,10 +90,10 @@
     list-style: none;
     margin: 0;
     padding: 6px 0;
-    background: var(--color-white, #fff);
-    border: 1px solid var(--color-border-light, #ddd);
+    background: var(--bg-surface, #fff);
+    border: 1px solid var(--border, #ddd);
     border-radius: 14px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 32px var(--shadow, rgba(0, 0, 0, 0.12));
     display: none;
     z-index: 500;
 }
@@ -106,12 +106,12 @@
     padding: 10px 16px;
     cursor: pointer;
     font-weight: 600;
-    color: var(--color-text, #224156);
+    color: var(--text-primary, #224156);
     transition: background 0.15s ease, color 0.15s ease;
 }
 
 .level-select-group .speed-options li:hover {
-    background: var(--color-hover, #eeede8);
+    background: var(--bg-hover, #eeede8);
 }
 
 .level-select-group .speed-options li.selected {
@@ -120,7 +120,7 @@
 /* ========== СПЕЦИАЛЬНЫЙ КЛАСС ДЛЯ КНОПОК С ЭФФЕКТОМ ДВИЖЕНИЯ ========== */
 .button-with-hover-effect:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 8px var(--shadow, rgba(0, 0, 0, 0.1));
 }
 
 .button-with-hover-effect:active {
@@ -359,7 +359,7 @@ button i[data-lucide] {
     justify-content: center;
     min-width: 20px;
     min-height: 15px;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
     font-size: 14px;
     line-height: 1;
     user-select: none;
@@ -368,7 +368,7 @@ button i[data-lucide] {
 .flag-pair-combo i[data-lucide] {
     width: 18px;
     height: 18px;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 #langPair .flag-combo {
@@ -387,7 +387,7 @@ button i[data-lucide] {
 
 #langPair .flag-separator {
     font-size: 16px;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 /* ------------------------- Dropdown selector for translations in header -------------------*/
@@ -405,7 +405,7 @@ button i[data-lucide] {
 #langPair .header-flag-combo i[data-lucide] {
     width: 18px;
     height: 18px;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 #langPair .header-selector-dropdown {
@@ -415,10 +415,10 @@ button i[data-lucide] {
     z-index: 1100;
     min-width: 200px;
     max-width: 280px;
-    background: var(--color-panel-bg);
-    border: 1px solid var(--color-border-light);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    box-shadow: 0 8px 24px var(--shadow, rgba(0,0,0,0.18));
     overflow: hidden;
 }
 
@@ -436,7 +436,7 @@ button i[data-lucide] {
 }
 
 #langPair .header-dropdown-option:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 #langPair .header-dropdown-option.selected {
@@ -453,7 +453,7 @@ button i[data-lucide] {
     margin-top: 4px;
     font-size: 12px;
     line-height: 1.2;
-    color: #d0342c;
+    color: var(--text-error, #d0342c);
 }
 
 .header-selector-dropdown {
@@ -463,10 +463,10 @@ button i[data-lucide] {
     z-index: 1100;
     min-width: 200px;
     max-width: 280px;
-    background: var(--color-panel-bg);
-    border: 1px solid var(--color-border-light);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    box-shadow: 0 8px 24px var(--shadow, rgba(0,0,0,0.18));
     overflow: hidden;
 }
 
@@ -484,7 +484,7 @@ button i[data-lucide] {
 }
 
 .header-dropdown-option:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .header-dropdown-option.selected {
@@ -516,7 +516,7 @@ button i[data-lucide] {
 
 button.audio-btn:hover {
     color: var(--color-button-text-gray);
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 button.audio-btn i[data-lucide] {
@@ -533,7 +533,7 @@ button.audio-btn i[data-lucide] {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--overlay, rgba(0, 0, 0, 0.5));
     display: none;
     justify-content: center;
     align-items: center;
@@ -541,17 +541,17 @@ button.audio-btn i[data-lucide] {
 }
 
 .loading-content {
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     padding: 30px;
     border-radius: 10px;
     text-align: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 12px var(--shadow-strong, rgba(0, 0, 0, 0.3));
 }
 
 .loading-spinner {
     width: 40px;
     height: 40px;
-    border: 4px solid var(--color-border-light);
+    border: 4px solid var(--border);
     border-top: 4px solid var(--color-button-yellow);
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -559,7 +559,7 @@ button.audio-btn i[data-lucide] {
 }
 
 .loading-text {
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 16px;
     font-weight: 500;
 }
@@ -581,7 +581,7 @@ button.audio-btn i[data-lucide] {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay, rgba(0, 0, 0, 0.5));
     display: flex;
     justify-content: center;
     align-items: center;
@@ -595,9 +595,9 @@ button.audio-btn i[data-lucide] {
     max-height: 90vh;
     height: 90vh;
     overflow: hidden;    /* Скрываем overflow, чтобы прокрутка была только в нужных местах */
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 10px;
-    box-shadow: 0 2px 6px var(--color-shadow);
+    box-shadow: 0 2px 6px var(--shadow);
     padding: 20px;
     margin: 20px;
     display: flex;
@@ -607,7 +607,7 @@ button.audio-btn i[data-lucide] {
 
 .start-modal h2 {
     margin-top: 0;
-    color: var(--color-text);
+    color: var(--text-primary);
     flex-shrink: 0;  /* Заголовок не сжимается */
 }
 
@@ -655,11 +655,11 @@ button.audio-btn i[data-lucide] {
     padding: 8px 10px;
     border-radius: 6px;
     cursor: pointer;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 .start-modal-header-actions #cancelStartBtn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .start-modal-header-actions #cancelStartBtn i {
@@ -771,7 +771,7 @@ button.audio-btn i[data-lucide] {
     display: block;
     margin-bottom: 5px;
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .start-modal input[type="text"],
@@ -781,8 +781,8 @@ button.audio-btn i[data-lucide] {
     border: 1px solid var(--color-focus-border);
     border-radius: 10px;
     box-sizing: border-box;
-    background-color: var(--color-panel-bg);
-    color: var(--color-text);
+    background-color: var(--bg-panel);
+    color: var(--text-primary);
 }
 
 .start-modal textarea {
@@ -800,11 +800,11 @@ button.audio-btn i[data-lucide] {
     position: relative;
     z-index: 22;
     pointer-events: auto;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 .topbar-icon-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .topbar-icon-btn i {
@@ -813,7 +813,7 @@ button.audio-btn i[data-lucide] {
 }
 
 #saveBtn.save-status-clean {
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 #saveBtn.save-status-pending {
@@ -832,7 +832,7 @@ button.audio-btn i[data-lucide] {
 .speakers-table {
     margin: 0;
     padding: 0;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
 }
@@ -840,9 +840,9 @@ button.audio-btn i[data-lucide] {
 .speakers-table h3 {
     margin: 0;
     padding: 10px;
-    background: var(--color-hover);
-    border-bottom: 1px solid var(--color-border-light);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
 }
 
 .speakers-table table {
@@ -855,13 +855,13 @@ button.audio-btn i[data-lucide] {
 .speakers-table td {
     padding: 8px;
     text-align: left;
-    border-bottom: 1px solid var(--color-border-light);
+    border-bottom: 1px solid var(--border);
 }
 
 .speakers-table th {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .speakers-table input[type="text"] {
@@ -869,14 +869,14 @@ button.audio-btn i[data-lucide] {
     padding: 4px;
     border: 1px solid var(--color-focus-border);
     border-radius: 5px;
-    background-color: var(--color-panel-bg);
-    color: var(--color-text);
+    background-color: var(--bg-panel);
+    color: var(--text-primary);
 }
 
 /* Кнопки в таблице спикеров */
 .speakers-table button {
     padding: 4px 8px;
-    background: var(--color-hover);
+    background: var(--bg-hover);
     color: var(--color-button-text-gray);
     border: 1px solid var(--color-button-shadow-gray);
     border-radius: 5px;
@@ -894,9 +894,9 @@ button.audio-btn i[data-lucide] {
   width: 60px;
     margin-left: auto;
     padding: 8px 12px;
-    background: var(--color-hover);
+    background: var(--bg-hover);
     color: var(--color-button-text-gray);
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
     border-radius: 0px 0px 6px 6px;
     cursor: pointer;
     transition: background-color 0.2s;
@@ -934,7 +934,7 @@ button.audio-btn i[data-lucide] {
 
 /* Hover эффект - убираем, чтобы иконка оставалась видимой */
 /* .checkbox-label:hover .checkbox-icon {
-    color: var(--color-hover);
+    color: var(--bg-hover);
 } */
 
 /* Стили для streak на странице редактора диктанта - убрать hover */
@@ -970,7 +970,7 @@ button.audio-btn i[data-lucide] {
 .streak-days {
     font-size: 14px;
     font-weight: 700;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     line-height: 1;
     position: relative;
     top: 3px;
@@ -1026,8 +1026,8 @@ label[for="startTextInput"] {
     border: 1px solid var(--color-focus-border);
     border-radius: 10px;
     box-sizing: border-box;
-    background-color: var(--color-panel-bg);
-    color: var(--color-text);
+    background-color: var(--bg-panel);
+    color: var(--text-primary);
     line-height: 1.6;
     white-space: pre-wrap;
     /* font-family: 'Courier New', monospace; */
@@ -1036,7 +1036,7 @@ label[for="startTextInput"] {
     overflow-x: hidden;  /* Горизонтальная прокрутка не нужна */
     /* Кастомная полоса прокрутки для WebKit браузеров */
     scrollbar-width: thin; /* Для Firefox */
-    scrollbar-color: var(--color-border-light) var(--color-panel-bg);
+    scrollbar-color: var(--border) var(--bg-panel);
 }
 
 /* Кастомная полоса прокрутки для WebKit браузеров */
@@ -1045,18 +1045,18 @@ label[for="startTextInput"] {
 }
 
 .start-text-editor::-webkit-scrollbar-track {
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 6px;
 }
 
 .start-text-editor::-webkit-scrollbar-thumb {
-    background: var(--color-border-light);
+    background: var(--border);
     border-radius: 6px;
-    border: 2px solid var(--color-panel-bg);
+    border: 2px solid var(--bg-panel);
 }
 
 .start-text-editor::-webkit-scrollbar-thumb:hover {
-    background: var(--color-text-secondary);
+    background: var(--text-secondary);
 }
 
 .start-text-editor:focus {
@@ -1067,14 +1067,14 @@ label[for="startTextInput"] {
 
 .start-text-editor:empty:before {
     content: attr(placeholder);
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
     font-style: italic;
 }
 
 /* Стили для строк перевода */
 .start-text-editor .line-translation {
-    background-color: #f5f5dc; /* Бежевый цвет для строк перевода */
-    color: #8b7355; /* Темно-бежевый текст */
+    background-color: var(--bg-highlight, #f5f5dc); /* Бежевый цвет для строк перевода */
+    color: var(--text-highlight, #8b7355); /* Темно-бежевый текст */
     border-radius: 2px;
     padding: 1px 2px;
 }
@@ -1103,8 +1103,8 @@ label[for="startTextInput"] {
     font-size: 14px;
     font-weight: 500;
     transition: color 0.2s ease;
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
     /* Полная защита от любых изменений размеров */
     transform: none !important;
     scale: none !important;
@@ -1114,7 +1114,7 @@ label[for="startTextInput"] {
 }
 
 .table-control-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     /* Полная защита от любых изменений размеров при наведении */
     transform: none !important;
     scale: none !important;
@@ -1137,13 +1137,13 @@ label[for="startTextInput"] {
 
 /* Кнопка перезаполнения таблицы */
 .refill-btn {
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
     border-radius: 6px 6px 0 0;
 }
 
 .refill-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     transform: none !important;
     scale: none !important;
     width: auto !important;
@@ -1174,8 +1174,8 @@ label[for="startTextInput"] {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 500;
     transform: none !important;
@@ -1184,7 +1184,7 @@ label[for="startTextInput"] {
 }
 
 .nav-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     transform: none !important;
     scale: none !important;
     width: auto !important;
@@ -1202,7 +1202,7 @@ label[for="startTextInput"] {
 
 .nav-btn:active,
 .nav-btn:focus {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     transform: none !important;
     scale: none !important;
     width: auto !important;
@@ -1215,15 +1215,15 @@ label[for="startTextInput"] {
 }
 
 .add-btn {
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
     transform: none !important;
     scale: none !important;
     box-shadow: none !important;
 }
 
 .add-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     transform: none !important;
     scale: none !important;
     width: auto !important;
@@ -1239,15 +1239,15 @@ label[for="startTextInput"] {
 }
 
 .delete-btn {
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
     transform: none !important;
     scale: none !important;
     box-shadow: none !important;
 }
 
 .delete-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     transform: none !important;
     scale: none !important;
     width: auto !important;
@@ -1269,12 +1269,12 @@ label[for="startTextInput"] {
     justify-content: center;
     min-width: 40px;
     height: 32px;
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 6px;
     font-weight: 600;
     font-size: 14px;
-    color: var(--color-text);
-    border: 1px solid var(--color-border-light);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
 }
 
 /* ========== СТИЛИ МОДАЛЬНЫХ ОКОН ========== */
@@ -1286,7 +1286,7 @@ label[for="startTextInput"] {
     top: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay, rgba(0, 0, 0, 0.5));
     justify-content: center;
     align-items: center;
 }
@@ -1318,9 +1318,9 @@ label[for="startTextInput"] {
     display: inline-block;
     max-width: 300px;
     padding: 4px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
 }
 
 .translations-v2-item {
@@ -1333,7 +1333,7 @@ label[for="startTextInput"] {
 }
 
 .translations-v2-item:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .translations-v2-item--current {
@@ -1368,7 +1368,7 @@ label[for="startTextInput"] {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--overlay, rgba(0, 0, 0, 0.5));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1380,9 +1380,9 @@ label[for="startTextInput"] {
 }
 
 .modal-content {
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 32px var(--shadow-strong, rgba(0, 0, 0, 0.3));
     max-width: 500px;
     width: 90%;
     max-height: 90vh;
@@ -1427,21 +1427,21 @@ label[for="startTextInput"] {
     align-items: center;
     justify-content: space-between;
     padding: 20px 24px;
-    border-bottom: 1px solid var(--color-border-light);
-    background: var(--color-hover);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-hover);
 }
 
 .modal-header h3 {
     margin: 0;
     font-size: 18px;
     font-weight: 600;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .modal-close {
     background: none;
     border: none;
-    color: var(--color-text);
+    color: var(--text-primary);
     cursor: pointer;
     padding: 4px;
     border-radius: 6px;
@@ -1449,7 +1449,7 @@ label[for="startTextInput"] {
 }
 
 .modal-close:hover {
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
 }
 
 .modal-body {
@@ -1458,7 +1458,7 @@ label[for="startTextInput"] {
 
 .modal-body p {
     margin: 0 0 12px 0;
-    color: var(--color-text);
+    color: var(--text-primary);
     line-height: 1.5;
 }
 
@@ -1473,7 +1473,7 @@ label[for="startTextInput"] {
 }
 
 .modal-warning code {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Courier New', monospace;
@@ -1483,8 +1483,8 @@ label[for="startTextInput"] {
     display: flex;
     gap: 12px;
     padding: 20px 24px;
-    border-top: 1px solid var(--color-border-light);
-    background: var(--color-hover);
+    border-top: 1px solid var(--border);
+    background: var(--bg-hover);
 }
 
 .modal-footer-three .modal-btn {
@@ -1507,24 +1507,24 @@ label[for="startTextInput"] {
 }
 
 .modal-btn-secondary {
-    background: var(--color-panel-bg);
-    color: var(--color-text);
+    background: var(--bg-panel);
+    color: var(--text-primary);
 }
 
 .modal-btn-secondary:hover {
-    background: var(--color-border-light);
+    background: var(--border);
 }
 
 /* Прозрачная кнопка "Отмена" */
 .modal-btn-secondary.transparent {
     background: transparent;
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border-light);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
 }
 
 .modal-btn-secondary.transparent:hover {
-    background: var(--color-hover);
-    color: var(--color-text);
+    background: var(--bg-hover);
+    color: var(--text-primary);
 }
 
 .modal-btn-primary {
@@ -1558,27 +1558,27 @@ label[for="startTextInput"] {
 }
 
 .sentence-text-display {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     border-radius: 8px;
     padding: 16px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .sentence-text-display label {
     display: block;
     margin-bottom: 8px;
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .mic-sentence-text {
     font-size: 16px;
-    color: var(--color-text);
+    color: var(--text-primary);
     min-height: 40px;
     padding: 8px;
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 6px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .recording-controls {
@@ -1592,9 +1592,9 @@ label[for="startTextInput"] {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: var(--color-hover);
+    background: var(--bg-hover);
     border-radius: 8px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .recording-indicator {
@@ -1607,7 +1607,7 @@ label[for="startTextInput"] {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--color-text-secondary);
+    background: var(--text-secondary);
     transition: background-color 0.3s ease;
 }
 
@@ -1626,7 +1626,7 @@ label[for="startTextInput"] {
     font-family: 'Courier New', monospace;
     font-size: 18px;
     font-weight: 600;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .recording-buttons {
@@ -1636,10 +1636,10 @@ label[for="startTextInput"] {
 }
 
 .playback-section {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     border-radius: 8px;
     padding: 16px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .playback-controls {
@@ -1652,7 +1652,7 @@ label[for="startTextInput"] {
 
 .playback-info {
     text-align: center;
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
     font-size: 14px;
 }
 
@@ -1700,7 +1700,7 @@ label[for="startTextInput"] {
 
 #rerecordBtn {
     background: #ffc107 !important;
-    color: #212529 !important;
+    color: var(--text-primary, #212529) !important;
     border: 1px solid #ffc107 !important;
     min-width: 120px;
     height: 40px;
@@ -1708,7 +1708,7 @@ label[for="startTextInput"] {
 
 #rerecordBtn:hover {
     background: #e0a800 !important;
-    color: #212529 !important;
+    color: var(--text-primary, #212529) !important;
 }
 
 #saveRecordBtn {
@@ -1757,7 +1757,7 @@ label[for="startTextInput"] {
     height: 100%;
     border-collapse: collapse;
     margin-top: 0;
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border: none;
     border-radius: 0;
     overflow: hidden;
@@ -1779,7 +1779,7 @@ label[for="startTextInput"] {
     overflow-x: hidden;
     /* Для Firefox */
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border-light) var(--color-panel-bg);
+    scrollbar-color: var(--border) var(--bg-panel);
 }
 
 #sentences-table tbody tr {
@@ -1795,31 +1795,31 @@ label[for="startTextInput"] {
 }
 
 #sentences-table tbody::-webkit-scrollbar-track {
-    background: var(--color-panel-bg);
+    background: var(--bg-panel);
     border-radius: 6px;
 }
 
 #sentences-table tbody::-webkit-scrollbar-thumb {
-    background: var(--color-border-light);
+    background: var(--border);
     border-radius: 6px;
-    border: 2px solid var(--color-panel-bg);
+    border: 2px solid var(--bg-panel);
 }
 
 #sentences-table tbody::-webkit-scrollbar-thumb:hover {
-    background: var(--color-text-secondary);
+    background: var(--text-secondary);
 }
 
 #sentences-table th,
 #sentences-table td {
     padding: 12px;
     text-align: left;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 #sentences-table th {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
     position: sticky;
     top: 0;
     z-index: 10;
@@ -1842,7 +1842,7 @@ label[for="startTextInput"] {
 
 /* Обычное hover только для невыбранных строк */
 #sentences-table tbody tr:not(.selected):hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 /* Колонки таблицы */
@@ -1863,7 +1863,7 @@ label[for="startTextInput"] {
     max-width: 30px !important;
     text-align: center;
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 .col-scrolling {
     width: 2px !important;
@@ -1936,7 +1936,7 @@ label[for="startTextInput"] {
     font-size: 14px;
     line-height: 1.4;
     background: transparent;
-    color: var(--color-text);
+    color: var(--text-primary);
     box-sizing: border-box;
     white-space: pre-wrap;
     word-wrap: break-word;
@@ -1944,7 +1944,7 @@ label[for="startTextInput"] {
 
 .sentence-text:focus {
     outline: none;
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 /* Кнопка воспроизведения аудио */
@@ -1964,7 +1964,7 @@ label[for="startTextInput"] {
 }
 
 .audio-btn-table:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .audio-btn-table i {
@@ -2038,14 +2038,14 @@ td.col-speaker {
     padding: 2px 3px; /* чуть снизим правый отступ */
     border: none; /* убрать пунктирную обводку */
     background: transparent;
-    color: var(--color-text); /* как в таблице */
+    color: var(--text-primary); /* как в таблице */
     font-weight: inherit; /* не делать жирнее */
     border-radius: 0;
     font-family: inherit;
     font-size: 16px;
     cursor: pointer;
 }
-.speaker-dropdown-btn:focus { outline: none; background: var(--color-hover); }
+.speaker-dropdown-btn:focus { outline: none; background: var(--bg-hover); }
 .speaker-dropdown-btn i { width: 14px; height: 14px; color: inherit; margin-left: 0; }
 .speaker-code { font-weight: inherit; }
 .speaker-dropdown-menu {
@@ -2053,9 +2053,9 @@ td.col-speaker {
     z-index: 10;
     top: calc(100% + 2px);
     left: 0;
-    background: var(--color-surface, var(--color-panel-bg)); /* непрозрачный фон */
-    border: 1px solid var(--color-border-light);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    background: var(--bg-surface, var(--bg-panel)); /* непрозрачный фон */
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 10px var(--shadow, rgba(0,0,0,0.15));
     min-width: 160px;
     max-height: 240px;
     overflow-y: auto;
@@ -2066,7 +2066,7 @@ td.col-speaker {
     padding: 6px 10px;
     cursor: pointer;
 }
-.speaker-option:hover { background: var(--color-hover); }
+.speaker-option:hover { background: var(--bg-hover); }
 
 /* Поле ввода имени спикера — без обводки */
 #tabSpeakersTableContent .speaker-name {
@@ -2075,12 +2075,12 @@ td.col-speaker {
     background: transparent;
     font-family: inherit;
     font-size: 16px;
-    color: var(--color-text);
+    color: var(--text-primary);
     padding: 2px 4px;
 }
 
 #tabSpeakersTableContent .speaker-name:focus {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 /* Кнопка удаления спикера — на всю ячейку и без скругления */
@@ -2104,7 +2104,7 @@ td.col-speaker {
 }
 
 #tabSpeakersTableContent td:last-child:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 #tabSpeakersTableContent table,
 #tabSpeakersTableContent tr,
@@ -2120,7 +2120,7 @@ td.col-speaker {
 /* Обводка всех ячеек таблицы спикеров */
 #tabSpeakersTableContent td,
 #tabSpeakersTableContent th {
-    border: 1px solid #ccc;
+    border: 1px solid var(--border-strong, #ccc);
 }
 
 #tabSpeakersTableContent .remove-speaker i {
@@ -2209,12 +2209,12 @@ td.col-speaker {
 /* ========== СТИЛИ ПАНЕЛИ НАСТРОЕК АУДИО ========== */
 .audio-settings-modal {
     display: flex;
-    background: var(--color-background);
-    border: 1px solid var(--color-border-light);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px;
     /* margin: 10px 0;  */
-    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 2px 15px var(--shadow, rgba(0, 0, 0, 0.2));
 }
 
 /* Таблица настроек аудио */
@@ -2263,7 +2263,7 @@ td.col-speaker {
 .selected-filename {
     flex: 1;
     font-size: 14px;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-weight: 500;
 }
 
@@ -2348,7 +2348,7 @@ td.col-speaker {
     gap: 15px; /* Увеличили расстояние между кружочком и текстом */
     cursor: pointer;
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
     transition: color 0.2s;
     padding: 2px 0; /* Добавили небольшой отступ сверху и снизу */
 }
@@ -2383,7 +2383,7 @@ td.col-speaker {
 }
 
 .radio-icon-unselected {
-    color: var(--color-text-secondary);
+    color: var(--text-secondary);
 }
 
 .radio-label span {
@@ -2403,7 +2403,7 @@ td.col-speaker {
 .waveform-container {
     width: 100%;
     height: 100px;
-    background: #f8fafc;
+    background: var(--bg-subtle, #f8fafc);
     border: none;
     border-radius: 0;
     display: flex;
@@ -2459,7 +2459,7 @@ td.col-speaker {
 
 /* Волна в режиме "автозаполнение" - серая */
 .waveform-container.mode-auto {
-    border-color: #9ca3af;
+    border-color: var(--border-strong, #9ca3af);
 }
 
 .waveform-container.mode-auto::before {
@@ -2541,7 +2541,7 @@ td.col-speaker {
 .current-audio-info p {
     margin: 0;
     font-size: 14px;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-style: italic;
 }
 
@@ -2754,10 +2754,10 @@ td.col-speaker {
     width: 100px !important;
     font-size: 18px !important;
     padding: 2px 0px !important;
-    border: 1px solid var(--color-border-light) !important;
+    border: 1px solid var(--border) !important;
     border-radius: 6px !important;
-    background-color: var(--color-panel-bg) !important;
-    color: var(--color-text) !important;
+    background-color: var(--bg-panel) !important;
+    color: var(--text-primary) !important;
     text-align: center !important;
     transition: all 0.2s ease !important;
 }
@@ -2784,13 +2784,13 @@ td.col-speaker {
 
 /* Стили для режима микрофона */
 .current-audio-info {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
+    background-color: var(--bg-subtle, #f8f9fa);
+    border: 1px solid var(--border, #dee2e6);
     border-radius: 4px;
     padding: 8px 12px;
     margin-bottom: 10px;
     font-size: 14px;
-    color: #495057;
+    color: var(--text-secondary, #495057);
 }
 
 .current-audio-info span {
@@ -2798,8 +2798,8 @@ td.col-speaker {
 }
 
 .current-sentence-info {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background: var(--bg-subtle, #f8f9fa);
+    border: 1px solid var(--border, #e9ecef);
     border-radius: 8px;
     padding: 12px;
     margin-bottom: 16px;
@@ -2807,11 +2807,11 @@ td.col-speaker {
 
 .current-sentence-info .sentence-text {
     font-size: 14px;
-    color: #495057;
+    color: var(--text-secondary, #495057);
 }
 
 .current-sentence-info strong {
-    color: #212529;
+    color: var(--text-primary, #212529);
     margin-right: 8px;
 }
 
@@ -2853,9 +2853,9 @@ td.col-speaker {
     /* gap: 6px;             */
     padding: 0 12px;
     /* padding: 10px 12px; */
-    /* border: 1px solid #e9ecef;
+    /* border: 1px solid var(--border, #e9ecef);
     border-radius: 8px; */
-    /* background: #fff; */
+    /* background: var(--bg-surface, #fff); */
   }
   
   .file-selection-header {
@@ -2868,7 +2868,7 @@ td.col-speaker {
   #currentAudioInfo {
     display: block;
     /* font-weight: 600; */
-    color: #212529;
+    color: var(--text-primary, #212529);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2887,13 +2887,13 @@ td.col-speaker {
     transition: color .15s ease-in-out, border-color .15s;
   }
   .file-select-btn:hover { 
-    color: #343a40; 
-    /* border-color: #ced4da;  */
+    color: var(--text-primary, #343a40);
+    /* border-color: var(--border, #ced4da);  */
 }
   
   .file-selection-body {
     display: block;
-    color: #495057;
+    color: var(--text-secondary, #495057);
     line-height: 1.4;
     white-space: normal;         /* многострочно */
     word-break: break-word;      /* перенос длинных слов */
@@ -2906,8 +2906,8 @@ td.col-speaker {
 
 /* ========== СТИЛИ ПАНЕЛИ С ВКЛАДКАМИ (КОРЕШКИ) ========== */
 .settings-tabs-panel {
-    background: var(--color-panel-bg);
-    /* border: 1px solid var(--color-border-light); */
+    background: var(--bg-panel);
+    /* border: 1px solid var(--border); */
     border-radius: 8px;
     margin-bottom: 20px;
     /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); */
@@ -2917,23 +2917,23 @@ td.col-speaker {
     display: flex;
     gap: 0; /* Убираем gap, используем margin-right на кнопках */
     padding: 8px 8px 0 0; /* Убираем padding слева */
-    /* background: var(--color-hover); */
-    background: var(--color-panel-bg);
-    /* border-bottom: 1px solid var(--color-border-light);
+    /* background: var(--bg-hover); */
+    background: var(--bg-panel);
+    /* border-bottom: 1px solid var(--border);
     border-radius: 8px 8px 0 0; */
 }
 .tabs-body {
     /* display: flex; */
-    background: var(--color-panel-bg);
-    border: 1px solid var(--color-border-light);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
     /* border-top: none; Убираем верхнюю обводку, так как она перекрывается кнопками */
     border-radius: 0 8px 8px 8px;
 }
 
 .tab-btn {
     padding: 9px 20px; /* Уменьшено с 12px до 9px (на 25% для более заметного эффекта) */
-    background: var(--color-hover);
-    border: 1px solid var(--color-border-light); 
+    background: var(--bg-hover);
+    border: 1px solid var(--border); 
     /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); */
     color: var(--color-button-text-transparent);
     border-radius: 6px 6px 0 0;
@@ -2950,15 +2950,15 @@ td.col-speaker {
 
 .tab-btn:hover {
     color: var(--color-button-text-transparent);
-    background: var(--color-hover);
-    border: 1px solid var(--color-border-light); /* Сохраняем обводку при hover */
+    background: var(--bg-hover);
+    border: 1px solid var(--border); /* Сохраняем обводку при hover */
     border-bottom: 2px solid transparent; /* Сохраняем нижнюю границу */
 }
 
 .tab-btn.active {
     color: var(--color-button-text-transparent);
-    background: var(--color-panel-bg);
-    border-bottom: 2px solid var(--color-panel-bg);
+    background: var(--bg-panel);
+    border-bottom: 2px solid var(--bg-panel);
     margin-bottom: -1px; /* Наезжаем на tabs-body на 1px */
     z-index: 2;
 }
@@ -2987,7 +2987,7 @@ td.col-speaker {
 
 .general-data-content label {
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .path-display {
@@ -2995,10 +2995,10 @@ td.col-speaker {
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    background: var(--color-hover);
-    border: 1px solid var(--color-border-light);
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
     border-radius: 6px;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 14px;
 }
 
@@ -3023,7 +3023,7 @@ td.col-speaker {
     height: 150px;
     object-fit: cover;
     border-radius: 6px 6px 0 0; /* Скругление только верхних углов */
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .avatar-upload {
@@ -3128,7 +3128,7 @@ td.col-speaker {
 .audio-notations-select-value {
     font-size: 16px;
     font-weight: 500;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .audio-notations-select .speed-select-button {
@@ -3138,10 +3138,10 @@ td.col-speaker {
     justify-content: space-between;
     gap: 8px;
     padding: 10px 14px;
-    border: 1px solid var(--color-border-light, #ddd);
+    border: 1px solid var(--border, #ddd);
     border-radius: 14px;
-    background: var(--color-panel-bg, #fff);
-    color: var(--color-text, #224156);
+    background: var(--bg-panel, #fff);
+    color: var(--text-primary, #224156);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -3149,7 +3149,7 @@ td.col-speaker {
 
 .audio-notations-select .speed-select-button:hover,
 .audio-notations-select .speed-select-button:focus-visible {
-    border-color: var(--color-border-light, #ddd);
+    border-color: var(--border, #ddd);
     box-shadow: 0 0 0 2px var(--color-button-text-yellow, #f9c609);
 }
 
@@ -3171,10 +3171,10 @@ td.col-speaker {
     list-style: none;
     margin: 0;
     padding: 6px 0;
-    background: var(--color-white, #fff);
-    border: 1px solid var(--color-border-light, #ddd);
+    background: var(--bg-surface, #fff);
+    border: 1px solid var(--border, #ddd);
     border-radius: 14px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 32px var(--shadow, rgba(0, 0, 0, 0.12));
     display: none;
     z-index: 500;
     max-height: 300px;
@@ -3189,13 +3189,13 @@ td.col-speaker {
     padding: 10px 16px;
     cursor: pointer;
     font-weight: 600;
-    color: var(--color-text, #224156);
+    color: var(--text-primary, #224156);
     transition: background 0.15s ease, color 0.15s ease;
     font-size: 14px;
 }
 
 .audio-notations-select .speed-options li:hover {
-    background: var(--color-hover, #eeede8);
+    background: var(--bg-hover, #eeede8);
 }
 
 .audio-notations-select .speed-options li.selected {
@@ -3209,7 +3209,7 @@ td.col-speaker {
 }
 
 .audio-file-name-label {
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 14px;
 }
 
@@ -3226,11 +3226,11 @@ td.col-speaker {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-text);
+    color: var(--text-primary);
 }
 
 .audio-file-dropdown-btn:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     border-radius: 3px;
 }
 
@@ -3238,10 +3238,10 @@ td.col-speaker {
     position: absolute;
     top: 100%;
     left: 0;
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 8px var(--shadow, rgba(0, 0, 0, 0.1));
     z-index: 1000;
     max-height: 200px;
     overflow-y: auto;
@@ -3252,9 +3252,9 @@ td.col-speaker {
 .audio-file-dropdown-item {
     padding: 8px 12px;
     cursor: pointer;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 14px;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--border-strong);
 }
 
 .audio-file-dropdown-item:last-child {
@@ -3262,7 +3262,7 @@ td.col-speaker {
 }
 
 .audio-file-dropdown-item:hover {
-    background: var(--color-hover);
+    background: var(--bg-hover);
 }
 
 .audio-play-btn {
@@ -3278,14 +3278,14 @@ td.col-speaker {
 .audio-explanations {
     margin-left: 20px !important;
     padding: 15px;
-    background: var(--color-hover);
+    background: var(--bg-hover);
     border-radius: 6px;
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
 }
 
 .audio-explanations label {
     font-weight: 600;
-    color: var(--color-text);
+    color: var(--text-primary);
     /* margin-left: 10px !important; */
     display: block;
 }
@@ -3300,7 +3300,7 @@ td.col-speaker {
 }
 
 .explanations-list li {
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 14px;
 }
 
@@ -3403,7 +3403,7 @@ td.col-speaker {
   justify-content: center;
   align-items: center;
   z-index: 10010;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--overlay-dark, rgba(0, 0, 0, 0.7));
   overflow-y: auto;
 }
 
@@ -3419,9 +3419,9 @@ td.col-speaker {
   max-width: 800px;
   width: 90%;
   max-height: 90vh;
-  background-color: var(--color-panel-bg, #fff);
+  background-color: var(--bg-panel, #fff);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 32px var(--shadow-strong, rgba(0, 0, 0, 0.3));
   display: flex;
   flex-direction: column;
 }
@@ -3473,8 +3473,8 @@ td.col-speaker {
 }
 
 .crop-actions .btn-secondary {
-  background: var(--color-border-light, #dee2e6);
-  color: var(--color-text, #1f2933);
+  background: var(--border, #dee2e6);
+  color: var(--text-primary, #1f2933);
   border: none;
   padding: 10px 20px;
   border-radius: 8px;
@@ -3484,7 +3484,7 @@ td.col-speaker {
 }
 
 .crop-actions .btn-secondary:hover {
-  background: var(--color-hover, #e9ecef);
+  background: var(--bg-hover, #e9ecef);
 }
 
 @media (max-width: 768px) {
@@ -3511,9 +3511,9 @@ td.col-speaker {
 .my-audio-content .waveform-section-label {
     font-size: 13px;
     font-weight: 600;
-    color: var(--color-text-secondary, #666);
+    color: var(--text-secondary, #666);
     padding: 4px 8px;
-    background: var(--color-hover, #f0f0f0);
+    background: var(--bg-hover, #f0f0f0);
     border-radius: 4px;
     display: inline-block;
     align-self: flex-start;
@@ -3548,9 +3548,9 @@ td.col-speaker {
 .record-content .waveform-section-label {
     font-size: 13px;
     font-weight: 600;
-    color: var(--color-text-secondary, #666);
+    color: var(--text-secondary, #666);
     padding: 4px 8px;
-    background: var(--color-hover, #f0f0f0);
+    background: var(--bg-hover, #f0f0f0);
     border-radius: 4px;
     display: inline-block;
     align-self: flex-start;
@@ -3580,9 +3580,9 @@ td.col-speaker {
     align-items: center;
     justify-content: center;
     min-height: 100px;
-    background: var(--color-hover, #f0f0f0);
+    background: var(--bg-hover, #f0f0f0);
     border-radius: 8px;
-    border: 1px dashed var(--color-border-light, #ccc);
+    border: 1px dashed var(--border, #ccc);
 }
 
 /* Кнопки управления на табе my-audio */
@@ -3602,7 +3602,7 @@ td.col-speaker {
 .my-audio-controls .time-controls input[type="text"] {
     width: 70px;
     padding: 6px 8px;
-    border: 1px solid var(--color-border-light, #ccc);
+    border: 1px solid var(--border, #ccc);
     border-radius: 4px;
     font-size: 13px;
     text-align: center;
@@ -3625,7 +3625,7 @@ td.col-speaker {
 .record-controls .time-controls input[type="text"] {
     width: 70px;
     padding: 6px 8px;
-    border: 1px solid var(--color-border-light, #ccc);
+    border: 1px solid var(--border, #ccc);
     border-radius: 4px;
     font-size: 13px;
     text-align: center;

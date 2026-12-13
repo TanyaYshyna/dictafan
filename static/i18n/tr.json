@@ -826,7 +826,9 @@
       "zoom_in": "Yakınlaştır",
       "zoom_out": "Uzaklaştır",
       "layout_free": "Serbest masa: kartlar sürüklenebilir",
-      "layout_grid": "Normal masa: kartlar sıralı (sürüklenemez)"
+      "layout_grid": "Normal masa: kartlar sıralı (sürüklenemez)",
+      "theme_light": "Açık temaya geç",
+      "theme_dark": "Koyu temaya geç"
     },
     "all_dictations": {
       "title": "Tüm dikteler",

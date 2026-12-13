@@ -1809,7 +1809,7 @@ function _openAddRowModal(position) {
       td.setAttribute('colspan', '3');
       td.textContent = 'Нет языков перевода';
       td.style.textAlign = 'center';
-      td.style.color = '#888';
+      td.style.color = 'var(--text-muted, #888)';
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
@@ -2133,7 +2133,7 @@ function _renderTranslationsTable() {
     emptyTd.setAttribute('colspan', '2');
     emptyTd.textContent = 'Нет языков перевода';
     emptyTd.style.textAlign = 'center';
-    emptyTd.style.color = '#888';
+    emptyTd.style.color = 'var(--text-muted, #888)';
     emptyRow.appendChild(emptyTd);
     tbody.appendChild(emptyRow);
     return;
@@ -2195,7 +2195,7 @@ function _openAddTranslationModal() {
 
       if (availableCodes.length === 0) {
         selectorContainer.textContent = 'Все доступные языки уже добавлены';
-        selectorContainer.style.color = '#888';
+        selectorContainer.style.color = 'var(--text-muted, #888)';
         selectorContainer.style.textAlign = 'center';
         selectorContainer.style.padding = '20px';
         return;

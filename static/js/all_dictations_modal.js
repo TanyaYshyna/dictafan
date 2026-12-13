@@ -69,13 +69,13 @@
         el.style.top = '24px';
         el.style.transform = 'translateX(-50%)';
         el.style.zIndex = '200500';
-        el.style.background = 'rgba(0,0,0,0.78)';
-        el.style.color = '#fff';
+        el.style.background = 'var(--bg-tooltip, rgba(0,0,0,0.78))';
+        el.style.color = 'var(--text-on-tooltip, #fff)';
         el.style.padding = '10px 14px';
         el.style.borderRadius = '12px';
         el.style.fontSize = '14px';
         el.style.maxWidth = 'min(92vw, 520px)';
-        el.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
+        el.style.boxShadow = '0 10px 30px var(--shadow-strong, rgba(0,0,0,0.25))';
         el.style.display = 'none';
         document.body.appendChild(el);
       }

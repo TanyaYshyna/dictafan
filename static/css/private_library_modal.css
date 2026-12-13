@@ -5,7 +5,7 @@
   width: 100% !important;
   height: calc(100% - var(--topbar-height, 56px) - 5mm) !important;
   z-index: 100180 !important;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--overlay-dark, rgba(0, 0, 0, 0.7));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -19,9 +19,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px var(--shadow-strong, rgba(0, 0, 0, 0.3));
 }
 
 .home-library-modal-content .modal-header {
@@ -29,8 +29,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--color-border-light, #dee2e6);
-  background: var(--color-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, #dee2e6);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px 12px 0 0;
   flex-shrink: 0;
 }
@@ -39,14 +39,14 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   flex: 1;
 }
 
 .home-library-modal-content .modal-close {
   background: none;
   border: none;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -61,7 +61,7 @@
 }
 
 .home-library-modal-content .modal-close:hover {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .home-library-modal-content .library-modal-header-left {
@@ -74,14 +74,14 @@
 .home-library-modal-content .library-modal-icon {
   width: 30px;
   height: 30px;
-  color: #d6d2c4;
+  color: var(--text-muted, #d6d2c4);
   flex-shrink: 0;
 }
 
 .home-library-modal-content .library-reload-btn {
   background: none;
   border: none;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -95,7 +95,7 @@
 }
 
 .home-library-modal-content .library-reload-btn:hover {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .home-library-modal-content .modal-body {
@@ -120,7 +120,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  border-bottom: 1px solid var(--border-strong, #e2e8f0);
   gap: 16px;
 }
 
@@ -128,7 +128,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .books-language-selector {
@@ -151,7 +151,7 @@
 .btn-new-book {
   background: none;
   border: none;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -167,7 +167,7 @@
 }
 
 .btn-new-book:hover {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .books-list {
@@ -189,14 +189,14 @@
 }
 
 .books-list::-webkit-scrollbar-thumb {
-  background: var(--color-border, #dee2e6);
+  background: var(--border-strong, #dee2e6);
   border-radius: 3px;
 }
 
 .book-card-mini {
   width: 100px;
   min-height: 100px;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   border: 2px solid transparent;
   border-radius: 12px;
   cursor: pointer;
@@ -212,12 +212,12 @@
 }
 
 .book-card-mini.active {
-  border-color: var(--color-text, #1f2933);
+  border-color: var(--text-primary, #1f2933);
   box-shadow: none;
 }
 
 .book-card-mini.foreign {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .book-card-mini-cover-wrapper {
@@ -226,7 +226,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 12px 12px 0 0;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   flex-shrink: 0;
 }
 
@@ -240,7 +240,7 @@
 .book-card-mini-cover-placeholder {
   width: 100%;
   height: 100%;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +249,7 @@
 .book-card-mini-cover-placeholder i {
   width: 48px;
   height: 48px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .book-card-mini-creator-bar {
@@ -257,7 +257,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay, rgba(0, 0, 0, 0.5));
   padding: 4px 6px;
   display: flex;
   align-items: center;
@@ -268,7 +268,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--bg-surface, rgba(255, 255, 255, 0.9));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -296,11 +296,11 @@
   padding: 4px 6px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   border-radius: 0 0 12px 12px;
 }
 
@@ -312,7 +312,7 @@
   height: 24px;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--overlay, rgba(0, 0, 0, 0.45));
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -324,7 +324,7 @@
 }
 
 .book-card-mini-menu-btn:hover {
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--overlay-dark, rgba(0, 0, 0, 0.65));
 }
 
 .book-card-mini-menu-btn i {
@@ -337,10 +337,10 @@
   top: 30px;
   right: 4px;
   min-width: 150px;
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border, #dee2e6);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px var(--shadow, rgba(0, 0, 0, 0.18));
   padding: 4px;
   display: none;
   z-index: 5;
@@ -361,14 +361,14 @@
   background: transparent;
   border-radius: 6px;
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
 }
 
 .book-card-mini-menu-item:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .book-card-mini-menu-item i {

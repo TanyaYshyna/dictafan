@@ -45,13 +45,13 @@ class StudentPlanPanel {
 
       updateTodayVisibility();
 
-      if (list) list.innerHTML = '<div style="padding: 10px 0; color: rgba(0,0,0,0.55);">Загрузка…</div>';
+      if (list) list.innerHTML = '<div style="padding: 10px 0; color: var(--text-muted, rgba(0,0,0,0.55));">Загрузка…</div>';
       try {
         const tNet0 = _nowTs();
         const res = await apiRequest(`/api/assignments/student/my?date=${encodeURIComponent(d)}`, { method: 'GET' });
         _planLog('api_fetch', tNet0);
         if (!res || !res.success) {
-          if (list) list.innerHTML = '<div style="padding: 10px 0; color: rgba(0,0,0,0.55);">Не удалось загрузить задания</div>';
+          if (list) list.innerHTML = '<div style="padding: 10px 0; color: var(--text-muted, rgba(0,0,0,0.55));">Не удалось загрузить задания</div>';
           return;
         }
 
@@ -81,7 +81,7 @@ class StudentPlanPanel {
         _planLog('render', tRender0);
         _planLog(`load_total(force=${forceRefresh ? '1' : '0'})`, tLoad0);
       } catch (e) {
-        if (list) list.innerHTML = '<div style="padding: 10px 0; color: rgba(0,0,0,0.55);">Не удалось загрузить задания</div>';
+        if (list) list.innerHTML = '<div style="padding: 10px 0; color: var(--text-muted, rgba(0,0,0,0.55));">Не удалось загрузить задания</div>';
       }
     };
 
@@ -193,7 +193,7 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
     const range = dateIso ? String(dateIso) : '—';
     const coverStyle = coverUrl ? `background-image:url(${escapeHtml(coverUrl)}); background-size:cover; background-position:center;` : '';
     const cacheCoverBorder = isCached ? 'border: 1px solid var(--color-cesh-text);' : '';
-    const cardBg = isCached ? 'background: var(--color-cesh);' : 'background: #fff;';
+    const cardBg = isCached ? 'background: var(--color-cesh);' : 'background: var(--bg-surface, #fff);';
     const cacheBadge = isCached
       ? `<div title="${escapeHtml(libT('private_library.student_plan.cached_title'))}" style="display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:var(--color-cesh); color:var(--color-cesh-text); font-weight:800; font-size:12px;"><i data-lucide="download"></i><span>${escapeHtml(libT('private_library.student_plan.cached_badge'))}</span></div>`
       : '';
@@ -209,8 +209,8 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
       const req = Number(a && a.required_completions ? a.required_completions : 1);
       const done = Number(a && typeof a.done !== 'undefined' ? a.done : 0);
       const overdue = !!(a && a.overdue);
-      const badgeBg = overdue ? 'rgba(239,68,68,0.12)' : 'rgba(0,0,0,0.06)';
-      const badgeColor = overdue ? '#b91c1c' : '#111827';
+      const badgeBg = overdue ? 'var(--bg-error, rgba(239,68,68,0.12))' : 'rgba(0,0,0,0.06)';
+      const badgeColor = overdue ? 'var(--text-error, #b91c1c)' : 'var(--text-primary, #111827)';
       const selectedPositions = Array.isArray(a && a.selected_sentence_positions)
         ? a.selected_sentence_positions.map(x => Number(x)).filter(x => Number.isFinite(x))
         : null;
@@ -219,12 +219,12 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
 
       return `
         <tr>
-          <td style="padding:4px 6px 4px 0; font-weight:800; font-size:12px; color: rgba(0,0,0,0.72); text-align:right; white-space:nowrap; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">${escapeHtml(String(groupTitle))}</td>
+          <td style="padding:4px 6px 4px 0; font-weight:800; font-size:12px; color: var(--text-secondary, rgba(0,0,0,0.72)); text-align:right; white-space:nowrap; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">${escapeHtml(String(groupTitle))}</td>
           <td style="padding:4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
             <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background:${badgeBg}; color:${badgeColor}; font-weight:900; font-size:12px; line-height:1;">${done}/${req}</div>
           </td>
           <td style="padding:4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
-            <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background:rgba(0,0,0,0.06); color:#111827; font-weight:900; font-size:12px; line-height:1;">${escapeHtml(String(subsetLabel || ''))}</div>
+            <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background: var(--bg-hover, rgba(0,0,0,0.06)); color:var(--text-primary, #111827); font-weight:900; font-size:12px; line-height:1;">${escapeHtml(String(subsetLabel || ''))}</div>
           </td>
           <td style="padding:4px 0 4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
             <button type="button" class="button-color-yellow" data-action="student-plan-open" data-assignment-id="${escapeHtml(String(assignmentId || ''))}" data-source-group-id="${escapeHtml(String(groupId || ''))}" data-source-group-title="${escapeHtml(String(groupTitle || ''))}" data-selected-positions="${escapeHtml(String(selectedPositionsAttr || ''))}" data-required-completions="${escapeHtml(String(req || 1))}" data-dictation-id="${escapeHtml(String(dictationId || ''))}" data-dictation-lang="${escapeHtml(String(langCode || 'en'))}" data-plan-date="${escapeHtml(String(range || ''))}" data-dictation-title="${escapeHtml(String(dictationTitle || ''))}" data-dictation-cover-url="${escapeHtml(String(coverUrl || ''))}" style="height:34px; padding:0 10px;">${escapeHtml(libT('private_library.student_plan_launch.start'))}</button>
@@ -234,14 +234,14 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
     }).join('');
 
     blocks.push(`
-      <div style="border:1px solid rgba(0,0,0,0.08); border-radius:14px; padding:10px 10px 8px 10px; margin-top:10px; ${cardBg}">
+      <div style="border:1px solid var(--border, rgba(0,0,0,0.08)); border-radius:14px; padding:10px 10px 8px 10px; margin-top:10px; ${cardBg}">
         <div style="display:flex; align-items:flex-start; gap:12px;">
-          <div style="width:96px; height:96px; border-radius:16px; background:#eee; flex-shrink:0; ${coverStyle} ${cacheCoverBorder}"></div>
+          <div style="width:96px; height:96px; border-radius:16px; background: var(--bg-subtle, #eee); flex-shrink:0; ${coverStyle} ${cacheCoverBorder}"></div>
           <div style="min-width:0; flex:1; display:flex; flex-direction:column; align-items:flex-end;">
             <div style="width:100%; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
               <div style="min-width:0; text-align:right;">
                 <div style="font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(dictationTitle)}</div>
-                <div style="margin-top:2px; font-size:12px; color: rgba(0,0,0,0.55);">${escapeHtml(range)} · уровень ${escapeHtml(level)}</div>
+                <div style="margin-top:2px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55));">${escapeHtml(range)} · уровень ${escapeHtml(level)}</div>
               </div>
               <div style="flex-shrink:0;">${cacheBadge}</div>
             </div>
@@ -355,7 +355,7 @@ function renderStudentPlan(dateIso, items) {
   if (!list) return;
   const rows = Array.isArray(items) ? items : [];
   if (!rows.length) {
-    list.innerHTML = '<div style="padding: 10px 0; color: rgba(0,0,0,0.55);">Заданий нет</div>';
+    list.innerHTML = '<div style="padding: 10px 0; color: var(--text-muted, rgba(0,0,0,0.55));">Заданий нет</div>';
     return;
   }
   try {
@@ -381,17 +381,17 @@ function renderStudentPlan(dateIso, items) {
       ? a.selected_sentence_positions.map(x => Number(x)).filter(x => Number.isFinite(x))
       : [];
     const selectedPositionsAttr = selectedPositions.length ? selectedPositions.join(',') : '';
-    return `<div style="border:1px solid rgba(0,0,0,0.08); border-radius:14px; padding:12px; margin-top:10px; background:#fff;">
+    return `<div style="border:1px solid var(--border, rgba(0,0,0,0.08)); border-radius:14px; padding:12px; margin-top:10px; background: var(--bg-surface, #fff);">
       <div style="display:flex; justify-content:space-between; gap:12px;">
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <div style="width:42px; height:42px; border-radius:12px; background:#e9eef5; flex:0 0 auto; background-size:cover; background-position:center; ${coverUrl ? `background-image:url(${escapeHtml(coverUrl)});` : ''}"></div>
+          <div style="width:42px; height:42px; border-radius:12px; background: var(--bg-subtle, #e9eef5); flex:0 0 auto; background-size:cover; background-position:center; ${coverUrl ? `background-image:url(${escapeHtml(coverUrl)});` : ''}"></div>
           <div style="min-width:0;">
             <div style="font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(title)}</div>
-            <div style="margin-top:3px; font-size:12px; color: rgba(0,0,0,0.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(group)}</div>
+            <div style="margin-top:3px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(group)}</div>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
-          <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background:rgba(0,0,0,0.06); font-weight:900; font-size:12px;">${done}/${req}</div>
+          <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background: var(--bg-hover, rgba(0,0,0,0.06)); font-weight:900; font-size:12px;">${done}/${req}</div>
           <button type="button" class="button-color-yellow" data-action="student-plan-open" data-assignment-id="${escapeHtml(assignmentId)}" data-source-group-id="${escapeHtml(groupId)}" data-source-group-title="${escapeHtml(group)}" data-selected-positions="${escapeHtml(selectedPositionsAttr)}" data-required-completions="${escapeHtml(String(req || 1))}" data-dictation-id="${escapeHtml(dictId)}" data-dictation-lang="${escapeHtml(lang)}" data-plan-date="${escapeHtml(String(dateIso || ''))}" data-dictation-title="${escapeHtml(String(title || ''))}" data-dictation-cover-url="${escapeHtml(String(coverUrl || ''))}" style="height:34px; padding:0 10px;">${escapeHtml(libT('private_library.student_plan_launch.start'))}</button>
         </div>
       </div>

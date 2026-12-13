@@ -19,7 +19,7 @@
 .admin-panel__empty {
   text-align: center;
   padding: 60px 20px;
-  color: var(--color-text-secondary, #888);
+  color: var(--text-secondary, #888);
 }
 
 .admin-panel__empty .button-color-yellow {
@@ -39,8 +39,8 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
   padding: 10px 14px;
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
 }
 
@@ -49,7 +49,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .admin-toolbar__group {
@@ -79,10 +79,10 @@
   z-index: 100300;
   padding: 10px 18px;
   border-radius: 10px;
-  background: var(--color-text, #1f2933);
-  color: #fff;
+  background: var(--bg-tooltip, #1f2933);
+  color: var(--text-on-tooltip, #fff);
   font-size: 14px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 20px var(--shadow, rgba(0, 0, 0, 0.18));
   max-width: 90vw;
   white-space: normal;
   text-align: center;
@@ -101,7 +101,7 @@
   display: flex;
   gap: 4px;
   padding: 8px 8px 0 0;
-  border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+  border-bottom: 1px solid var(--border, #e2e8f0);
 }
 
 .admin-panel__tab-btn {
@@ -109,8 +109,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  background: var(--color-hover, #f5f5f5);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-hover, #f5f5f5);
+  border: 1px solid var(--border, #e2e8f0);
   color: var(--color-button-text-transparent, #888);
   border-radius: 8px 8px 0 0;
   cursor: pointer;
@@ -129,20 +129,20 @@
 }
 
 .admin-panel__tab-btn:hover {
-  color: var(--color-text, #222);
-  background: var(--color-hover, #f5f5f5);
+  color: var(--text-primary, #222);
+  background: var(--bg-hover, #f5f5f5);
 }
 
 .admin-panel__tab-btn.active {
-  color: var(--color-text, #222);
-  background: var(--color-panel-bg, #fff);
-  border-bottom: 2px solid var(--color-panel-bg, #fff);
+  color: var(--text-primary, #222);
+  background: var(--bg-panel, #fff);
+  border-bottom: 2px solid var(--bg-panel, #fff);
   z-index: 2;
 }
 
 .admin-panel__tabs-body {
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #e2e8f0);
   border-top: none;
   border-radius: 0 0 8px 8px;
   min-height: 400px;
@@ -172,8 +172,8 @@
   align-items: flex-start;
   gap: 14px;
   padding: 14px;
-  background: var(--color-bg-secondary, #f8fafc);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-subtle, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
 }
 
@@ -190,12 +190,12 @@
 .admin-tool-card__title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .admin-tool-card__desc {
   font-size: 13px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   line-height: 1.45;
 }
 
@@ -212,13 +212,13 @@
 .admin-time-tool {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid var(--color-border-light, #e2e8f0);
+  border-top: 1px solid var(--border, #e2e8f0);
 }
 
 .admin-time-tool__title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   margin-bottom: 16px;
 }
 
@@ -243,7 +243,7 @@
 .admin-time-selected {
   margin-top: 6px;
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .admin-time-records {
@@ -257,34 +257,34 @@
 
 .admin-time-record {
   padding: 9px 12px;
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-time-record:hover {
-  background: var(--color-hover, #f5f5f5);
+  background: var(--bg-hover, #f5f5f5);
 }
 
 .admin-time-record.selected {
-  background: var(--color-bg-secondary, #eef2ff);
+  background: var(--bg-subtle, #eef2ff);
   border-color: var(--color-accent, #f5b301);
 }
 
 .admin-time-editor {
   margin-top: 16px;
   padding: 14px;
-  background: var(--color-bg-secondary, #f8fafc);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-subtle, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
 }
 
 .admin-time-editor__hint {
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   margin-bottom: 10px;
 }
 
@@ -303,7 +303,7 @@
 .admin-time-editor__sep {
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 /* Кнопки «Найти» и «Сохранить»: высота 44 + отступы по ширине */
@@ -325,8 +325,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background-color: #bbf1ca;
-  color: #366f40;
+  background-color: var(--color-button-lightgreen, #bbf1ca);
+  color: var(--color-button-text-lightgreen, #366f40);
   border: 1px solid transparent;
   transition: all 0.2s ease;
 }
@@ -346,8 +346,8 @@
   display: inline-block;
   padding: 6px 12px;
   border-radius: 8px;
-  background: var(--color-bg-secondary, #f5f5f5);
-  border: 1px solid var(--color-border, #e5e5e5);
+  background: var(--bg-subtle, #f5f5f5);
+  border: 1px solid var(--border-strong, #e5e5e5);
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 12px;
@@ -371,7 +371,7 @@
 .admin-users-delete__title {
   font-size: 16px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .admin-users-delete__header .button-color-yellow {
@@ -387,9 +387,9 @@
   overflow-x: auto;
   overflow-y: auto;
   max-height: 520px;
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   scrollbar-width: thin;
 }
 
@@ -398,23 +398,23 @@
   border-collapse: collapse;
   min-width: 560px;
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .admin-users-delete__table th,
 .admin-users-delete__table td {
   padding: 10px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+  border-bottom: 1px solid var(--border, #e2e8f0);
   white-space: nowrap;
 }
 
 .admin-users-delete__table thead th {
   position: sticky;
   top: 0;
-  background: var(--color-bg-secondary, #f8fafc);
+  background: var(--bg-subtle, #f8fafc);
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -425,7 +425,7 @@
 }
 
 .admin-users-delete__table tbody tr:hover {
-  background: var(--color-hover, #f5f5f5);
+  background: var(--bg-hover, #f5f5f5);
 }
 
 .admin-users-delete__actions-cell {
@@ -442,7 +442,7 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #c62828;
+  color: var(--text-error, #c62828);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -453,8 +453,8 @@
 }
 
 .admin-users-delete__trash:hover {
-  background: #fdecea;
-  border-color: #ef9a9a;
+  background: var(--bg-error, #fdecea);
+  border-color: var(--border-error, #ef9a9a);
 }
 
 /* ===== МОДАЛКА УДАЛЕНИЯ ПОЛЬЗОВАТЕЛЯ ===== */
@@ -478,9 +478,9 @@
   transform: translate(-50%, -50%);
   width: min(440px, calc(100vw - 32px));
   padding: 22px;
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
   border-radius: 14px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 18px 50px var(--shadow-strong, rgba(0, 0, 0, 0.28));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -489,12 +489,12 @@
 .admin-users-delete-modal__title {
   font-size: 18px;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .admin-users-delete-modal__subtitle {
   font-size: 14px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   line-height: 1.45;
   word-break: break-word;
 }
@@ -504,12 +504,12 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px;
-  background: var(--color-bg-secondary, #f8fafc);
-  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--bg-subtle, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
   cursor: pointer;
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   line-height: 1.45;
 }
 
@@ -534,9 +534,9 @@
   height: 40px;
   padding: 0 18px;
   border-radius: 10px;
-  border: 1px solid var(--color-border-light, #e2e8f0);
-  background: var(--color-bg-secondary, #f8fafc);
-  color: var(--color-text, #1f2933);
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--bg-subtle, #f8fafc);
+  color: var(--text-primary, #1f2933);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -544,7 +544,7 @@
 }
 
 .admin-users-delete-modal__cancel:hover {
-  background: var(--color-hover, #f5f5f5);
+  background: var(--bg-hover, #f5f5f5);
 }
 
 .admin-users-delete-modal__confirm {
@@ -557,7 +557,7 @@
   border-radius: 10px;
   border: 1px solid transparent;
   background: #c62828;
-  color: #fff;
+  color: var(--text-on-tooltip, #fff);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

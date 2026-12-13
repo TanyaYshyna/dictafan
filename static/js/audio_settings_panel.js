@@ -165,9 +165,9 @@ class AudioSettingsPanel {
                 el.style.display = 'none';
                 el.style.alignItems = 'center';
                 el.style.justifyContent = 'center';
-                el.style.background = 'rgba(0,0,0,0.35)';
+                el.style.background = 'var(--overlay, rgba(0,0,0,0.35))';
                 el.style.zIndex = '100001';
-                el.innerHTML = '<div id="dictafan-auto-modal-box" style="max-width: min(92vw, 520px); background: #fff; padding: 14px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); font-size: 14px; line-height: 1.35;"></div>';
+                el.innerHTML = '<div id="dictafan-auto-modal-box" style="max-width: min(92vw, 520px); background: var(--bg-surface, #fff); padding: 14px 16px; border-radius: 12px; box-shadow: 0 10px 30px var(--shadow-strong, rgba(0,0,0,0.25)); font-size: 14px; line-height: 1.35;"></div>';
                 document.body.appendChild(el);
             }
             const box = document.getElementById('dictafan-auto-modal-box');
@@ -583,17 +583,17 @@ class AudioSettingsPanel {
         }
         const isLocalMode = this.settings.speech_recognition_mode === 'route-off';
         let modelInfoText = '';
-        let modelInfoColor = '#666';
+        let modelInfoColor = 'var(--text-secondary, #666)';
         if (isLocalMode) {
             if (!hasModel) {
                 modelInfoText = this._t('profile.audio.speech_recognition.local_model_not_downloaded', null, 'Локальная модель не загружена');
-                modelInfoColor = '#b00020';
+                modelInfoColor = 'var(--text-error, #b00020)';
             } else if (!selectedSize) {
                 modelInfoText = this._t('profile.audio.speech_recognition.local_model_not_selected', null, 'Локальная модель не выбрана');
-                modelInfoColor = '#b00020';
+                modelInfoColor = 'var(--text-error, #b00020)';
             } else {
                 modelInfoText = `Whisper ${selectedSize}`;
-                modelInfoColor = '#666';
+                modelInfoColor = 'var(--text-secondary, #666)';
             }
         }
 

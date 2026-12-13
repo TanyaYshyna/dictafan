@@ -368,7 +368,7 @@
         apiGet('/api/admin/license/find_user?email=' + encodeURIComponent(email))
             .then(function (data) {
                 if (!data.success || !data.users || data.users.length === 0) {
-                    resultDiv.innerHTML = '<p style="color: #999; font-size: 14px;">Пользователь не найден</p>';
+                    resultDiv.innerHTML = '<p style="color: var(--text-muted, #999); font-size: 14px;">Пользователь не найден</p>';
                     resultDiv.style.display = 'block';
                     return;
                 }
@@ -401,7 +401,7 @@
                 });
             })
             .catch(function () {
-                resultDiv.innerHTML = '<p style="color: #c62828; font-size: 14px;">Ошибка поиска</p>';
+                resultDiv.innerHTML = '<p style="color: var(--text-error, #c62828); font-size: 14px;">Ошибка поиска</p>';
                 resultDiv.style.display = 'block';
             });
     }
@@ -429,7 +429,7 @@
         apiGet('/api/admin/license/history/' + userId)
             .then(function (data) {
                 if (!data.success || !data.history) {
-                    tableWrap.innerHTML = '<p style="color: #999;">Нет данных</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Нет данных</p>';
                     return;
                 }
 
@@ -451,7 +451,7 @@
                     '</table>';
             })
             .catch(function () {
-                tableWrap.innerHTML = '<p style="color: #c62828;">Ошибка загрузки</p>';
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка загрузки</p>';
             });
     }
 
@@ -462,7 +462,7 @@
         apiGet('/api/admin/license/calendar/' + userId)
             .then(function (data) {
                 if (!data.success || !data.calendar) {
-                    tableWrap.innerHTML = '<p style="color: #999;">Нет данных</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Нет данных</p>';
                     return;
                 }
 
@@ -481,7 +481,7 @@
                     '</table>';
             })
             .catch(function () {
-                tableWrap.innerHTML = '<p style="color: #c62828;">Ошибка загрузки</p>';
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка загрузки</p>';
             });
     }
 
@@ -563,7 +563,7 @@
         apiGet('/api/admin/license/find_user?email=' + encodeURIComponent(email))
             .then(function (data) {
                 if (!data.success || !data.users || data.users.length === 0) {
-                    resultDiv.innerHTML = '<p style="color: #999; font-size: 14px;">Пользователь не найден</p>';
+                    resultDiv.innerHTML = '<p style="color: var(--text-muted, #999); font-size: 14px;">Пользователь не найден</p>';
                     resultDiv.style.display = 'block';
                     return;
                 }
@@ -593,7 +593,7 @@
                 });
             })
             .catch(function () {
-                resultDiv.innerHTML = '<p style="color: #c62828; font-size: 14px;">Ошибка поиска</p>';
+                resultDiv.innerHTML = '<p style="color: var(--text-error, #c62828); font-size: 14px;">Ошибка поиска</p>';
                 resultDiv.style.display = 'block';
             });
     }
@@ -745,7 +745,7 @@
         apiGet('/api/statistics/admin/time/users?email=' + encodeURIComponent(email))
             .then(function (data) {
                 if (!data.success || !data.users || data.users.length === 0) {
-                    resultDiv.innerHTML = '<p style="color: #999; font-size: 14px;">Пользователь не найден</p>';
+                    resultDiv.innerHTML = '<p style="color: var(--text-muted, #999); font-size: 14px;">Пользователь не найден</p>';
                     resultDiv.style.display = 'block';
                     return;
                 }
@@ -779,7 +779,7 @@
                 });
             })
             .catch(function () {
-                resultDiv.innerHTML = '<p style="color: #c62828; font-size: 14px;">Ошибка поиска</p>';
+                resultDiv.innerHTML = '<p style="color: var(--text-error, #c62828); font-size: 14px;">Ошибка поиска</p>';
                 resultDiv.style.display = 'block';
             });
     }
@@ -878,7 +878,7 @@
         if (!container) return;
 
         if (!records || records.length === 0) {
-            container.innerHTML = '<p style="color: #999;">Нет записей</p>';
+            container.innerHTML = '<p style="color: var(--text-muted, #999);">Нет записей</p>';
             return;
         }
 
@@ -1035,12 +1035,12 @@
         apiGet('/api/admin/users/list')
             .then(function (data) {
                 if (!data.success || !data.users) {
-                    tableWrap.innerHTML = '<p style="color: #c62828;">' + escapeHtml(data.error || 'Ошибка загрузки') + '</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">' + escapeHtml(data.error || 'Ошибка загрузки') + '</p>';
                     return;
                 }
 
                 if (data.users.length === 0) {
-                    tableWrap.innerHTML = '<p style="color: #999;">Пользователей нет</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Пользователей нет</p>';
                     return;
                 }
 
@@ -1087,7 +1087,7 @@
                 });
             })
             .catch(function () {
-                tableWrap.innerHTML = '<p style="color: #c62828;">Ошибка соединения</p>';
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка соединения</p>';
             });
     }
 

@@ -83,7 +83,7 @@
 .dropdown-menu-separator {
   height: 1px;
   margin: 4px 0;
-  background: var(--color-border-light, #dee2e6);
+  background: var(--border, #dee2e6);
 }
 
 /* Селектор языка рабочего стола в шапке — слева от родного флага (аватара) */
@@ -112,7 +112,7 @@
 .desktop-lang-counter {
   font-size: 10px;
   line-height: 1;
-  color: var(--color-text-secondary, #9aa0a6);
+  color: var(--text-secondary, #9aa0a6);
   padding-left: 10px;
   white-space: nowrap;
 }
@@ -139,11 +139,11 @@
   gap: 0;
   padding: 0;
   transition: background 0.2s ease, transform 0.2s ease;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .desktop-lang-selector .custom-select-trigger:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   transform: translateY(-1px);
 }
 
@@ -169,10 +169,10 @@
   max-width: 260px;
   max-height: 300px;
   overflow-y: auto;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #dee2e6);
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 16px var(--shadow, rgba(0,0,0,0.12));
   /* Выше модалок библиотек (#home-library-modal 100180, #public-library-modal 100160) */
   z-index: 200600;
   display: none;
@@ -190,11 +190,11 @@
 }
 
 .desktop-lang-selector .custom-option:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .desktop-lang-selector .custom-option.selected {
-  background: var(--color-hover, #f0f0f0);
+  background: var(--bg-hover, #f0f0f0);
   font-weight: 600;
 }
 
@@ -215,12 +215,12 @@
 
 .desktop-lang-selector .custom-option .language-name {
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .desktop-lang-selector .custom-option .native-name {
   font-size: 11px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 /* Пара «оригинал => перевод» (flag-pair-dropdown-left) — как в диктанте:
@@ -239,7 +239,7 @@
 }
 
 .desktop-lang-selector .flag-pair-combo:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .desktop-lang-selector .flag-pair-side {
@@ -258,7 +258,7 @@
 .desktop-lang-selector .flag-pair-combo i[data-lucide] {
   width: 16px;
   height: 16px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 /* Выпадающий список изучаемых языков (левая сторона пары) */
@@ -269,10 +269,10 @@
   z-index: 200600;
   min-width: 180px;
   max-width: 260px;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #dee2e6);
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 16px var(--shadow, rgba(0,0,0,0.12));
   overflow: hidden;
 }
 
@@ -293,11 +293,11 @@
 }
 
 .desktop-lang-selector .header-dropdown-option:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .desktop-lang-selector .header-dropdown-option.selected {
-  background: var(--color-hover, #f0f0f0);
+  background: var(--bg-hover, #f0f0f0);
   font-weight: 600;
 }
 
@@ -311,7 +311,7 @@
 
 .desktop-lang-selector .header-dropdown-option .header-option-text {
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .desktop-user-meta .username {
@@ -384,8 +384,8 @@
   flex-direction: column;
   gap: 10px;
   z-index: 10050;
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border, #dee2e6);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 14px;
   padding: 10px;
 }
@@ -408,7 +408,7 @@
   padding: 8px 0;
   background: transparent;
   border: none;
-  border-right: 1px solid var(--color-border, #e2e8f0);
+  border-right: 1px solid var(--border-strong, #e2e8f0);
   border-radius: 0;
 }
 
@@ -484,13 +484,13 @@
   gap: 0;
   padding: 0;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .tool-palette.tool-palette--desk .tool-palette-lang-selector .custom-select-trigger:hover {
-  background: var(--color-hover, #f8f9fa);
-  border-color: var(--color-text-secondary, #9ca3af);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-hover, #f8f9fa);
+  border-color: var(--text-secondary, #9ca3af);
+  color: var(--text-primary, #1f2933);
   transform: translateY(-1px);
 }
 
@@ -517,10 +517,10 @@
   max-width: 260px;
   max-height: 300px;
   overflow-y: auto;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #dee2e6);
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 16px var(--shadow, rgba(0,0,0,0.12));
   z-index: 10000;
   display: none;
   padding: 4px 0;
@@ -537,11 +537,11 @@
 }
 
 .tool-palette.tool-palette--desk .tool-palette-lang-selector .custom-option:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .tool-palette.tool-palette--desk .tool-palette-lang-selector .custom-option.selected {
-  background: var(--color-hover, #f0f0f0);
+  background: var(--bg-hover, #f0f0f0);
   font-weight: 600;
 }
 
@@ -562,18 +562,18 @@
 
 .tool-palette.tool-palette--desk .tool-palette-lang-selector .custom-option .language-name {
   font-size: 13px;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .tool-palette.tool-palette--desk .tool-palette-lang-selector .custom-option .native-name {
   font-size: 11px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .tool-palette-separator {
   width: 100%;
   height: 1px;
-  background: var(--color-border, #dee2e6);
+  background: var(--border-strong, #dee2e6);
   opacity: 0.8;
   margin: 2px 0;
 }
@@ -584,7 +584,7 @@
   border-radius: 12px;
   border: none;
   background: transparent;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -594,9 +594,9 @@
 }
 
 .tool-palette-btn:hover {
-  background: var(--color-hover, #f8f9fa);
-  border-color: var(--color-text-secondary, #9ca3af);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-hover, #f8f9fa);
+  border-color: var(--text-secondary, #9ca3af);
+  color: var(--text-primary, #1f2933);
   transform: translateY(-1px);
 }
 
@@ -615,7 +615,7 @@
   flex-direction: column;
   margin-bottom: 0;
   position: relative;
-  background: var(--color-panel-bg, #f5f3f0);
+  background: var(--bg-panel, #f5f3f0);
   border-radius: 0;
   padding: 0;
   overflow: clip;
@@ -629,7 +629,7 @@
 
 .page-index .desk-zone {
   background-image:
-    radial-gradient(var(--color-border, #e2e8f0) 1px, transparent 1px);
+    radial-gradient(var(--border-strong, #e2e8f0) 1px, transparent 1px);
   background-size: calc(var(--desk-grid-step, 24px) * var(--desk-zoom, 1)) calc(var(--desk-grid-step, 24px) * var(--desk-zoom, 1));
   background-position: 0 0;
   transition: background-size 120ms ease;
@@ -660,18 +660,18 @@
 }
 
 .page-index .desk-scroll-container::-webkit-scrollbar-track {
-  background: #eef0f2;
+  background: var(--bg-subtle, #eef0f2);
   border-radius: 6px;
 }
 
 .page-index .desk-scroll-container::-webkit-scrollbar-thumb {
-  background: #6b7280;
+  background: var(--text-muted, #6b7280);
   border-radius: 6px;
-  border: 2px solid #eef0f2;
+  border: 2px solid var(--bg-subtle, #eef0f2);
 }
 
 .page-index .desk-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: var(--text-secondary, #374151);
 }
 
 .page-index .desk-scroll-container::-webkit-scrollbar-corner {
@@ -683,7 +683,7 @@
 @-moz-document url-prefix() {
   .page-index .desk-scroll-container {
     scrollbar-width: thin;
-    scrollbar-color: #6b7280 #eef0f2;
+    scrollbar-color: var(--text-muted, #6b7280) var(--bg-subtle, #eef0f2);
   }
 }
 
@@ -723,10 +723,10 @@
   top: 100%;
   left: 0;
   margin-top: 4px;
-  background-color: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border-light, #dee2e6);
+  background-color: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #dee2e6);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px var(--shadow, rgba(0, 0, 0, 0.15));
   min-width: 200px;
   /* Меню пользователя должно лежать выше модалок библиотек
      (#home-library-modal z-index 100180, #public-library-modal z-index 100160) */
@@ -750,19 +750,19 @@
   text-align: left;
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
   transition: background-color 0.2s ease;
 }
 
 .dropdown-menu-item:hover {
-  background-color: var(--color-hover, #f8f9fa);
+  background-color: var(--bg-hover, #f8f9fa);
 }
 
 .dropdown-menu-item i {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 .dropdown-menu-item span {
@@ -814,7 +814,7 @@ html[dir="rtl"] .tool-palette.tool-palette--desk {
   left: auto;
   right: 0;
   border-right: none;
-  border-left: 1px solid var(--color-border, #e2e8f0);
+  border-left: 1px solid var(--border-strong, #e2e8f0);
 }
 
 html[dir="rtl"] .page-index .panel {

@@ -11,9 +11,9 @@
   width: 100%;
   max-width: 360px;
   margin: auto;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 32px var(--shadow-strong, rgba(0, 0, 0, 0.3));
   overflow: hidden;
 }
 
@@ -23,14 +23,14 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border-light, #e9ecef);
+  border-bottom: 1px solid var(--border, #e9ecef);
 }
 
 #info-modal .info-modal-title {
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 #info-modal .info-modal-close {
@@ -43,13 +43,13 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 
 #info-modal .info-modal-close:hover {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 #info-modal .info-modal-close i[data-lucide] {
@@ -71,7 +71,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--text-secondary, #6b7280);
 }
 
 #info-modal .info-modal-links {
@@ -87,13 +87,13 @@
   padding: 10px 12px;
   border-radius: 12px;
   text-decoration: none;
-  color: var(--color-text, #1f2933);
-  background: var(--color-hover, #f8f9fa);
+  color: var(--text-primary, #1f2933);
+  background: var(--bg-hover, #f8f9fa);
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 #info-modal .info-modal-link:hover {
-  background: var(--color-border-light, #e9ecef);
+  background: var(--border, #e9ecef);
 }
 
 #info-modal .info-modal-link-icon {
@@ -142,5 +142,5 @@
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  color: var(--color-text-secondary, #9aa0a6);
+  color: var(--text-secondary, #9aa0a6);
 }

@@ -1,7 +1,7 @@
 /* Общие стили для всех страниц */
 
 :root {
-    color-scheme: light;
+    color-scheme: light dark;
 }
 
 .container {
@@ -16,9 +16,9 @@ textarea {
     border-radius: 10px;
     font-size: 16px;
     resize: vertical;
-    /* box-shadow: 0 2px 6px var(--color-shadow); */
-    background-color: var(--color-panel-bg);
-    color: var(--color-text);
+    /* box-shadow: 0 2px 6px var(--shadow); */
+    background-color: var(--bg-panel);
+    color: var(--text-primary);
     outline: none;
     transition: box-shadow 0.3s ease;
 }
@@ -31,7 +31,7 @@ table {
 
 th,
 td {
-    border: 1px solid var(--color-border-light);
+    border: 1px solid var(--border);
     padding: 0;
     text-align: left;
 }
@@ -40,7 +40,7 @@ button {
     /* padding: 10px 15px; */
     padding: 0;
     background-color: transparent;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-weight: bold;
     border: none;
     cursor: pointer;
@@ -58,7 +58,7 @@ button:hover {
 }
 
 button:active {
-    border: 1px solid var(--color-hover);
+    border: 1px solid var(--bg-hover);
     /* равномерная рамка */
 }
 
@@ -316,9 +316,9 @@ audio {
 }
 
 body {
-    background: var(--color-hover);
+    background: var(--bg-hover);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    color: var(--color-text);
+    color: var(--text-primary);
     margin: 0;
     /* padding: 20px; */
     height: 100vh;
@@ -327,7 +327,7 @@ body {
 
 h2 {
     text-align: center;
-    color: var(--color-text);
+    color: var(--text-primary);
     font-size: 24px;
     margin: 0 0 5px 0;
 }
@@ -341,7 +341,7 @@ h2 {
     margin: 0;
     border-radius: 0;
     padding: 20px 20px 35px 20px;
-    background-color: var(--color-panel-bg);
+    background-color: var(--bg-panel);
     font-family: sans-serif;
     padding-left: 5vw;
     padding-right: 5vw;
@@ -356,7 +356,7 @@ h2 {
     
     /* Для Firefox */
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border-light, #dcdcdc) var(--color-hover-panel, #f7f6f5);
+    scrollbar-color: var(--border, #dcdcdc) var(--bg-hover-panel, #f7f6f5);
 }
 
 /* Стилизация скроллбара для панели */
@@ -365,18 +365,18 @@ h2 {
 }
 
 .panel::-webkit-scrollbar-track {
-    background: var(--color-hover-panel, #f7f6f5);
+    background: var(--bg-hover-panel, #f7f6f5);
     border-radius: 6px;
 }
 
 .panel::-webkit-scrollbar-thumb {
-    background: var(--color-border-light, #dcdcdc);
+    background: var(--border, #dcdcdc);
     border-radius: 6px;
-    border: 2px solid var(--color-hover-panel, #f7f6f5);
+    border: 2px solid var(--bg-hover-panel, #f7f6f5);
 }
 
 .panel::-webkit-scrollbar-thumb:hover {
-    background: var(--color-border, #bdbdbd);
+    background: var(--border-strong, #bdbdbd);
 }
 
 /* h2 и панель кнопок не должны растягиваться по высоте */
@@ -394,7 +394,7 @@ h2 {
     border-radius: 8px;
     padding: 10px;
     background-color: var(-color-white);
-    box-shadow: 0 0 20px 10px var(--color-shadow);
+    box-shadow: 0 0 20px 10px var(--shadow);
     font-size: 22px;
     outline: none;
     white-space: pre-wrap;
@@ -468,7 +468,7 @@ select {
     padding: 5px 10px;
     /* font-size: 16px; */
     border-radius: 8px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--border-strong);
     margin-left: 10px;
 }
 
@@ -526,7 +526,7 @@ html[dir="rtl"] .topbar-save-group {
     font-size: 14px;
     font-weight: 800;
     line-height: 1;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     white-space: nowrap;
 }
 
@@ -613,7 +613,7 @@ html[dir="rtl"] .topbar-save-group {
     min-height: 64px;
     padding: 12px 18px;
     border-radius: 10px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 6px 18px var(--shadow, rgba(0, 0, 0, 0.2));
     font-size: 14px;
     font-weight: 600;
     line-height: 1.35;
@@ -667,7 +667,7 @@ html[dir="rtl"] .topbar-save-group {
     display: block;
     margin-bottom: 8px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-primary, #333);
 }
 
 .language-select {
@@ -696,7 +696,7 @@ html[dir="rtl"] .topbar-save-group {
     display: flex;
     align-items: center;
     padding: 10px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--border, #f0f0f0);
     transition: background-color 0.3s ease;
 }
 
@@ -705,7 +705,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .language-item:hover {
-    background-color: #f8f9fa;
+    background-color: var(--bg-subtle, #f8f9fa);
 }
 
 .language-item.selected {
@@ -748,25 +748,25 @@ html[dir="rtl"] .topbar-save-group {
     cursor: pointer;
     border-radius: 4px;
     transition: background-color 0.3s ease;
-    color: #666;
+    color: var(--text-secondary, #666);
 }
 
 .set-current-btn:hover {
-    background-color: #e9ecef;
+    background-color: var(--bg-subtle, #e9ecef);
     color: var(--color-button-text-pink);
 }
 
 .set-current-btn.active {
-    color: #28a745;
+    color: var(--text-success, #28a745);
 }
 
 .max-languages-warning {
     margin-top: 8px;
     padding: 8px;
-    background-color: #fff3cd;
-    border: 1px solid #ffeaa7;
+    background-color: var(--bg-warning, #fff3cd);
+    border: 1px solid var(--border-warning, #ffeaa7);
     border-radius: 4px;
-    color: #856404;
+    color: var(--text-warning, #856404);
     font-size: 12px;
 }
 
@@ -782,14 +782,14 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     gap: 8px;
     padding: 10px;
-    background: #f8f9fa;
+    background: var(--bg-subtle, #f8f9fa);
     border-radius: 8px;
 }
 
 .current-language .label,
 .native-language-display .label {
     font-weight: 600;
-    color: #666;
+    color: var(--text-secondary, #666);
 }
 
 /* Адаптивность */
@@ -812,7 +812,7 @@ html[dir="rtl"] .topbar-save-group {
 
 .custom-select-trigger {
     padding: 10px 15px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border, #ddd);
     border-radius: 5px;
     cursor: pointer;
     display: flex;
@@ -827,7 +827,7 @@ html[dir="rtl"] .topbar-save-group {
     left: 0;
     right: 0;
     background: white;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border, #ddd);
     border-radius: 5px;
     max-height: 200px;
     overflow-y: auto;
@@ -843,11 +843,11 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .custom-option:hover {
-    background-color: #f5f5f5;
+    background-color: var(--bg-subtle, #f5f5f5);
 }
 
 .custom-option.selected {
-    background-color: #e3f2fd;
+    background-color: var(--bg-info, #e3f2fd);
 }
 
 .option-text {
@@ -861,7 +861,7 @@ html[dir="rtl"] .topbar-save-group {
 
 .native-name {
     font-size: 0.9em;
-    color: #666;
+    color: var(--text-secondary, #666);
 }
 
 .arrow {
@@ -880,7 +880,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 /* Стили для самого селектора */
-  /* border: 1px solid var(--color-border); */
+  /* border: 1px solid var(--border-strong); */
 .header-language-selector {
   display: flex;
   align-items: center;
@@ -894,7 +894,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .header-language-selector:hover {
-  background: var(--color-background-mute);
+  background: var(--bg-subtle);
 }
 
 .header-flag-combo {
@@ -905,19 +905,19 @@ html[dir="rtl"] .topbar-save-group {
 
 .flag-separator {
   margin: 0 4px;
-  color: var(--color-text);
+  color: var(--text-primary);
   font-weight: 500;
 }
 
 /* Выпадающее меню */
-  /* border: 1px solid var(--color-border); */
+  /* border: 1px solid var(--border-strong); */
   /* box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); */
 .header-selector-dropdown {
   position: absolute;
   top: 40px;
   /* Подстройте под вашу верстку */
   left: 10px;
-  background: var(--color-panel-bg);
+  background: var(--bg-panel);
   border: 0px;
   border-radius: 8px;
   padding: 2px;
@@ -932,15 +932,15 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .header-selector-dropdown .custom-select-trigger {
-  background: var(--color-background-soft);
-  border: 1px solid var(--color-border);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
   padding: 10px;
   border-radius: 6px;
 }
 
 .header-selector-dropdown .custom-select-options {
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
   max-height: 200px;
   overflow-y: auto;
 }
@@ -961,9 +961,9 @@ html[dir="rtl"] .topbar-save-group {
   align-items: center;
   gap: 0px;
   padding: 6px 12px;
-  background: var(--color-background-light, #f8f9fa);
+  background: var(--bg-subtle, #f8f9fa);
   border-radius: 6px;
-  border: 1px solid var(--color-border, #dee2e6);
+  border: 1px solid var(--border-strong, #dee2e6);
   height: 40px;
   min-height: 40px;
   line-height: 1;
@@ -1000,24 +1000,24 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     gap: 4px; /* Уменьшено с 8px до 4px - сблизить аватар и имя */
     text-decoration: none;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
     font-size: 16px;
     font-weight: 600;
 }
 
 .username:visited {
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
 }
 
 .username:hover {
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
     opacity: 0.8;
 }
 
 .username-text {
     font-weight: 600;
     font-size: 16px;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
 }
 
 .panel-header {
@@ -1066,12 +1066,12 @@ html[dir="rtl"] .topbar-save-group {
     transition: background-color 0.2s;
     background: transparent;
     border: none;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
     cursor: pointer;
 }
 
 .logout-btn:hover {
-    background-color: var(--color-hover, #f8f9fa);
+    background-color: var(--bg-hover, #f8f9fa);
 }
 
 .logout-btn i {
@@ -1111,7 +1111,7 @@ html[dir="rtl"] .topbar-save-group {
 .streak-days {
     font-size: 14px;
     font-weight: 700;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     line-height: 1;
     position: relative;
     top: 3px; /* Опустить число на 3px вниз */
@@ -1131,16 +1131,16 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .language-panel {
-    background: #f8f9fa;
+    background: var(--bg-subtle, #f8f9fa);
     border-radius: 10px;
     padding: 20px;
-    border: 1px solid #e9ecef;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border: 1px solid var(--border, #e9ecef);
+    box-shadow: 0 2px 4px var(--shadow, rgba(0,0,0,0.1));
 }
 
 .language-panel h3 {
     margin-top: 0;
-    color: #333;
+    color: var(--text-primary, #333);
     border-bottom: 2px solid var(--color-button-text-pink);
     padding-bottom: 10px;
     font-size: 1.2em;
@@ -1148,7 +1148,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .language-panel h4 {
-    color: #555;
+    color: var(--text-secondary, #555);
     margin-bottom: 15px;
     font-size: 1em;
     font-weight: 500;
@@ -1163,7 +1163,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .learning-list-section {
-    border-top: 1px solid #dee2e6;
+    border-top: 1px solid var(--border, #dee2e6);
     padding-top: 20px;
 }
 
@@ -1176,13 +1176,13 @@ html[dir="rtl"] .topbar-save-group {
     font-weight: 600;
     margin-bottom: 8px;
     display: block;
-    color: #495057;
+    color: var(--text-secondary, #495057);
 }
 
 .language-panel .learning-languages-list {
     max-height: 300px;
     overflow-y: auto;
-    border: 1px solid #e9ecef;
+    border: 1px solid var(--border, #e9ecef);
     border-radius: 5px;
     padding: 10px;
     background: white;
@@ -1196,7 +1196,7 @@ html[dir="rtl"] .topbar-save-group {
 
 .language-panel .custom-select-trigger {
     background: white;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--border, #ced4da);
     border-radius: 5px;
     padding: 10px 15px;
     cursor: pointer;
@@ -1217,9 +1217,9 @@ html[dir="rtl"] .topbar-save-group {
     left: 0;
     right: 0;
     background: white;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--border, #ced4da);
     border-radius: 5px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 8px var(--shadow, rgba(0,0,0,0.1));
     z-index: 1000;
     max-height: 200px;
     overflow-y: auto;
@@ -1231,11 +1231,11 @@ html[dir="rtl"] .topbar-save-group {
     display: flex;
     align-items: center;
     gap: 10px;
-    border-bottom: 1px solid #f8f9fa;
+    border-bottom: 1px solid var(--border, #f8f9fa);
 }
 
 .language-panel .custom-option:hover {
-    background: #f8f9fa;
+    background: var(--bg-subtle, #f8f9fa);
 }
 
 .language-panel .custom-option.selected {
@@ -1257,7 +1257,7 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     justify-content: space-between;
     padding: 8px 0;
-    border-bottom: 1px solid #f8f9fa;
+    border-bottom: 1px solid var(--border, #f8f9fa);
 }
 
 .language-panel .language-item:last-child {
@@ -1290,7 +1290,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .language-panel .set-current-btn:hover {
-    background: #f8f9fa;
+    background: var(--bg-subtle, #f8f9fa);
 }
 
 .language-panel .set-current-btn.active {
@@ -1417,7 +1417,7 @@ html[dir="rtl"] .topbar-save-group {
 
 /* ⭕ Circle - невыбранный язык */
 .checkbox-icon:not(.selected) {
-    color: #9ca3af; /* серый */
+    color: var(--text-muted, #9ca3af); /* серый */
 }
 
 /* ✅ Circle-check-big - текущий изучаемый язык */
@@ -1453,11 +1453,11 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .language-item:hover {
-    background-color: #f3f4f6;
+    background-color: var(--bg-subtle, #f3f4f6);
 }
 
 .language-item.selected {
-    background-color: #eff6ff;
+    background-color: var(--bg-info, #eff6ff);
 }
 
 .set-current-btn {
@@ -1474,7 +1474,7 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .set-current-btn:hover {
-    background-color: #e5e7eb;
+    background-color: var(--bg-hover, #e5e7eb);
     opacity: 1;
 }
 
@@ -1506,10 +1506,10 @@ html[dir="rtl"] .topbar-save-group {
     width: 90%;
     max-height: 90vh;
     overflow: visible;
-    background: var(--color-background, #ffffff);
+    background: var(--bg-panel, #ffffff);
     border-radius: 12px;
     padding: 25px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 20px var(--shadow, rgba(0, 0, 0, 0.15));
     display: flex;
     flex-direction: column;
 }
@@ -1520,14 +1520,14 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     margin-bottom: 20px;
     padding-bottom: 15px;
-    border-bottom: 2px solid var(--color-border, #e5e7eb);
+    border-bottom: 2px solid var(--border-strong, #e5e7eb);
 }
 
 .statistics-header h2 {
     margin: 0;
     font-size: 24px;
     font-weight: 600;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
 }
 
 .close-statistics-btn {
@@ -1538,13 +1538,13 @@ html[dir="rtl"] .topbar-save-group {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     border-radius: 6px;
     transition: background-color 0.2s;
 }
 
 .close-statistics-btn:hover {
-    background-color: var(--color-background-light, #f8f9fa);
+    background-color: var(--bg-subtle, #f8f9fa);
 }
 
 .statistics-controls {
@@ -1554,7 +1554,7 @@ html[dir="rtl"] .topbar-save-group {
     margin-bottom: 25px;
     flex-wrap: wrap;
     padding: 15px;
-    background: var(--color-background-soft, #f8f9fa);
+    background: var(--bg-subtle, #f8f9fa);
     border-radius: 8px;
 }
 
@@ -1574,18 +1574,18 @@ html[dir="rtl"] .topbar-save-group {
 .group-by-controls label {
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     white-space: nowrap;
 }
 
 .date-input,
 .group-select {
     padding: 8px 12px;
-    border: 1px solid var(--color-border, #dee2e6);
+    border: 1px solid var(--border-strong, #dee2e6);
     border-radius: 6px;
     font-size: 14px;
-    background: var(--color-background, #ffffff);
-    color: var(--color-text, #1f2933);
+    background: var(--bg-panel, #ffffff);
+    color: var(--text-primary, #1f2933);
 }
 
 .date-input {
@@ -1624,19 +1624,19 @@ html[dir="rtl"] .topbar-save-group {
     align-items: flex-start;
     padding: 10px;
     border-radius: 8px;
-    background-color: var(--color-background-light, #f8f9fa);
+    background-color: var(--bg-subtle, #f8f9fa);
     transition: background-color 0.2s;
 }
 
 .chart-row:hover {
-    background-color: var(--color-background, #ffffff);
+    background-color: var(--bg-panel, #ffffff);
 }
 
 .chart-date {
     min-width: 100px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     text-align: right;
     padding-top: 5px;
 }
@@ -1673,7 +1673,7 @@ html[dir="rtl"] .topbar-save-group {
 .bar-label {
     font-size: 13px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     min-width: 30px;
     text-align: left;
 }
@@ -1774,7 +1774,7 @@ html[dir="rtl"] .topbar-save-group {
     flex-wrap: wrap;
     gap: 20px;
     padding-top: 20px;
-    border-top: 1px solid var(--color-border, #e5e7eb);
+    border-top: 1px solid var(--border-strong, #e5e7eb);
 }
 
 .legend-item {
@@ -1782,7 +1782,7 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     gap: 8px;
     font-size: 14px;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
 }
 
 .legend-color {
@@ -1820,7 +1820,7 @@ html[dir="rtl"] .topbar-save-group {
     justify-content: center;
     align-items: center;
     z-index: 10000;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay, rgba(0, 0, 0, 0.5));
     backdrop-filter: blur(4px);
     overflow-y: auto;
     overflow-x: hidden;
@@ -1842,7 +1842,7 @@ html[dir="rtl"] .topbar-save-group {
     justify-content: center;
     align-items: center;
     z-index: 100450 !important;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: var(--overlay, rgba(0, 0, 0, 0.5));
     backdrop-filter: blur(4px);
     overflow-y: auto;
     overflow-x: hidden;
@@ -1862,10 +1862,10 @@ html[dir="rtl"] .topbar-save-group {
     width: 90%;
     max-height: 90vh;
     overflow-y: auto;
-    background: var(--color-background, #ffffff);
+    background: var(--bg-panel, #ffffff);
     border-radius: 12px;
     padding: 25px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 20px var(--shadow, rgba(0, 0, 0, 0.15));
     display: flex;
     flex-direction: column;
 }
@@ -1876,14 +1876,14 @@ html[dir="rtl"] .topbar-save-group {
     align-items: center;
     margin-bottom: 20px;
     padding-bottom: 15px;
-    border-bottom: 2px solid var(--color-border, #e5e7eb);
+    border-bottom: 2px solid var(--border-strong, #e5e7eb);
 }
 
 .login-header h2 {
     margin: 0;
     font-size: 24px;
     font-weight: 600;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
 }
 
 .close-login-btn {
@@ -1894,30 +1894,30 @@ html[dir="rtl"] .topbar-save-group {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     border-radius: 6px;
     transition: background-color 0.2s;
 }
 
 .close-login-btn:hover {
-    background-color: var(--color-background-soft, #f8f9fa);
+    background-color: var(--bg-subtle, #f8f9fa);
 }
 
 /* Адрес почты в форме подтверждения email */
 .verify-email-address {
     font-size: 15px;
-    color: var(--color-text, #1f2933);
-    background: var(--color-background-soft, #f8f9fa);
-    border: 1px solid var(--color-border, #e5e7eb);
+    color: var(--text-primary, #1f2933);
+    background: var(--bg-subtle, #f8f9fa);
+    border: 1px solid var(--border-strong, #e5e7eb);
     border-radius: 6px;
     padding: 8px 10px !important;
 }
 
 /* Таймер обратного отсчёта кода подтверждения */
 #verifyEmailTimer {
-    background: #fefce8;
-    color: #854d0e;
-    border: 1px solid #fde68a;
+    background: var(--bg-warning, #fefce8);
+    color: var(--text-warning, #854d0e);
+    border: 1px solid var(--border-warning, #fde68a);
     padding: 8px 10px;
     border-radius: 6px;
     font-size: 13px;
@@ -1941,7 +1941,7 @@ html[dir="rtl"] .topbar-save-group {
 .login-message {
     margin: 0 0 20px 0;
     font-size: 14px;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
     text-align: center;
 }
 
@@ -1991,13 +1991,13 @@ html[dir="rtl"] .topbar-save-group {
 .login-form .form-row label {
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
 }
 
 .login-form .auth-input {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid var(--color-border, #dee2e6);
+    border: 1px solid var(--border-strong, #dee2e6);
     border-radius: 6px;
     font-size: 14px;
     transition: border-color 0.2s;
@@ -2051,16 +2051,16 @@ html[dir="rtl"] .topbar-save-group {
 }
 
 .login-form .error-message {
-    background-color: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fecaca;
+    background-color: var(--bg-error, #fee2e2);
+    color: var(--text-error, #991b1b);
+    border: 1px solid var(--border-error, #fecaca);
 }
 
 .login-form .form-note {
     margin-top: 16px;
     text-align: center;
     font-size: 13px;
-    color: var(--color-text-secondary, #6b7280);
+    color: var(--text-secondary, #6b7280);
 }
 
 .login-form .form-note a {
@@ -2111,7 +2111,7 @@ html[dir="rtl"] .topbar-save-group {
     display: block;
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     margin-bottom: 0;
     min-width: auto;
 }
@@ -2133,7 +2133,7 @@ html[dir="rtl"] .topbar-save-group {
 .login-modal-content .language-selector-wrapper .language-selector-inline-label {
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-text, #1f2933);
+    color: var(--text-primary, #1f2933);
     white-space: nowrap;
     margin: 0;
 }
@@ -2202,7 +2202,7 @@ html[dir="rtl"] .topbar-save-group {
     color: var(--color-button-text-yellow);
     font-size: 14px;
     font-weight: 500;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 -4px 12px var(--shadow, rgba(0, 0, 0, 0.15));
     transform: translateY(100%);
     opacity: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;

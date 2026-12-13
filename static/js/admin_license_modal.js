@@ -129,7 +129,7 @@
         apiGet('/api/admin/license/find_user?email=' + encodeURIComponent(email))
             .then(function (data) {
                 if (!data.success || !data.users || data.users.length === 0) {
-                    resultDiv.innerHTML = '<p style="color: #999; font-size: 14px;">Пользователь не найден</p>';
+                    resultDiv.innerHTML = '<p style="color: var(--text-muted, #999); font-size: 14px;">Пользователь не найден</p>';
                     resultDiv.style.display = 'block';
                     return;
                 }
@@ -163,7 +163,7 @@
                 });
             })
             .catch(function () {
-                resultDiv.innerHTML = '<p style="color: #c62828; font-size: 14px;">Ошибка поиска</p>';
+                resultDiv.innerHTML = '<p style="color: var(--text-error, #c62828); font-size: 14px;">Ошибка поиска</p>';
                 resultDiv.style.display = 'block';
             });
     }
@@ -194,7 +194,7 @@
         apiGet('/api/admin/license/history/' + userId)
             .then(function (data) {
                 if (!data.success || !data.history) {
-                    tableWrap.innerHTML = '<p style="color: #999;">Нет данных</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Нет данных</p>';
                     return;
                 }
 
@@ -216,7 +216,7 @@
                     '</table>';
             })
             .catch(function () {
-                tableWrap.innerHTML = '<p style="color: #c62828;">Ошибка загрузки</p>';
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка загрузки</p>';
             });
     }
 
@@ -230,7 +230,7 @@
         apiGet('/api/admin/license/calendar/' + userId)
             .then(function (data) {
                 if (!data.success || !data.calendar) {
-                    tableWrap.innerHTML = '<p style="color: #999;">Нет данных</p>';
+                    tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Нет данных</p>';
                     return;
                 }
 
@@ -249,7 +249,7 @@
                     '</table>';
             })
             .catch(function () {
-                tableWrap.innerHTML = '<p style="color: #c62828;">Ошибка загрузки</p>';
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка загрузки</p>';
             });
     }
 

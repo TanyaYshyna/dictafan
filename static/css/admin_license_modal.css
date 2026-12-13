@@ -16,7 +16,7 @@
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text, #222);
+  color: var(--text-primary, #222);
   margin-bottom: 8px;
 }
 
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  background: var(--color-bg-secondary, #f5f5f5);
+  background: var(--bg-subtle, #f5f5f5);
   border-radius: 8px;
   margin-bottom: 4px;
   cursor: pointer;
@@ -47,7 +47,7 @@
 }
 
 .admin-license-search-result .user-item:hover {
-  background: var(--color-border, #e5e5e5);
+  background: var(--border-strong, #e5e5e5);
 }
 
 .admin-license-search-result .user-item .user-email {
@@ -57,7 +57,7 @@
 
 .admin-license-search-result .user-item .user-name {
   font-size: 12px;
-  color: var(--color-text-secondary, #888);
+  color: var(--text-secondary, #888);
 }
 
 /* --- Форма --- */
@@ -79,13 +79,13 @@
 }
 
 .admin-license-message.success {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: var(--bg-success, #e8f5e9);
+  color: var(--text-success, #2e7d32);
 }
 
 .admin-license-message.error {
-  background: #ffebee;
-  color: #c62828;
+  background: var(--bg-error, #ffebee);
+  color: var(--text-error, #c62828);
 }
 
 /* --- Таблицы --- */
@@ -105,12 +105,12 @@
 .admin-license-table-wrap td {
   padding: 8px 10px;
   text-align: left;
-  border-bottom: 1px solid var(--color-border, #e5e5e5);
+  border-bottom: 1px solid var(--border-strong, #e5e5e5);
 }
 
 .admin-license-table-wrap th {
   font-weight: 600;
-  background: var(--color-bg-secondary, #f5f5f5);
+  background: var(--bg-subtle, #f5f5f5);
   position: sticky;
   top: 0;
 }

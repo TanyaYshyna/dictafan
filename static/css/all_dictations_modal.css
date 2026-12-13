@@ -9,7 +9,7 @@
   width: 100% !important;
   height: calc(100% - var(--topbar-height, 56px) - 5mm) !important;
   z-index: 100150 !important;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--overlay-dark, rgba(0, 0, 0, 0.7));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -24,9 +24,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px var(--shadow-strong, rgba(0, 0, 0, 0.3));
 }
 
 .all-dictations-modal-content .modal-header {
@@ -34,8 +34,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--color-border-light, #dee2e6);
-  background: var(--color-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, #dee2e6);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px 12px 0 0;
   flex-shrink: 0;
   gap: 12px;
@@ -45,7 +45,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -63,7 +63,7 @@
 .all-dictations-modal-icon {
   width: 28px;
   height: 28px;
-  color: #d6d2c4;
+  color: var(--text-muted, #d6d2c4);
   flex-shrink: 0;
 }
 
@@ -83,17 +83,17 @@
 .all-dictations-sort-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   white-space: nowrap;
 }
 
 .all-dictations-sort-select {
   min-width: 160px;
   padding: 7px 10px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--border-strong, #e2e8f0);
   border-radius: 8px;
-  background: var(--color-panel-bg, #fff);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
   font-size: 14px;
   cursor: pointer;
   outline: none;
@@ -106,7 +106,7 @@
 .all-dictations-modal-content .modal-close {
   background: none;
   border: none;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -122,7 +122,7 @@
 }
 
 .all-dictations-modal-content .modal-close:hover {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .all-dictations-modal-body {
@@ -157,7 +157,7 @@
   width: 100%;
   padding: 48px 16px;
   text-align: center;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   font-size: 15px;
 }
 
@@ -166,8 +166,8 @@
   display: flex;
   justify-content: center;
   padding: 12px 24px 16px;
-  border-top: 1px solid var(--color-border-light, #dee2e6);
-  background: var(--color-hover, #f8f9fa);
+  border-top: 1px solid var(--border, #dee2e6);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .all-dictations-more-btn {
@@ -175,10 +175,10 @@
   align-items: center;
   gap: 8px;
   padding: 9px 22px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--border-strong, #e2e8f0);
   border-radius: 10px;
-  background: var(--color-panel-bg, #fff);
-  color: var(--color-text, #1f2933);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -187,7 +187,7 @@
 
 .all-dictations-more-btn:hover:not(:disabled) {
   border-color: var(--color-button-text-yellow, #f9c609);
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
 }
 
 .all-dictations-more-btn:disabled {
@@ -208,9 +208,9 @@
   display: block;
   border-radius: 16px;
   padding: 12px;
-  background: var(--color-panel-bg, #fff);
-  border: 2px solid var(--color-border, #e2e8f0);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  background: var(--bg-panel, #fff);
+  border: 2px solid var(--border-strong, #e2e8f0);
+  box-shadow: 0 4px 20px var(--shadow, rgba(0, 0, 0, 0.06));
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   overflow: visible;
   box-sizing: border-box;
@@ -253,7 +253,7 @@
   margin: 10px 0 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .all-dictations-card .short-meta.short-meta--row {
@@ -284,14 +284,14 @@
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   white-space: nowrap;
 }
 
 .all-dictations-card .short-level {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   white-space: nowrap;
 }
 
@@ -301,7 +301,7 @@
   gap: 4px;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
 }
 
 .all-dictations-card .short-sentences-count i {
@@ -327,13 +327,13 @@
   justify-content: center;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .all-dictations-card-footer .short-action-btn:hover:not(:disabled) {
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   color: var(--color-button-text-yellow, #f9c609);
 }
 
@@ -354,7 +354,7 @@
 .all-dictations-card .short-dikt-number {
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   white-space: nowrap;
 }
 
@@ -370,7 +370,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--overlay, rgba(0, 0, 0, 0.55));
   color: var(--color-star, #f9c609);
   padding: 2px 6px;
   border-radius: 8px;
@@ -404,7 +404,7 @@
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 10px;
   padding: 4px 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 24px var(--shadow-strong, rgba(0, 0, 0, 0.35));
   backdrop-filter: blur(6px);
 }
 
@@ -450,7 +450,7 @@
   position: fixed !important;
   inset: 0 !important;
   z-index: 100300 !important;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: var(--overlay-dark, rgba(0, 0, 0, 0.7));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -465,9 +465,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-hover, #f8f9fa);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px var(--shadow-strong, rgba(0, 0, 0, 0.3));
 }
 
 .all-dictations-text-modal-content .modal-header {
@@ -475,8 +475,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--color-border-light, #dee2e6);
-  background: var(--color-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, #dee2e6);
+  background: var(--bg-hover, #f8f9fa);
   border-radius: 12px 12px 0 0;
   flex-shrink: 0;
   gap: 12px;
@@ -486,7 +486,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -497,7 +497,7 @@
 .all-dictations-text-modal-content .modal-close {
   background: none;
   border: none;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
@@ -513,7 +513,7 @@
 }
 
 .all-dictations-text-modal-content .modal-close:hover {
-  background: var(--color-panel-bg, #fff);
+  background: var(--bg-panel, #fff);
 }
 
 .all-dictations-text-modal-body {
@@ -527,7 +527,7 @@
   align-items: center;
   justify-content: center;
   padding: 32px;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
 }
 
 .all-dictations-text-loading i {
@@ -547,8 +547,8 @@
   flex: 1 1 320px;
   min-width: 280px;
   max-width: 100%;
-  background: var(--color-panel-bg, #fff);
-  border: 1px solid var(--color-border-light, #dee2e6);
+  background: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #dee2e6);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -559,11 +559,11 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  background: var(--color-hover, #f8f9fa);
-  border-bottom: 1px solid var(--color-border-light, #dee2e6);
+  background: var(--bg-hover, #f8f9fa);
+  border-bottom: 1px solid var(--border, #dee2e6);
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
 }
 
 .all-dictations-text-original-badge {
@@ -579,7 +579,7 @@
 
 .all-dictations-text-row {
   padding: 10px 14px;
-  border-bottom: 1px solid var(--color-border-light, #dee2e6);
+  border-bottom: 1px solid var(--border, #dee2e6);
 }
 
 .all-dictations-text-row:last-child {
@@ -589,7 +589,7 @@
 .all-dictations-text-sentence {
   font-size: 15px;
   line-height: 1.5;
-  color: var(--color-text, #1f2933);
+  color: var(--text-primary, #1f2933);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -598,7 +598,7 @@
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -607,6 +607,6 @@
   width: 100%;
   padding: 32px 16px;
   text-align: center;
-  color: var(--color-text-muted, #6b7280);
+  color: var(--text-muted, #6b7280);
   font-size: 15px;
 }

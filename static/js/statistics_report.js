@@ -242,7 +242,7 @@ class StatisticsReport {
         modal.style.cssText = `
             position: fixed; left: 0; top: 0; width: 100%; height: 100%;
             align-items: flex-start; justify-content: center;
-            background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px);
+            background-color: var(--overlay, rgba(0, 0, 0, 0.5)); backdrop-filter: blur(4px);
             overflow: hidden; z-index: 10150; padding-top: 20px;
         `;
 
@@ -274,7 +274,7 @@ class StatisticsReport {
 
         const dateSep = document.createElement('span');
         dateSep.textContent = '—';
-        dateSep.style.cssText = 'font-size: 14px; font-weight: 600; color: rgba(31, 41, 51, 0.7);';
+        dateSep.style.cssText = 'font-size: 14px; font-weight: 600; color: var(--text-secondary, rgba(31, 41, 51, 0.7));';
 
         const dateToInput = document.createElement('input');
         dateToInput.type = 'date';
@@ -990,7 +990,7 @@ class StatisticsReport {
                     ${this.groupBy === 'days' ? `<div style="flex: 0 0 auto; width: 34px; border-radius: 10px; display:flex; align-items:center; justify-content:center; ${dowStyle}">${dow}</div>` : ''}
                     <div class="chart-date" style="text-align:left; min-width: 120px; padding-top: 0;">
                         <div style="font-size: 14px; font-weight: 500; line-height: 1.2;">${this.formatDate(stat.date)}</div>
-                        ${this.groupBy === 'days' && lead > 0 && this._showTime ? `<div style="margin-top: 4px; font-size: 13px; font-weight: 500; color: rgba(31,41,51,0.75); line-height: 1.1;">${timeLabel}</div>` : ''}
+                        ${this.groupBy === 'days' && lead > 0 && this._showTime ? `<div style="margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--text-secondary, rgba(31,41,51,0.75)); line-height: 1.1;">${timeLabel}</div>` : ''}
                     </div>
                     <div class="chart-bars">
                         ${rows.join('') || '<span class="bar-label">—</span>'}
@@ -1034,7 +1034,7 @@ class StatisticsReport {
     getWeekdayBadgeStyle(dateId) {
         try {
             const s = String(dateId || '');
-            if (!/^[0-9]{8}$/.test(s)) return 'background: rgba(31,41,51,0.08); color: rgba(31,41,51,0.75); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+            if (!/^[0-9]{8}$/.test(s)) return 'background: var(--bg-hover, rgba(31,41,51,0.08)); color: var(--text-secondary, rgba(31,41,51,0.75)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
             const y = parseInt(s.substring(0, 4), 10);
             const m = parseInt(s.substring(4, 6), 10) - 1;
             const d = parseInt(s.substring(6, 8), 10);
@@ -1042,14 +1042,14 @@ class StatisticsReport {
             const jsDay = dt.getDay();
             const isWeekend = (jsDay === 0 || jsDay === 6);
             if (isWeekend) {
-                return 'background: rgba(255, 143, 171, 0.28); color: rgba(127, 29, 29, 0.85); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+                return 'background: rgba(255, 143, 171, 0.28); color: var(--text-error, rgba(127, 29, 29, 0.85)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
             }
             const tone = (jsDay % 2 === 0)
-                ? 'background: rgba(31,41,51,0.16); color: rgba(31,41,51,0.85);'
-                : 'background: rgba(31,41,51,0.10); color: rgba(31,41,51,0.80);';
+                ? 'background: var(--bg-hover-panel, rgba(31,41,51,0.16)); color: var(--text-primary, rgba(31,41,51,0.85));'
+                : 'background: var(--bg-subtle, rgba(31,41,51,0.10)); color: var(--text-primary, rgba(31,41,51,0.80));';
             return `${tone} font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;`;
         } catch (e) {
-            return 'background: rgba(31,41,51,0.08); color: rgba(31,41,51,0.75); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+            return 'background: var(--bg-hover, rgba(31,41,51,0.08)); color: var(--text-secondary, rgba(31,41,51,0.75)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
         }
     }
 
@@ -1321,7 +1321,7 @@ class RatingReport {
         modal.style.height = '100%';
         modal.style.alignItems = 'center';
         modal.style.justifyContent = 'center';
-        modal.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        modal.style.backgroundColor = 'var(--overlay, rgba(0, 0, 0, 0.5))';
         modal.style.backdropFilter = 'blur(4px)';
         modal.style.overflow = 'hidden';
         modal.style.zIndex = '10150';
@@ -1650,7 +1650,7 @@ class RatingReport {
             if (r && r.__ellipsis) {
                 return `
                     <div class="chart-row" style="align-items:center; gap: 12px; padding: 10px 12px; opacity: 0.7;">
-                        <div style="min-width: 30px; text-align:right; font-weight: 600; color: rgba(31,41,51,0.75);">…</div>
+                        <div style="min-width: 30px; text-align:right; font-weight: 600; color: var(--text-secondary, rgba(31,41,51,0.75));">…</div>
                         <div style="flex: 1 1 auto; font-size: 14px;">…</div>
                     </div>
                 `;
@@ -1697,8 +1697,8 @@ class RatingReport {
 
             return `
                 <div class="chart-row" style="align-items:center; gap: 12px; ${rowStyle}">
-                    <div style="min-width: 30px; text-align:right; font-weight: 600; color: rgba(31,41,51,0.75);">${rank}</div>
-                    <img src="${avatar}" alt="" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background:#e9eef5; flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/icons/default-avatar-small.svg';">
+                    <div style="min-width: 30px; text-align:right; font-weight: 600; color: var(--text-secondary, rgba(31,41,51,0.75));">${rank}</div>
+                    <img src="${avatar}" alt="" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--bg-subtle, #e9eef5); flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/icons/default-avatar-small.svg';">
                     <div style="flex: 1 1 auto; min-width: 0; display:flex; align-items:center; gap: 12px;">
                         <div style="font-size: 15px; ${nameStyle} overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(name)}</div>
                         <div style="margin-left: auto; display:flex; align-items:center; gap: 12px; flex: 0 0 auto;">
@@ -1974,19 +1974,19 @@ class PlanFactReport {
     getWeekdayBadgeStyle(dateIso) {
         try {
             const s = String(dateIso || '');
-            if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return 'background: rgba(31,41,51,0.08); color: rgba(31,41,51,0.75); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+            if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return 'background: var(--bg-hover, rgba(31,41,51,0.08)); color: var(--text-secondary, rgba(31,41,51,0.75)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
             const dt = new Date(s);
             const jsDay = dt.getDay();
             const isWeekend = (jsDay === 0 || jsDay === 6);
             if (isWeekend) {
-                return 'background: rgba(255, 143, 171, 0.28); color: rgba(127, 29, 29, 0.85); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+                return 'background: rgba(255, 143, 171, 0.28); color: var(--text-error, rgba(127, 29, 29, 0.85)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
             }
             const tone = (jsDay % 2 === 0)
-                ? 'background: rgba(31,41,51,0.16); color: rgba(31,41,51,0.85);'
-                : 'background: rgba(31,41,51,0.10); color: rgba(31,41,51,0.80);';
+                ? 'background: var(--bg-hover-panel, rgba(31,41,51,0.16)); color: var(--text-primary, rgba(31,41,51,0.85));'
+                : 'background: var(--bg-subtle, rgba(31,41,51,0.10)); color: var(--text-primary, rgba(31,41,51,0.80));';
             return `${tone} font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;`;
         } catch (e) {
-            return 'background: rgba(31,41,51,0.08); color: rgba(31,41,51,0.75); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
+            return 'background: var(--bg-hover, rgba(31,41,51,0.08)); color: var(--text-secondary, rgba(31,41,51,0.75)); font-weight: 400; font-size: 13px; line-height: 1; padding-top: 1px;';
         }
     }
 
@@ -2134,8 +2134,8 @@ class PlanFactReport {
                         const url = this.avatarUrlForUser(o.id);
                         const active = Number(o.id) === Number(this.selectedUserId);
                         return `
-                            <button type="button" data-user-id="${o.id}" style="width:100%; display:flex; align-items:center; gap: 10px; padding: 8px 10px; border: 0; background: ${active ? 'rgba(35, 99, 235, 0.08)' : 'transparent'}; border-radius: 10px; cursor: pointer; text-align:left; font-size: 14px; font-weight: 400;">
-                                <img src="${url}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background:#e9eef5; flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/icons/default-avatar-small.svg';">
+                            <button type="button" data-user-id="${o.id}" style="width:100%; display:flex; align-items:center; gap: 10px; padding: 8px 10px; border: 0; background: ${active ? 'var(--bg-info, rgba(35, 99, 235, 0.08))' : 'transparent'}; border-radius: 10px; cursor: pointer; text-align:left; font-size: 14px; font-weight: 400;">
+                                <img src="${url}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg-subtle, #e9eef5); flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/icons/default-avatar-small.svg';">
                                 <span style="overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(o.label)}</span>
                             </button>
                         `;
@@ -2210,7 +2210,7 @@ class PlanFactReport {
         modal.style.height = '100%';
         modal.style.alignItems = 'center';
         modal.style.justifyContent = 'center';
-        modal.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        modal.style.backgroundColor = 'var(--overlay, rgba(0, 0, 0, 0.5))';
         modal.style.backdropFilter = 'blur(4px)';
         modal.style.overflow = 'hidden';
         modal.style.zIndex = '10150';
@@ -2241,12 +2241,12 @@ class PlanFactReport {
                             <div id="planfactUserPicker" style="position: relative; min-width: 220px;">
                                 <button id="planfactUserPickerBtn" type="button" class="group-select" style="width: 100%; display:flex; align-items:center; gap: 10px; justify-content: space-between; font-size: 16px; font-weight: 500;">
                                     <span style="display:flex; align-items:center; gap: 10px; min-width: 0;">
-                                        <img id="planfactUserPickerAvatar" src="" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #e9eef5; flex: 0 0 auto;">
+                                        <img id="planfactUserPickerAvatar" src="" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg-subtle, #e9eef5); flex: 0 0 auto;">
                                         <span id="planfactUserPickerLabel" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
                                     </span>
                                     <i data-lucide="chevron-down" style="width: 18px; height: 18px; flex: 0 0 auto;"></i>
                                 </button>
-                                <div id="planfactUserPickerMenu" style="display:none; position:absolute; left:0; top: calc(100% + 6px); width: 100%; max-height: 300px; overflow:auto; background: #fff; border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); z-index: 5; padding: 6px;"></div>
+                                <div id="planfactUserPickerMenu" style="display:none; position:absolute; left:0; top: calc(100% + 6px); width: 100%; max-height: 300px; overflow:auto; background: var(--bg-surface, #fff); border: 1px solid var(--border, rgba(0,0,0,0.12)); border-radius: 12px; box-shadow: 0 10px 30px var(--shadow, rgba(0,0,0,0.12)); z-index: 5; padding: 6px;"></div>
                             </div>
                             <select id="planfactUserSelect" class="group-select" style="display:none;"></select>
                         </div>
@@ -2581,14 +2581,14 @@ class PlanFactReport {
                 const barDone = 'var(--color-button-yellow, rgb(252, 235, 163))';
 
                 return `
-                    <div data-action="planfact-launch" data-date="${this.escapeHtml(dateLabel)}" data-dictation-id="${this.escapeHtml(String(did || ''))}" data-dictation-lang="${this.escapeHtml(String(langCode || ''))}" data-dictation-title="${this.escapeHtml(String(dictTitleRaw || titleFallback))}" data-dictation-cover-url="${this.escapeHtml(String(coverUrl || ''))}" data-selected-positions="${this.escapeHtml(String(posCsv || ''))}" data-required-completions="${this.escapeHtml(String(req || 0))}" style="display:flex; align-items:flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(31,41,51,0.04); cursor: default;">
-                        <img src="${this.escapeHtml(coverUrl || '/static/data/covers/cover_en.webp')}" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background:#e9eef5; flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/data/covers/cover_en.webp';">
+                    <div data-action="planfact-launch" data-date="${this.escapeHtml(dateLabel)}" data-dictation-id="${this.escapeHtml(String(did || ''))}" data-dictation-lang="${this.escapeHtml(String(langCode || ''))}" data-dictation-title="${this.escapeHtml(String(dictTitleRaw || titleFallback))}" data-dictation-cover-url="${this.escapeHtml(String(coverUrl || ''))}" data-selected-positions="${this.escapeHtml(String(posCsv || ''))}" data-required-completions="${this.escapeHtml(String(req || 0))}" style="display:flex; align-items:flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-hover, rgba(31,41,51,0.04)); cursor: default;">
+                        <img src="${this.escapeHtml(coverUrl || '/static/data/covers/cover_en.webp')}" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--bg-subtle, #e9eef5); flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/data/covers/cover_en.webp';">
                         <div style="flex: 1 1 auto; min-width: 0;">
                             <div style="display:flex; align-items:center; gap: 10px;">
                                 <div style="font-weight: 700; overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">${title}${langCode ? ` · ${this.escapeHtml(String(langCode).trim().toLowerCase())}` : ''}${level ? ` ${level}` : ''}${sentencesLabel ? ` ${sentencesLabel}` : ''}</div>
                                 <span style="margin-left: auto; flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; background: ${badgeBg}; color: ${badgeColor}; font-weight: 700; font-size: 13px;">${badgeText}</span>
                             </div>
-                            <div style="margin-top: 4px; display:flex; gap: 10px; flex-wrap: wrap; color: rgba(31,41,51,0.75); font-size: 13px;">
+                            <div style="margin-top: 4px; display:flex; gap: 10px; flex-wrap: wrap; color: var(--text-secondary, rgba(31,41,51,0.75)); font-size: 13px;">
                                 <span>${group}</span>
                                 <span>${positionsLabel}</span>
                             </div>
@@ -2609,7 +2609,7 @@ class PlanFactReport {
                                     <span style="font-weight: 800;">${audio}</span>
                                 </div>
                             </div>
-                            <div style="display:flex; align-items:center; gap: 8px; color: rgba(31,41,51,0.75); font-size: 13px;">
+                            <div style="display:flex; align-items:center; gap: 8px; color: var(--text-secondary, rgba(31,41,51,0.75)); font-size: 13px;">
                                 <span style="display:inline-block; width: 176px; height: 10px; border-radius: 999px; background: ${barBg}; overflow: hidden;">
                                     <span style="display:block; height: 100%; width: ${ratioPct}%; background: ${barDone};"></span>
                                 </span>
@@ -2622,7 +2622,7 @@ class PlanFactReport {
 
             const extrasHtml = extra.length
                 ? `
-                    <div style="margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(251, 191, 36, 0.10); border: 1px solid rgba(251, 191, 36, 0.25);">
+                    <div style="margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-warning, rgba(251, 191, 36, 0.10)); border: 1px solid var(--border-warning, rgba(251, 191, 36, 0.25));">
                         <div style="font-weight: 700; margin-bottom: 6px;">Другая активность (вне плана)</div>
                         ${extra.map(x => {
                             const did = Number(x && x.dictation_id) || 0;
@@ -2637,8 +2637,8 @@ class PlanFactReport {
                             const corrected = Number(act && act.corrected) || 0;
                             const audio = Number(act && act.audio) || 0;
                             return `
-                                <div style="display:flex; align-items:center; gap: 10px; padding: 6px 0; color: rgba(31,41,51,0.8);">
-                                    <img src="${this.escapeHtml(coverUrl || '/static/data/covers/cover_en.webp')}" alt="" style="width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background:#e9eef5; flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/data/covers/cover_en.webp';">
+                                <div style="display:flex; align-items:center; gap: 10px; padding: 6px 0; color: var(--text-primary, rgba(31,41,51,0.8));">
+                                    <img src="${this.escapeHtml(coverUrl || '/static/data/covers/cover_en.webp')}" alt="" style="width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: var(--bg-subtle, #e9eef5); flex: 0 0 auto;" onerror="this.onerror=null; this.src='/static/data/covers/cover_en.webp';">
                                     <div style="flex: 1 1 auto; min-width: 0; font-weight: 700; overflow:hidden; text-overflow: ellipsis; white-space: nowrap;">${title}${langCode ? ` · ${this.escapeHtml(String(langCode).trim().toLowerCase())}` : ''}${level ? ` ${level}` : ''}</div>
                                     <div style="display:flex; align-items:center; gap: 10px;">
                                         <div style="display:flex; align-items:center; gap: 6px; color: var(--color-button-mint, #aae7e4);">
@@ -2672,7 +2672,7 @@ class PlanFactReport {
                     <div style="display:flex; align-items:center; gap: 10px; margin: 10px 2px;">
                         <span style="display:inline-flex; align-items:center; justify-content:center; min-width: 34px; height: 22px; padding: 0 8px; border-radius: 999px; ${this.getWeekdayBadgeStyle(dateLabel)}">${this.escapeHtml(this.getWeekdayShort(dateLabel))}</span>
                         <div style="font-weight: 800; font-size: 16px;">${this.escapeHtml(dateLabel)}</div>
-                        <div style="flex: 1 1 auto; height: 1px; background: rgba(31,41,51,0.12);"></div>
+                        <div style="flex: 1 1 auto; height: 1px; background: var(--border, rgba(31,41,51,0.12));"></div>
                     </div>
                     ${hasAny ? `${itemsBlock}${extrasHtml}` : ''}
                 </div>
@@ -3999,7 +3999,7 @@ class DictationReport {
         modal.style.cssText = `
             position: fixed; left: 0; top: 0; width: 100%; height: 100%;
             align-items: flex-start; justify-content: center;
-            background-color: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            background-color: var(--overlay, rgba(0,0,0,0.5)); backdrop-filter: blur(4px);
             overflow: hidden; z-index: 10150; padding-top: 20px;
         `;
 
@@ -4035,7 +4035,7 @@ class DictationReport {
 
         const dateSep = document.createElement('span');
         dateSep.textContent = '—';
-        dateSep.style.cssText = 'font-size: 14px; font-weight: 600; color: rgba(31, 41, 51, 0.7);';
+        dateSep.style.cssText = 'font-size: 14px; font-weight: 600; color: var(--text-secondary, rgba(31, 41, 51, 0.7));';
 
         const dateToInput = document.createElement('input');
         dateToInput.type = 'date';
@@ -4312,7 +4312,7 @@ class DictationReport {
             } else {
                 let errMsg = js?.error || this.t('load_error');
                 if (js?.traceback) {
-                    errMsg += '<br><br><pre style="font-size:11px;text-align:left;background:#fdd;padding:8px;border-radius:4px;max-height:300px;overflow:auto;">' + this.escapeHtml(js.traceback) + '</pre>';
+                    errMsg += '<br><br><pre style="font-size:11px;text-align:left;background: var(--bg-error, #fdd);padding:8px;border-radius:4px;max-height:300px;overflow:auto;">' + this.escapeHtml(js.traceback) + '</pre>';
                 }
                 wrapper.innerHTML = `<div class="dictation-report-empty"><p>${errMsg}</p></div>`;
                 console.error('[DictationReport] Ошибка сервера:', js);

@@ -96,13 +96,13 @@
         el.style.top = '24px';
         el.style.transform = 'translateX(-50%)';
         el.style.zIndex = '200500';
-        el.style.background = 'rgba(0,0,0,0.78)';
-        el.style.color = '#fff';
+        el.style.background = 'var(--bg-tooltip, rgba(0,0,0,0.78))';
+        el.style.color = 'var(--text-on-tooltip, #fff)';
         el.style.padding = '10px 14px';
         el.style.borderRadius = '12px';
         el.style.fontSize = '14px';
         el.style.maxWidth = 'min(92vw, 520px)';
-        el.style.boxShadow = '0 10px 30px rgba(0,0,0,0.25)';
+        el.style.boxShadow = '0 10px 30px var(--shadow-strong, rgba(0,0,0,0.25))';
         el.style.userSelect = 'text';
         el.style.cursor = 'pointer';
         el.style.display = 'none';
@@ -201,7 +201,7 @@
 
       if (!sentences.length) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="3" style="padding:10px; color: rgba(0,0,0,0.55);">${escapeHtml(libT('private_library.assignments.no_sentences'))}</td>`;
+        tr.innerHTML = `<td colspan="3" style="padding:10px; color: var(--text-muted, rgba(0,0,0,0.55));">${escapeHtml(libT('private_library.assignments.no_sentences'))}</td>`;
         tbody.appendChild(tr);
         return;
       }
@@ -225,7 +225,7 @@
         const text = String(s.text || '');
 
         const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid rgba(0,0,0,0.06)';
+        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
         tr.innerHTML = `
           <td class="create-assignment-td-num" style="padding:8px 10px;">${escapeHtml(labelNum)}</td>
           <td class="create-assignment-td-check" style="padding:8px 10px;">
@@ -431,7 +431,7 @@
 
       if (!rows.length) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td style="padding:10px; color: rgba(0,0,0,0.55);">Нет упражнений</td>`;
+        tr.innerHTML = `<td style="padding:10px; color: var(--text-muted, rgba(0,0,0,0.55));">Нет упражнений</td>`;
         tbody.appendChild(tr);
         return;
       }

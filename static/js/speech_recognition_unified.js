@@ -983,7 +983,7 @@
           var value = dataArray[i] / 255;
           var barHeight = value * h;
           var x = i * (barWidth + gap);
-          ctx.fillStyle = '#7c5cbf';
+          ctx.fillStyle = 'var(--color-button-text-purple, #7c5cbf)';
           ctx.fillRect(x, h - barHeight, barWidth, barHeight);
         }
       };

@@ -41,14 +41,16 @@ class WaveformCanvas {
 
         // Конфигурация
         this.config = {
-            // Цвета из CSS переменных (палитра --color-waveform-*)
-            waveColor: this.getCSSVariable('--color-waveform-wave-inside'),
-            // regionColor: this.getCSSVariable('--color-waveform-region-overlay'),
-            startMarkerColor: this.getCSSVariable('--color-waveform-marker'),
-            endMarkerColor: this.getCSSVariable('--color-panel-text-purple') || this.getCSSVariable('--color-waveform-marker'),
-            playheadColor: this.getCSSVariable('--color-waveform-playhead'),
-            backgroundColor: this.getCSSVariable('--color-waveform-bg-inside'),
-            panelBgColor: this.getCSSVariable('--color-waveform-bg-outside'),
+            // Цвета заполняются из CSS переменных в reloadThemeColors()
+            // (палитра --color-waveform-*)
+            waveColor: '',
+            regionOverlayColor: '',
+            startMarkerColor: '',
+            endMarkerColor: '',
+            playheadColor: '',
+            backgroundColor: '',
+            panelBgColor: '',
+            playheadTextColor: '',
 
             // Размеры маркеров
             markerWidth: 14,
@@ -57,6 +59,7 @@ class WaveformCanvas {
             // Интерактивные зоны
             hitZoneSize: 16
         };
+        this.reloadThemeColors();
 
         // Обработчики событий
         this.callbacks = {
@@ -115,6 +118,20 @@ class WaveformCanvas {
     }
 
     /**
+     * Перечитать цвета из CSS переменных (вызывается при смене темы)
+     */
+    reloadThemeColors() {
+        this.config.waveColor = this.getCSSVariable('--color-waveform-wave-inside');
+        this.config.regionOverlayColor = this.getCSSVariable('--color-waveform-region-overlay');
+        this.config.startMarkerColor = this.getCSSVariable('--color-waveform-marker');
+        this.config.endMarkerColor = this.getCSSVariable('--color-panel-text-purple') || this.getCSSVariable('--color-waveform-marker');
+        this.config.playheadColor = this.getCSSVariable('--color-waveform-playhead');
+        this.config.backgroundColor = this.getCSSVariable('--color-waveform-bg-inside');
+        this.config.panelBgColor = this.getCSSVariable('--color-waveform-bg-outside');
+        this.config.playheadTextColor = this.getCSSVariable('--color-waveform-marker-dots');
+    }
+
+    /**
      * Инициализация canvas и настройка
      */
     init() {
@@ -139,6 +156,13 @@ class WaveformCanvas {
 
         // Настраиваем обработчики событий
         this.setupEventListeners();
+
+        // Перечитываем цвета при смене темы и перерисовываем волну
+        this._onThemeChanged = () => {
+            this.reloadThemeColors();
+            this.render();
+        };
+        document.addEventListener('theme-changed', this._onThemeChanged);
 
         // Первоначальная отрисовка
         this.render();
@@ -629,42 +653,60 @@ class WaveformCanvas {
     }
 
     /**
+     * Заменить/добавить альфа-канал в цвет (hex или rgb/rgba).
+     * Возвращает rgba()-строку.
+     */
+    _withAlpha(color, alpha) {
+        if (!color) return `rgba(248, 205, 70, ${alpha})`;
+        const rgb = this._parseColor(color);
+        if (!rgb) return color;
+        return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+    }
+
+    /**
+     * Разобрать цвет в {r, g, b} или null.
+     * Поддерживает форматы: rgb/rgba(...), #rgb, #rrggbb, #rrggbbaa
+     */
+    _parseColor(color) {
+        const rgbMatch = String(color).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (rgbMatch) {
+            return {
+                r: parseInt(rgbMatch[1]),
+                g: parseInt(rgbMatch[2]),
+                b: parseInt(rgbMatch[3])
+            };
+        }
+
+        const hex = String(color).replace('#', '');
+        if (hex.length >= 6) {
+            return {
+                r: parseInt(hex.substring(0, 2), 16),
+                g: parseInt(hex.substring(2, 4), 16),
+                b: parseInt(hex.substring(4, 6), 16)
+            };
+        }
+        if (hex.length === 3) {
+            return {
+                r: parseInt(hex[0] + hex[0], 16),
+                g: parseInt(hex[1] + hex[1], 16),
+                b: parseInt(hex[2] + hex[2], 16)
+            };
+        }
+        return null;
+    }
+
+    /**
      * Затемнить цвет на заданную величину (0 = без изменений, 1 = чёрный)
      * Поддерживает форматы: rgb/rgba(...), #rgb, #rrggbb, #rrggbbaa
      */
     _darkenColor(color, amount) {
-        let r, g, b;
+        const rgb = this._parseColor(color);
+        if (!rgb) return color;
 
-        // Парсим rgb/rgba строку
-        const rgbMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        if (rgbMatch) {
-            r = parseInt(rgbMatch[1]);
-            g = parseInt(rgbMatch[2]);
-            b = parseInt(rgbMatch[3]);
-        } else {
-            // Парсим hex (#rgb, #rrggbb, #rrggbbaa)
-            const hex = color.replace('#', '');
-            if (hex.length >= 6) {
-                r = parseInt(hex.substring(0, 2), 16);
-                g = parseInt(hex.substring(2, 4), 16);
-                b = parseInt(hex.substring(4, 6), 16);
-            } else if (hex.length === 3) {
-                r = parseInt(hex[0] + hex[0], 16);
-                g = parseInt(hex[1] + hex[1], 16);
-                b = parseInt(hex[2] + hex[2], 16);
-            } else {
-                return color;
-            }
-        }
-
-        if (r !== undefined && g !== undefined && b !== undefined) {
-            r = Math.max(0, Math.round(r * (1 - amount)));
-            g = Math.max(0, Math.round(g * (1 - amount)));
-            b = Math.max(0, Math.round(b * (1 - amount)));
-            return `rgb(${r}, ${g}, ${b})`;
-        }
-
-        return color;
+        const r = Math.max(0, Math.round(rgb.r * (1 - amount)));
+        const g = Math.max(0, Math.round(rgb.g * (1 - amount)));
+        const b = Math.max(0, Math.round(rgb.b * (1 - amount)));
+        return `rgb(${r}, ${g}, ${b})`;
     }
 
     /**
@@ -720,7 +762,7 @@ class WaveformCanvas {
         const regionWidth = endX - startX;
 
         // Жёлтый прямоугольник на всю высоту (цвет --color-waveform-region-overlay, 15% opacity)
-        this.ctx.fillStyle = 'rgba(248, 205, 70, 0.15)';
+        this.ctx.fillStyle = this._withAlpha(this.config.regionOverlayColor, 0.15);
         this.ctx.fillRect(startX, 0, regionWidth, this.height);
     }
 
@@ -849,7 +891,7 @@ class WaveformCanvas {
         this.ctx.fill();
 
         // Текст времени
-        this.ctx.fillStyle = '#fff';
+        this.ctx.fillStyle = this.config.playheadTextColor || '#fff';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(timeText, x, labelY + labelHeight / 2);

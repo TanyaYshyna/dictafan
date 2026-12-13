@@ -556,7 +556,7 @@ function renderGroupsTable() {
     if (groups.length === 0) {
         const empty = document.createElement('div');
         empty.style.padding = '12px';
-        empty.style.color = '#666';
+        empty.style.color = 'var(--text-secondary, #666)';
         empty.textContent = profileT('profile.groups.table.empty', null, 'Пока нет групп');
         table.appendChild(empty);
         return;
@@ -804,7 +804,7 @@ function renderStudentsTable(students) {
     if (!groupsUiState.selectedGroupId) {
         const empty = document.createElement('div');
         empty.style.padding = '12px';
-        empty.style.color = '#666';
+        empty.style.color = 'var(--text-secondary, #666)';
         empty.textContent = profileT('profile.groups.details.select_left', null, 'Выбери группу слева');
         table.appendChild(empty);
         return;
@@ -813,7 +813,7 @@ function renderStudentsTable(students) {
     if (!Array.isArray(students) || students.length === 0) {
         const empty = document.createElement('div');
         empty.style.padding = '12px';
-        empty.style.color = '#666';
+        empty.style.color = 'var(--text-secondary, #666)';
         empty.textContent = profileT('profile.groups.students.empty', null, 'Пока нет учеников');
         table.appendChild(empty);
         return;
@@ -1675,7 +1675,7 @@ function initializeLanguageSelector() {
 
     } catch (error) {
         console.error('❌ Ошибка инициализации LanguageSelector:', error);
-        nativeContainer.innerHTML = '<div style="padding:10px;background:#f8f9fa;border-radius:5px;text-align:center;"><p style="color:#dc3545;">Ошибка загрузки языковых настроек</p></div>';
+        nativeContainer.innerHTML = '<div style="padding:10px;background:var(--bg-subtle, #f8f9fa);border-radius:5px;text-align:center;"><p style="color:var(--text-error, #dc3545);">Ошибка загрузки языковых настроек</p></div>';
         learningContainer.innerHTML = nativeContainer.innerHTML;
     }
 }
@@ -1731,7 +1731,7 @@ function initializeLanguageModelsSelector() {
         window.languageModelsSelector = languageModelsSelector;
     } catch (error) {
         console.error('❌ Ошибка инициализации LanguageModelsSelector:', error);
-        container.innerHTML = '<div style="padding:20px;background:#f8f9fa;border-radius:5px;text-align:center;"><p style="color:#dc3545;">Ошибка загрузки настроек моделей</p></div>';
+        container.innerHTML = '<div style="padding:20px;background:var(--bg-subtle, #f8f9fa);border-radius:5px;text-align:center;"><p style="color:var(--text-error, #dc3545);">Ошибка загрузки настроек моделей</p></div>';
     }
 }
 
@@ -2090,7 +2090,7 @@ async function initializeAudioSettings() {
 
     } catch (error) {
         console.error(profileT('profile.audio.errors.init_failed', null, '❌ Ошибка инициализации AudioSettingsPanel:'), error);
-        container.innerHTML = '<div style="padding:20px;background:#f8f9fa;border-radius:5px;text-align:center;"><p style="color:#dc3545;">' + profileT('profile.audio.errors.load_failed', null, 'Ошибка загрузки настроек аудио') + '</p></div>';
+        container.innerHTML = '<div style="padding:20px;background:var(--bg-subtle, #f8f9fa);border-radius:5px;text-align:center;"><p style="color:var(--text-error, #dc3545);">' + profileT('profile.audio.errors.load_failed', null, 'Ошибка загрузки настроек аудио') + '</p></div>';
     }
 }
 
@@ -2880,7 +2880,7 @@ function bindProfileTestRecording() {
     }
 
     var setStatus = function(text, color) {
-        if (color === undefined) color = '#666';
+        if (color === undefined) color = 'var(--text-secondary, #666)';
         statusEl.textContent = text || '';
         statusEl.style.color = color;
     };
@@ -2921,21 +2921,21 @@ function bindProfileTestRecording() {
                     var res = await profileTestRec.stopRecording('manual');
                     if (res && res.text) {
                         setResult(res.text);
-                        setStatus('Готово', '#1b7f3a');
+                        setStatus('Готово', 'var(--text-success, #1b7f3a)');
                     } else {
                         setResult('');
-                        setStatus('Пустой результат', '#b00020');
+                        setStatus('Пустой результат', 'var(--text-error, #b00020)');
                     }
                 }
             } catch (e) {
-                setStatus('Не удалось остановить запись', '#b00020');
+                setStatus('Не удалось остановить запись', 'var(--text-error, #b00020)');
             }
             stopAndCleanup();
             return;
         }
 
         if (!window.UnifiedSpeechRecognition) {
-            setStatus('UnifiedSpeechRecognition не загружен', '#b00020');
+            setStatus('UnifiedSpeechRecognition не загружен', 'var(--text-error, #b00020)');
             return;
         }
 
@@ -2963,7 +2963,7 @@ function bindProfileTestRecording() {
             profileTestRec.callbacks.onError = function(err) {
                 try {
                     var msg = (err && err.message) ? String(err.message) : (err && err.error) ? String(err.error) : 'Помилка розпізнавання';
-                    setStatus(msg, '#b00020');
+                    setStatus(msg, 'var(--text-error, #b00020)');
                 } catch (e) {}
                 stopAndCleanup();
             };
@@ -2989,10 +2989,10 @@ function bindProfileTestRecording() {
                             profileTestRec.stopRecording('timeout').then(function(res) {
                                 if (res && res.text) {
                                     setResult(res.text);
-                                    setStatus('Готово', '#1b7f3a');
+                                    setStatus('Готово', 'var(--text-success, #1b7f3a)');
                                 } else {
                                     setResult('');
-                                    setStatus('Пустой результат', '#b00020');
+                                    setStatus('Пустой результат', 'var(--text-error, #b00020)');
                                 }
                                 stopAndCleanup();
                             }).catch(function() {
@@ -3007,7 +3007,7 @@ function bindProfileTestRecording() {
         } catch (e) {
             stopAndCleanup();
             var msg = (e && e.message) ? String(e.message) : 'Не вдалося почати запис';
-            setStatus(msg, '#b00020');
+            setStatus(msg, 'var(--text-error, #b00020)');
         }
     };
 
