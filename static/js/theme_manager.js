@@ -27,6 +27,32 @@ window.ThemeManager = (function () {
     return attr === 'dark' ? 'dark' : 'light';
   }
 
+  /* Подменяет векторный логотип на светлую/тёмную версию (logo.svg/logo_dark.svg,
+     logo_min.svg/logo_min_dark.svg). Срабатывает для всех <img>, чей src указывает
+     на /static/icons/logo*. Это покрывает шапку, модалки и прочие места без правки
+     каждого шаблона. */
+  function syncLogoImages(theme) {
+    try {
+      var wantDark = theme === 'dark';
+      var imgs = document.querySelectorAll('img[src*="/static/icons/logo"]');
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        var src = img.getAttribute('src') || '';
+        var isDark = src.indexOf('_dark') !== -1;
+        var next = src;
+        if (wantDark && !isDark) {
+          next = src.replace('logo_min.svg', 'logo_min_dark.svg').replace('logo.svg', 'logo_dark.svg');
+        } else if (!wantDark && isDark) {
+          next = src.replace('logo_min_dark.svg', 'logo_min.svg').replace('logo_dark.svg', 'logo.svg');
+        }
+        if (next !== src) {
+          img.setAttribute('src', next);
+        }
+      }
+    } catch (e) {
+    }
+  }
+
   function apply(theme) {
     var t = (theme === 'dark') ? 'dark' : 'light';
     try {
@@ -37,6 +63,7 @@ window.ThemeManager = (function () {
       localStorage.setItem(KEY, t);
     } catch (e) {
     }
+    syncLogoImages(t);
     try {
       document.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: t } }));
     } catch (e) {
@@ -59,6 +86,7 @@ window.ThemeManager = (function () {
       document.documentElement.setAttribute('data-theme', theme);
     } catch (e) {
     }
+    syncLogoImages(theme);
     return theme;
   }
 

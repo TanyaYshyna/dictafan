@@ -1636,7 +1636,7 @@ html[dir="rtl"] #dictationModal .audio-players-wrapper {
 }
 
 #dictationModal .word-correct {
-  color: black;
+  color: var(--text-primary, #1f2933);
 }
 
 #dictationModal .word-missing {
