@@ -1839,7 +1839,13 @@
           }
           
           // Переходим на следующее предложение, которое ещё не закрыто (нет звезды или не закрыт микрофон)
+          const prevIdx = session.currentSelectedIndex != null ? session.currentSelectedIndex : 0;
           goNextIncomplete(session);
+          const newIdx = session.currentSelectedIndex != null ? session.currentSelectedIndex : 0;
+          // Если перейти некуда (индекс не изменился) — ничего не делаем:
+          // не перерисовываем предложение и не сбрасываем записанное аудио
+          // (важно после закрытия модалки победы крестиком на последнем предложении).
+          if (newIdx === prevIdx) return;
           try { resetSentenceUiFromSession(session); } catch (e00) {}
           // Запоминаем время старта нового предложения
           try { _initSentenceTime(session); } catch (e0it) {}
@@ -4010,15 +4016,15 @@
       try {
         if (allCompleted && dictationModalState.dictationStarted && !dictationModalState._completionShown) {
           if (!isStartModalOpen()) {
-            // Победа по полному завершению диктанта показывается ТОЛЬКО по кнопке
-            // «Далее» (см. window.nextSentence). Здесь, при выполнении последнего
-            // действия (звезда/аудио), мы намеренно НЕ открываем модалку победы:
-            // пользователь должен успеть сохранить/отправить аудио последнего
-            // предложения (кнопки play/save/telegram) до фанфар.
-            //
-            // Если же выполнены только выбранные предложения (но не весь диктант),
-            // проставляем completed/checked и показываем модалку выбора предложений.
-            if (!allDictationCompleted) {
+            // Полное завершение диктанта — показываем окно победы сразу.
+            // Кнопка-крестик в модалке позволяет закрыть её без сброса текущего
+            // задания, поэтому пользователь может сохранить/отправить последнее аудио.
+            if (allDictationCompleted) {
+              dictationModalState._completionShown = true;
+              showCompletionModal();
+            } else {
+              // Если выполнены только выбранные предложения (но не весь диктант),
+              // проставляем completed/checked и показываем модалку выбора предложений.
               dictationModalState._completionShown = true;
               try {
                 _markCompletedAndShowStartModal(session);
