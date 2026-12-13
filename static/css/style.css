@@ -448,7 +448,15 @@ body.dictation-vk-enabled #userInput.text-input {
      width: 20px;
      height: 20px;
  }
-
+ 
+/* Выравнивание поля ввода арабского диктанта по правому краю.
+   Только text-align (БЕЗ direction, БЕЗ unicode-bidi и БЕЗ атрибута dir):
+   это не меняет направление текста в contenteditable, поэтому macOS/Chrome
+   не переключает системную раскладку и не сокращает список источников ввода. */
+#dictationModal:has(#dictation-data[data-language-original^="ar" i]) #userInput {
+    text-align: right;
+}
+ 
 
 
 select {
