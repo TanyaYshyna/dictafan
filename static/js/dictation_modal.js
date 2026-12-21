@@ -48,6 +48,8 @@
     // Используется в renderModalCover, чтобы в шапке показывать именно
     // кастомную обложку (версионированный cover_filename), а не заглушку по языку.
     coverUrl: '',
+    // Описание грамматики (HTML с whitelist b/i/u/span), из кеша/сервера
+    grammarDescription: '',
     // Инстанс languageSelector для флагов в шапке
     _headerLangPairSelector: null,
     // Начальный язык перевода, вычисленный в renderModalLangPair (применяется к сессии после её создания)
@@ -5755,6 +5757,7 @@
       return {
         sentences,
         author_materials_url: cached && cached.author_materials_url ? String(cached.author_materials_url) : null,
+        grammar_description: cached && cached.grammar_description ? String(cached.grammar_description) : null,
         title: cached && cached.title ? String(cached.title) : null,
         updated_at: cached && cached.updated_at ? String(cached.updated_at) : null,
       };
@@ -5816,6 +5819,7 @@
         sentences,
         audio_user_shared: (data && data.audio_user_shared) ? String(data.audio_user_shared) : null,
         author_materials_url: (data && data.author_materials_url) ? String(data.author_materials_url) : null,
+        grammar_description: (data && data.grammar_description) ? String(data.grammar_description) : null,
         title: (data && data.title) ? String(data.title) : null,
         updated_at: (data && data.updated_at) ? String(data.updated_at) : null,
         updatedAt: Date.now(),
@@ -5876,6 +5880,9 @@
     // чтобы диктант открывался офлайн с теми же метаданными, что и онлайн.
     try {
       if (cachedMeta) {
+        if (cachedMeta.grammar_description && !dictationModalState.grammarDescription) {
+          _applyGrammarDescription(String(cachedMeta.grammar_description));
+        }
         if (cachedMeta.author_materials_url && !dictationModalState.authorMaterialsUrl) {
           dictationModalState.authorMaterialsUrl = String(cachedMeta.author_materials_url);
           const dictationData = document.getElementById('dictation-data');
@@ -5913,6 +5920,9 @@
             const freshMeta = await loadSentencesFromIndexedDb({ dictationId });
             sentences = freshMeta && Array.isArray(freshMeta.sentences) ? freshMeta.sentences : sentences;
             if (freshMeta) {
+              if (freshMeta.grammar_description) {
+                _applyGrammarDescription(String(freshMeta.grammar_description));
+              }
               if (freshMeta.author_materials_url) {
                 dictationModalState.authorMaterialsUrl = String(freshMeta.author_materials_url);
                 const dd = document.getElementById('dictation-data');
@@ -6635,6 +6645,18 @@
         dictationModalState.coverUrl = coverUrl;
       } catch (e) {
         dictationModalState.coverUrl = '';
+      }
+
+      // Сбрасываем описание грамматики, чтобы оно не «протекало» между диктантами.
+      // Актуальное значение придёт из кеша/сервера в ensureDictationContentLoadedToRuntime.
+      try {
+        dictationModalState.grammarDescription = '';
+        const gBtn = document.getElementById('dictationGrammarInfoBtn');
+        if (gBtn) gBtn.style.display = 'none';
+        const gBody = document.getElementById('dictationGrammarInfoBody');
+        if (gBody) gBody.innerHTML = '';
+        _closeGrammarInfoPopup();
+      } catch (e) {
       }
 
       try {
@@ -8762,7 +8784,55 @@
     }
   }
  
+  function _applyGrammarDescription(html) {
+    dictationModalState.grammarDescription = String(html || '');
+    const btn = document.getElementById('dictationGrammarInfoBtn');
+    const body = document.getElementById('dictationGrammarInfoBody');
+    if (body) {
+      body.innerHTML = dictationModalState.grammarDescription;
+    }
+    if (btn) {
+      btn.style.display = dictationModalState.grammarDescription ? '' : 'none';
+    }
+  }
+
+  function _openGrammarInfoPopup() {
+    const popup = document.getElementById('dictationGrammarInfoPopup');
+    if (!popup) return;
+    popup.style.display = 'flex';
+  }
+
+  function _closeGrammarInfoPopup() {
+    const popup = document.getElementById('dictationGrammarInfoPopup');
+    if (!popup) return;
+    popup.style.display = 'none';
+  }
+
   function bindHeaderButtons() {
+    const grammarBtn = document.getElementById('dictationGrammarInfoBtn');
+    if (grammarBtn && grammarBtn.dataset.bound !== '1') {
+      grammarBtn.dataset.bound = '1';
+      grammarBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.getElementById('dictationGrammarInfoPopup') && document.getElementById('dictationGrammarInfoPopup').style.display !== 'none') {
+          _closeGrammarInfoPopup();
+        } else {
+          _openGrammarInfoPopup();
+        }
+      });
+    }
+
+    const grammarCloseBtn = document.getElementById('dictationGrammarInfoCloseBtn');
+    if (grammarCloseBtn && grammarCloseBtn.dataset.bound !== '1') {
+      grammarCloseBtn.dataset.bound = '1';
+      grammarCloseBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        _closeGrammarInfoPopup();
+      });
+    }
+
     const closeBtn = document.getElementById('dictationModalCloseBtn');
     if (closeBtn && closeBtn.dataset.bound !== '1') {
       closeBtn.dataset.bound = '1';

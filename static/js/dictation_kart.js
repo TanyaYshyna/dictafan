@@ -225,6 +225,7 @@ window.DictationKart = window.DictationKart || {
       audio_user_shared: (data && data.audio_user_shared) ? String(data.audio_user_shared) : null,
       audio_order: (data && data.audio_order) ? String(data.audio_order) : '',
       author_materials_url: (data && data.author_materials_url) ? String(data.author_materials_url) : null,
+      grammar_description: (data && data.grammar_description) ? String(data.grammar_description) : null,
       title: (data && data.title) ? String(data.title) : null,
       updated_at: (data && data.updated_at) ? String(data.updated_at) : null,
     };
@@ -246,6 +247,7 @@ window.DictationKart = window.DictationKart || {
           sentences: cached.sentences,
           audio_user_shared: cached.audio_user_shared || null,
           author_materials_url: cached.author_materials_url || null,
+          grammar_description: cached.grammar_description || null,
           title: cached.title || null,
           updated_at: cached.updated_at || null,
         };
@@ -259,6 +261,7 @@ window.DictationKart = window.DictationKart || {
             sentences: anonCached.sentences,
             audio_user_shared: anonCached.audio_user_shared || null,
             author_materials_url: anonCached.author_materials_url || null,
+            grammar_description: anonCached.grammar_description || null,
             title: anonCached.title || null,
             updated_at: anonCached.updated_at || null,
           };
@@ -462,6 +465,7 @@ window.DictationKart = window.DictationKart || {
         const sentences = sentencesResp.sentences;
         const sharedAudioFilename = sentencesResp.audio_user_shared;
         const authorMaterialsUrl = sentencesResp.author_materials_url || null;
+        const grammarDescription = sentencesResp.grammar_description || null;
         const title = sentencesResp.title || null;
         const serverUpdatedAt = sentencesResp.updated_at || null;
         const keysToWrite = new Set();
@@ -488,6 +492,7 @@ window.DictationKart = window.DictationKart || {
             sentences,
             audio_user_shared: sharedAudioFilename || null,
             author_materials_url: authorMaterialsUrl,
+            grammar_description: grammarDescription,
             title,
             updated_at: serverUpdatedAt,
             updatedAt,
@@ -535,6 +540,7 @@ window.DictationKart = window.DictationKart || {
           const sentences = sentencesResp.sentences;
           const sharedAudioFilename = sentencesResp.audio_user_shared;
           const authorMaterialsUrl = sentencesResp.author_materials_url || null;
+          const grammarDescription = sentencesResp.grammar_description || null;
           const title = sentencesResp.title || null;
           const serverUpdatedAt = sentencesResp.updated_at || null;
           const keysToWrite = new Set();
@@ -561,6 +567,7 @@ window.DictationKart = window.DictationKart || {
               sentences,
               audio_user_shared: sharedAudioFilename || null,
               author_materials_url: authorMaterialsUrl,
+              grammar_description: grammarDescription,
               title,
               updated_at: serverUpdatedAt,
               updatedAt,
@@ -1189,6 +1196,7 @@ window.DictationKart = window.DictationKart || {
                   level: level,
                   coverUrl: coverUrl,
                   authorMaterialsUrl: authorMaterialsUrl,
+                  grammarDescription: result ? result.grammar_description : null,
                   is_dialog: isDialog,
                   is_first_load: isFirstLoad,
                   sentences: (result && Array.isArray(result.sentences)) ? result.sentences : [],

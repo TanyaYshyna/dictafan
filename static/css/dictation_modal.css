@@ -2936,3 +2936,66 @@ html[dir="rtl"] #dictationModal .audio-players-wrapper {
     animation: none;
   }
 }
+
+/* ===== Всплывашка «Грамматика» в модалке диктанта ===== */
+.dictation-grammar-popup {
+  position: fixed;
+  top: 64px;
+  right: 20px;
+  z-index: 9999;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 40px));
+  max-height: calc(100vh - 120px);
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.dictation-grammar-popup__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.dictation-grammar-popup__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary, #111827);
+}
+
+.dictation-grammar-popup__body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary, #111827);
+  word-wrap: break-word;
+}
+
+.dictation-grammar-content b,
+.dictation-grammar-content strong {
+  font-weight: 700;
+}
+
+.dictation-grammar-content i,
+.dictation-grammar-content em {
+  font-style: italic;
+}
+
+.dictation-grammar-content u {
+  text-decoration: underline;
+}
+
+/* Размеры и цвета описания грамматики (общие классы, используются в попапе «Грамматика») */
+.g-size-s { font-size: 0.82em; }
+.g-size-m { font-size: 1em; }
+.g-size-l { font-size: 1.28em; }
+
+.g-color-red { color: #e53935; }
+.g-color-green { color: #43a047; }
+.g-color-blue { color: #1e88e5; }
+.g-color-purple { color: #8e24aa; }

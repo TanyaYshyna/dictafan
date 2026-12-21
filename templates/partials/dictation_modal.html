@@ -25,6 +25,9 @@
         </div>
 
         <div class="dictation-modal__header-actions">
+          <button id="dictationGrammarInfoBtn" class="topbar-icon-btn" type="button" title="Грамматика" aria-label="Грамматика" style="display:none;">
+            <i data-lucide="info"></i>
+          </button>
           <button id="openDictationSettingsBtn" class="topbar-icon-btn" type="button" title="Настройки" aria-label="Настройки">
             <i data-lucide="settings"></i>
           </button>
@@ -33,6 +36,16 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <div id="dictationGrammarInfoPopup" class="dictation-grammar-popup" style="display:none;" role="dialog" aria-label="Описание грамматики">
+      <div class="dictation-grammar-popup__header">
+        <span class="dictation-grammar-popup__title">Грамматика</span>
+        <button type="button" id="dictationGrammarInfoCloseBtn" class="topbar-icon-btn" title="Закрыть" aria-label="Закрыть">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="dictationGrammarInfoBody" class="dictation-grammar-popup__body dictation-grammar-content"></div>
     </div>
 
     <div id="dictationModalBody" class="dictation-modal__body">

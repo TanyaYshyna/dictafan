@@ -200,6 +200,9 @@ async function _refreshDictationCacheAfterSave(sentencesPayload) {
       var title = (state.config && state.config.title)
         ? String(state.config.title)
         : null;
+      var grammarDescription = (state.config && state.config.grammarDescription)
+        ? String(state.config.grammarDescription)
+        : null;
       for (var i = 0; i < keysToWrite.length; i++) {
         await idb.idbPut('dictations', {
           key: keysToWrite[i],
@@ -207,6 +210,7 @@ async function _refreshDictationCacheAfterSave(sentencesPayload) {
           sentences: sentencesPayload,
           author_materials_url: authorMaterialsUrl,
           title: title,
+          grammar_description: grammarDescription,
           updated_at: serverUpdatedAt,
           updatedAt: updatedAt,
         });
@@ -3001,6 +3005,196 @@ function _initFormFields() {
       state.config.translationLanguage
     );
   }
+
+  _initGrammarDescription();
+}
+
+/* ===== Описание грамматики: whitelist-санитайзер + тулбар ===== */
+
+var GRAMMAR_ALLOWED_TAGS = { B: 1, I: 1, U: 1, SPAN: 1, BR: 1, DIV: 1, P: 1 };
+var GRAMMAR_ALLOWED_CLASSES = {
+  'g-size-l': 1,
+  'g-size-m': 1,
+  'g-size-s': 1,
+  'g-color-red': 1,
+  'g-color-green': 1,
+  'g-color-blue': 1,
+  'g-color-purple': 1,
+};
+
+/**
+ * Пересобирает HTML описания грамматики через DOM, оставляя только
+ * разрешённые теги (b/i/u/span/br/div/p) и разрешённые классы span.
+ * Текст всегда экранируется, запрещённые теги отбрасываются (их дети
+ * поднимаются наверх), атрибуты (href, style, onclick и т.п.) вырезаются.
+ */
+function _sanitizeGrammarHtml(html) {
+  var src = document.createElement('div');
+  try {
+    var parsed = new DOMParser().parseFromString('<div id="__groot">' + (html || '') + '</div>', 'text/html');
+    src = parsed.getElementById('__groot') || src;
+  } catch (e) {
+    // При ошибке парсинга экранируем как обычный текст
+    var fallback = document.createElement('div');
+    fallback.appendChild(document.createTextNode(String(html || '')));
+    return fallback.innerHTML;
+  }
+
+  var dest = document.createElement('div');
+  _sanitizeGrammarNode(src, dest);
+  return dest.innerHTML;
+}
+
+function _sanitizeGrammarNode(src, dest) {
+  for (var i = 0; i < src.childNodes.length; i++) {
+    var node = src.childNodes[i];
+    if (node.nodeType === 3) {
+      dest.appendChild(document.createTextNode(node.nodeValue));
+    } else if (node.nodeType === 1) {
+      var tag = node.tagName.toUpperCase();
+      if (tag === 'BR') {
+        dest.appendChild(document.createElement('br'));
+        continue;
+      }
+      if (!GRAMMAR_ALLOWED_TAGS[tag]) {
+        // Запрещённый тег — поднимаем детей наверх
+        _sanitizeGrammarNode(node, dest);
+        continue;
+      }
+      var el = document.createElement(tag.toLowerCase());
+      if (tag === 'SPAN') {
+        var classes = String(node.getAttribute('class') || '').split(/\s+/);
+        var kept = [];
+        for (var c = 0; c < classes.length; c++) {
+          if (GRAMMAR_ALLOWED_CLASSES[classes[c]]) kept.push(classes[c]);
+        }
+        if (kept.length) el.className = kept.join(' ');
+      }
+      _sanitizeGrammarNode(node, el);
+      dest.appendChild(el);
+    }
+  }
+}
+
+function _getGrammarEditor() {
+  return document.getElementById('dictationEditorModalGrammarDescription');
+}
+
+function _getGrammarToolbar() {
+  return document.getElementById('dictationEditorModalGrammarToolbar');
+}
+
+function _syncGrammarFromEditor() {
+  var editor = _getGrammarEditor();
+  if (!editor) return;
+  var raw = _sanitizeGrammarHtml(editor.innerHTML);
+  if (state.config) {
+    state.config.grammarDescription = raw || null;
+  }
+  _setDirtyFlags({ db: true });
+}
+
+function _findGrammarSpanAncestor(node, className) {
+  var editor = _getGrammarEditor();
+  var el = (node && node.nodeType === 1) ? node : (node ? node.parentNode : null);
+  while (el && el !== editor) {
+    if (el.tagName === 'SPAN' && el.className === className) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+
+function _unwrapGrammarSpan(span) {
+  var parent = span.parentNode;
+  if (!parent) return;
+  while (span.firstChild) {
+    parent.insertBefore(span.firstChild, span);
+  }
+  parent.removeChild(span);
+}
+
+/**
+ * Оборачивает текущее выделение в <span class="..."> (size/color).
+ * Если выделение уже полностью внутри span с тем же классом — снимает его.
+ */
+function _wrapGrammarSelection(className) {
+  var editor = _getGrammarEditor();
+  var sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  var range = sel.getRangeAt(0);
+  if (!editor || !editor.contains(range.commonAncestorContainer)) return;
+  if (range.collapsed) return;
+
+  var existing = _findGrammarSpanAncestor(range.commonAncestorContainer, className);
+  if (existing) {
+    _unwrapGrammarSpan(existing);
+    return;
+  }
+
+  var contents = range.extractContents();
+  var span = document.createElement('span');
+  span.className = className;
+  span.appendChild(contents);
+  range.insertNode(span);
+
+  sel.removeAllRanges();
+  var newRange = document.createRange();
+  newRange.selectNodeContents(span);
+  sel.addRange(newRange);
+}
+
+function _execGrammarAction(action) {
+  var editor = _getGrammarEditor();
+  if (!editor) return;
+
+  if (action === 'bold' || action === 'italic' || action === 'underline') {
+    editor.focus();
+    try {
+      document.execCommand(action, false, null);
+    } catch (e) { }
+  } else if (action === 'size-s' || action === 'size-m' || action === 'size-l') {
+    _wrapGrammarSelection('g-' + action);
+  } else if (action === 'color-red' || action === 'color-green' || action === 'color-blue' || action === 'color-purple') {
+    _wrapGrammarSelection('g-' + action);
+  }
+
+  _syncGrammarFromEditor();
+}
+
+function _initGrammarDescription() {
+  if (!state.config) return;
+  var editor = _getGrammarEditor();
+  var toolbar = _getGrammarToolbar();
+  if (!editor) return;
+
+  // Всегда присваиваем (в том числе пустую строку), чтобы описание предыдущего
+  // диктанта не «протекало» в следующий.
+  editor.innerHTML = _sanitizeGrammarHtml(state.config.grammarDescription || '');
+
+  if (!editor.getAttribute('data-grammar-handler')) {
+    editor.setAttribute('data-grammar-handler', '1');
+    editor.addEventListener('input', function () {
+      _syncGrammarFromEditor();
+    });
+  }
+
+  if (toolbar && !toolbar.getAttribute('data-grammar-handler')) {
+    toolbar.setAttribute('data-grammar-handler', '1');
+    // Не даём кнопке увести фокус/выделение из contenteditable до клика
+    toolbar.addEventListener('mousedown', function (e) {
+      var btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-grammar-action]')
+        : null;
+      if (btn) e.preventDefault();
+    });
+    toolbar.addEventListener('click', function (e) {
+      var btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-grammar-action]')
+        : null;
+      if (!btn) return;
+      _execGrammarAction(btn.getAttribute('data-grammar-action'));
+    });
+  }
 }
 
 function _renderFirstLoadToggle() {
@@ -4425,6 +4619,10 @@ async function _handleSave() {
       force: false,
       author_materials_url: (function () {
         var raw = state.config ? String(state.config.authorMaterialsUrl || '').trim() : '';
+        return raw || null;
+      })(),
+      grammar_description: (function () {
+        var raw = state.config ? String(state.config.grammarDescription || '').trim() : '';
         return raw || null;
       })(),
     };

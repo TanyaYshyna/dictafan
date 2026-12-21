@@ -918,7 +918,8 @@ def save_dictation_final():
                     speakers=data.get("speakers", {}),  # Передаём словарь, не JSON строку
                     title_translations=data.get("title_translations", {}),  # Переводы заголовка
                     author_materials_url=data.get("author_materials_url"),  # Ссылка на материалы автора
-                    is_first_load=data.get("is_first_load")  # Флаг "Диктант для первой загрузки"
+                    is_first_load=data.get("is_first_load"),  # Флаг "Диктант для первой загрузки"
+                    grammar_description=data.get("grammar_description")  # Описание грамматики
                 )
                 
                 if not dictation or 'id' not in dictation:
@@ -947,7 +948,8 @@ def save_dictation_final():
                 author_materials_url=data.get("author_materials_url"),
                 is_first_load=data.get("is_first_load"),
                 audio_user_shared=_normalize_audio_filename(data.get("audio_user_shared")),
-                audio_order=data.get("audio_order")
+                audio_order=data.get("audio_order"),
+                grammar_description=data.get("grammar_description")
             )
             saved_updated_at = updated_dictation.get('updated_at') if updated_dictation else None
         elif db_id:
@@ -1013,7 +1015,8 @@ def save_dictation_final():
                 author_materials_url=data.get("author_materials_url"),
                 is_first_load=data.get("is_first_load"),
                 audio_user_shared=_normalize_audio_filename(data.get("audio_user_shared")),
-                audio_order=data.get("audio_order")
+                audio_order=data.get("audio_order"),
+                grammar_description=data.get("grammar_description")
             )
             saved_updated_at = updated_dictation.get('updated_at') if updated_dictation else None
         else:

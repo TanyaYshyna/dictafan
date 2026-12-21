@@ -844,6 +844,7 @@ def api_get_dictation_sentences_simple(dictation_id):
         audio_order = ''
         title = None
         author_materials_url = None
+        grammar_description = None
         updated_at = None
         try:
             dictation_data = get_dictation_by_id(dictation_id)
@@ -852,6 +853,7 @@ def api_get_dictation_sentences_simple(dictation_id):
                 audio_order = dictation_data.get('audio_order', '')
                 title = dictation_data.get('title')
                 author_materials_url = dictation_data.get('author_materials_url')
+                grammar_description = dictation_data.get('grammar_description')
                 updated_at = dictation_data.get('updated_at')
                 if updated_at is not None:
                     updated_at = str(updated_at)
@@ -865,6 +867,7 @@ def api_get_dictation_sentences_simple(dictation_id):
             'audio_order': audio_order,
             'title': title,
             'author_materials_url': author_materials_url,
+            'grammar_description': grammar_description,
             'updated_at': updated_at,
         })
         
@@ -891,6 +894,7 @@ def api_get_dictation_meta(dictation_id):
             'success': True,
             'updated_at': str(updated_at) if updated_at is not None else None,
             'cover_filename': dictation_data.get('cover_filename'),
+            'grammar_description': dictation_data.get('grammar_description'),
         })
     except Exception as e:
         current_app.logger.error(f"Ошибка при получении метаданных диктанта {dictation_id}: {e}", exc_info=True)

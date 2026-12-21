@@ -10,7 +10,7 @@ from helpers.language_data import load_language_data
 
 def create_dictation(title, language_code, level=None, owner_id=None, is_public=True,
                     speakers=None, audio_user_shared=None, title_translations=None, author_materials_url=None,
-                    is_first_load=None):
+                    is_first_load=None, grammar_description=None):
     """
     Создаёт новый диктант в БД
     
@@ -25,6 +25,7 @@ def create_dictation(title, language_code, level=None, owner_id=None, is_public=
         title_translations: Словарь переводов заголовка {"en": "Title", "ru": "Заголовок", "uk": "Заголовок"} или None
         author_materials_url: URL на материалы автора (если есть)
         is_first_load: Флаг "Диктант для первой загрузки" (если есть)
+        grammar_description: Описание грамматики диктанта (HTML-строка, если есть)
     
     Returns:
         dict: Данные созданного диктанта с полем 'id'
@@ -47,7 +48,15 @@ def create_dictation(title, language_code, level=None, owner_id=None, is_public=
                 WHERE table_name='dictations' AND column_name='is_first_load'
             """)
             has_is_first_load = cur.fetchone() is not None
-            
+
+            # Проверяем, существует ли колонка grammar_description
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='grammar_description'
+            """)
+            has_grammar_description = cur.fetchone() is not None
+
             # Преобразуем speakers и title_translations в JSON строки
             speakers_json = json.dumps(speakers) if speakers else None
             title_translations_json = json.dumps(title_translations) if title_translations else None
@@ -86,6 +95,15 @@ def create_dictation(title, language_code, level=None, owner_id=None, is_public=
                 """, (title, language_code, level, owner_id, is_public, speakers_json, audio_user_shared, title_translations_json))
             
             row = cur.fetchone()
+
+            # Если колонка grammar_description существует и передано значение —
+            # дописываем его отдельным UPDATE (не раздуваем INSERT-ветки выше).
+            if has_grammar_description and grammar_description is not None:
+                cur.execute(
+                    "UPDATE dictations SET grammar_description = %s WHERE id = %s",
+                    (grammar_description, row[0]),
+                )
+
             conn.commit()
             
             # Преобразуем результат в словарь
@@ -154,6 +172,8 @@ def create_dictation(title, language_code, level=None, owner_id=None, is_public=
                     'updated_at': row[10].isoformat() if row[10] else None,
                 }
             
+            dictation['grammar_description'] = grammar_description if has_grammar_description else None
+
             return dictation
     except Exception as e:
         conn.rollback()
@@ -725,7 +745,8 @@ _COVER_FILENAME_UNSET = object()
 
 def update_dictation(dictation_id, title=None, language_code=None, level=None,
                     is_public=None, speakers=None, audio_user_shared=None, title_translations=None, author_materials_url=None, sentences_count=None,
-                    audio_order=None, is_first_load=None, cover_filename=_COVER_FILENAME_UNSET):
+                    audio_order=None, is_first_load=None, cover_filename=_COVER_FILENAME_UNSET,
+                    grammar_description=None):
     """
     Обновляет диктант в БД
     
@@ -743,6 +764,7 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
         audio_order: Режим озвучки: 'f' (файл), 'm' (микрофон), '' (авто). None — не обновлять.
         is_first_load: Флаг "Диктант для первой загрузки" (если None - не обновляется)
         cover_filename: Имя версионированного файла обложки (если не _COVER_FILENAME_UNSET - обновляется, None - очистка)
+        grammar_description: Описание грамматики (HTML-строка; если None - не обновляется)
     
     Returns:
         dict: Обновлённые данные диктанта
@@ -773,7 +795,15 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 WHERE table_name='dictations' AND column_name='cover_filename'
             """)
             has_cover_filename = cur.fetchone() is not None
-            
+
+            # Проверяем, существует ли колонка grammar_description
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='grammar_description'
+            """)
+            has_grammar_description = cur.fetchone() is not None
+
             # Формируем список обновляемых полей
             updates = []
             values = []
@@ -829,7 +859,12 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
             if has_cover_filename and cover_filename is not _COVER_FILENAME_UNSET:
                 updates.append("cover_filename = %s")
                 values.append(cover_filename)
-            
+
+            # grammar_description: обновляем только если колонка существует и значение явно передано
+            if has_grammar_description and grammar_description is not None:
+                updates.append("grammar_description = %s")
+                values.append(grammar_description)
+
             # Всегда обновляем updated_at
             updates.append("updated_at = CURRENT_TIMESTAMP")
             
@@ -849,6 +884,8 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 returning_cols.append("is_first_load")
             if has_cover_filename:
                 returning_cols.append("cover_filename")
+            if has_grammar_description:
+                returning_cols.append("grammar_description")
             returning_cols.extend(["created_at", "updated_at"])
             
             query = f"""
@@ -892,6 +929,11 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 idx += 1
             else:
                 dictation['cover_filename'] = None
+            if has_grammar_description:
+                dictation['grammar_description'] = row[idx]
+                idx += 1
+            else:
+                dictation['grammar_description'] = None
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             
@@ -939,7 +981,15 @@ def get_dictation_by_id(dictation_id):
                 WHERE table_name='dictations' AND column_name='cover_filename'
             """)
             has_cover_filename = cur.fetchone() is not None
-            
+
+            # Проверяем, существует ли колонка grammar_description
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='grammar_description'
+            """)
+            has_grammar_description = cur.fetchone() is not None
+
             select_cols = [
                 "id", "title", "language_code", "level", "owner_id", "is_public",
                 "speakers_json", "audio_user_shared", "title_translations_json",
@@ -950,6 +1000,8 @@ def get_dictation_by_id(dictation_id):
                 select_cols.append("is_first_load")
             if has_cover_filename:
                 select_cols.append("cover_filename")
+            if has_grammar_description:
+                select_cols.append("grammar_description")
             select_cols.extend(["created_at", "updated_at"])
             
             cur.execute(
@@ -993,6 +1045,11 @@ def get_dictation_by_id(dictation_id):
                 idx += 1
             else:
                 dictation['cover_filename'] = None
+            if has_grammar_description:
+                dictation['grammar_description'] = row[idx]
+                idx += 1
+            else:
+                dictation['grammar_description'] = None
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             
