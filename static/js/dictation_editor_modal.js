@@ -2635,84 +2635,62 @@ function _initLanguageFlags() {
       }
     }
 
-    const mode = state.editorMode || 'fill';
-
-    if (mode === 'fill') {
-      // Режим "Начальное заполнение" — используем flag-pair-checkboxes
-      // Левый флаг: язык оригинала (фиксированный)
-      // Правый флаг: открывает панель со всеми языками и чекбоксами
+    // Главное окно редактора (1) всегда показывает ТОЛЬКО языки, переводы которых
+    // уже существуют. Добавление/удаление языков перевода выполняется на вкладке
+    // «Переводы» (3), а в модалке начального заполнения (2) — чекбоксами. Поэтому
+    // здесь НЕ используется режим flag-pair-checkboxes.
+    if (translationLangs.length === 0) {
+      // Без перевода: показываем только флаг языка оригинала.
       state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
-        mode: 'flag-pair-checkboxes',
+        mode: 'flag-single',
         currentLearning: validOrig,
-        nativeLanguage: translationLangs[0] || '',
-        nativeLanguages: translationLangs.length > 0 ? translationLangs : [],
-        languageData: languageData,
-        onLanguageChange: function(values) {
-          var langs = values.nativeLanguages || [];
-          var currentLang = values.nativeLanguage || (langs.length > 0 ? langs[0] : '');
-          if (currentLang && langs.indexOf(currentLang) === -1) {
-            currentLang = langs[0] || '';
-          }
-          _syncTranslationLanguages(langs, currentLang);
-        }
+        nativeLanguage: validOrig,
+        languageData: languageData
+      });
+      if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
+        state.headerLangPairSelector.init();
+      }
+    } else if (translationLangs.length === 1) {
+      var validTr = languageData[translationLangs[0]] ? translationLangs[0] : '';
+      state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
+        mode: 'flag-pair-fixed',
+        currentLearning: validOrig,
+        nativeLanguage: validTr || validOrig,
+        languageData: languageData
       });
       if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
         state.headerLangPairSelector.init();
       }
     } else {
-      // Режим "Дополнение" — флаги для просмотра существующего диктанта
-      if (translationLangs.length === 0) {
-        state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
-          mode: 'flag-single',
-          currentLearning: validOrig,
-          nativeLanguage: validOrig,
-          languageData: languageData
-        });
-        if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
-          state.headerLangPairSelector.init();
-        }
-      } else if (translationLangs.length === 1) {
-        var validTr = languageData[translationLangs[0]] ? translationLangs[0] : '';
-        state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
-          mode: 'flag-pair-fixed',
-          currentLearning: validOrig,
-          nativeLanguage: validTr || validOrig,
-          languageData: languageData
-        });
-        if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
-          state.headerLangPairSelector.init();
-        }
-      } else {
-        // Несколько переводов — правый флаг открывает выпадающий список выбора языка
-        // Определяем начальный отображаемый язык: config.translationLanguage, если он есть в списке
-        var initialDisplayLang = translationLangs[0];
-        if (state.config && state.config.translationLanguage && translationLangs.indexOf(state.config.translationLanguage) !== -1) {
-          initialDisplayLang = state.config.translationLanguage;
-        }
-        state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
-          mode: 'flag-pair-dropdown-right',
-          currentLearning: validOrig,
-          nativeLanguage: initialDisplayLang,
-          nativeLanguages: translationLangs,
-          languageData: languageData,
-          onLanguageChange: function(values) {
-            var newLang = values.nativeLanguage || '';
-            if (!newLang) return;
-            // Синхронизируем config.translationLanguage с выбранным флагом
-            if (state.config) {
-              state.config.translationLanguage = newLang;
-            }
-            _updateTranslationDisplay(newLang);
-            // После ререндера в LanguageSelector сбрасывается inline-left,
-            // поэтому перепозиционируем дропдаун под правым флагом
-            _positionRightDropdown(container);
+      // Несколько переводов — правый флаг открывает выпадающий список выбора языка.
+      // Определяем начальный отображаемый язык: config.translationLanguage, если он есть в списке.
+      var initialDisplayLang = translationLangs[0];
+      if (state.config && state.config.translationLanguage && translationLangs.indexOf(state.config.translationLanguage) !== -1) {
+        initialDisplayLang = state.config.translationLanguage;
+      }
+      state.headerLangPairSelector = window.initLanguageSelector('editorModalLangPair', {
+        mode: 'flag-pair-dropdown-right',
+        currentLearning: validOrig,
+        nativeLanguage: initialDisplayLang,
+        nativeLanguages: translationLangs,
+        languageData: languageData,
+        onLanguageChange: function(values) {
+          var newLang = values.nativeLanguage || '';
+          if (!newLang) return;
+          // Синхронизируем config.translationLanguage с выбранным флагом
+          if (state.config) {
+            state.config.translationLanguage = newLang;
           }
-        });
-        if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
-          state.headerLangPairSelector.init();
-          // После рендеринга позиционируем дропдаун под правым флагом
+          _updateTranslationDisplay(newLang);
+          // После ререндера в LanguageSelector сбрасывается inline-left,
+          // поэтому перепозиционируем дропдаун под правым флагом
           _positionRightDropdown(container);
         }
+      });
+      if (state.headerLangPairSelector && typeof state.headerLangPairSelector.init === 'function') {
+        state.headerLangPairSelector.init();
+        // После рендеринга позиционируем дропдаун под правым флагом
+        _positionRightDropdown(container);
       }
     }
   } catch (e) {
@@ -6431,16 +6409,28 @@ window.NewDictationFillModal = {
       var flatSentences = [];
       var keyCounter = 0;
 
+      // Список ВСЕХ языков перевода, для которых создаются предложения.
+      // Отображаемый язык (langTr) получает явный текст из строк «//...» или
+      // автоперевод, остальные отмеченные языки — только автоперевод.
+      var translationLangsToCreate = (Array.isArray(langs.translationLanguages) ? langs.translationLanguages : [])
+        .map(function (x) { return String(x || '').trim().toLowerCase(); })
+        .filter(function (x) { return x && x !== String(langOrig || '').trim().toLowerCase(); });
+      translationLangsToCreate = translationLangsToCreate.filter(function (x, idx, arr) { return arr.indexOf(x) === idx; });
+      if (translationLangsToCreate.length === 0 && langTr) {
+        translationLangsToCreate = [String(langTr).trim().toLowerCase()];
+      }
+
       // Предварительный подсчёт общего количества аудио для индикатора прогресса
       for (var pi = 0; pi < lines.length; pi++) {
         var pline = lines[pi];
         if (pline.startsWith(delimiter)) continue;
         if (shouldGenerateAudio) audioTotal++;
+        // Явный перевод занимает следующую строку «//...» (пропускаем её)
         if (pi + 1 < lines.length && lines[pi + 1].startsWith(delimiter)) {
-          var pTrText = lines[pi + 1].substring(delimiter.length).trim();
-          if (pTrText && langTr) audioTotal++;
           pi++;
-        } else if (langTr) {
+        }
+        // По одному аудио на каждый язык перевода
+        for (var tpi = 0; tpi < translationLangsToCreate.length; tpi++) {
           audioTotal++;
         }
       }
@@ -6457,16 +6447,18 @@ window.NewDictationFillModal = {
         // Оригинальный текст
         var origText = line;
 
-        // Проверяем, есть ли перевод на следующей строке (начинается с delimiter)
-        var trText = '';
+        // Явный текст перевода для ОТОБРАЖАЕМОГО языка (langTr) на следующей строке.
+        // Автоперевод для каждого языка выполняется ниже, в циклах по translationLangsToCreate.
+        var explicitTrText = '';
         var hasExplicitTranslation = false;
         if (i + 1 < lines.length && lines[i + 1].startsWith(delimiter)) {
-          trText = lines[i + 1].substring(delimiter.length).trim();
+          explicitTrText = lines[i + 1].substring(delimiter.length).trim();
           i++;
           hasExplicitTranslation = true;
         }
 
-        // Если явного перевода нет, делаем автоперевод через API /translate
+        // Если явного перевода нет, делаем автоперевод отображаемого языка через API /translate
+        var trText = '';
         if (!hasExplicitTranslation && langTr) {
           try {
             console.log('[NewDictationFillModal] auto-translating:', origText);
@@ -6490,6 +6482,8 @@ window.NewDictationFillModal = {
             console.warn('[NewDictationFillModal] autoTranslate error:', e);
             trText = '';
           }
+        } else if (hasExplicitTranslation) {
+          trText = explicitTrText;
         }
 
         // Собираем explanation (строки // после текущего предложения)
@@ -6624,6 +6618,96 @@ window.NewDictationFillModal = {
             explanation: '',
           });
         }
+
+        // Дополнительные языки перевода (отмеченные «маленькой галочкой» в модалке
+        // начального заполнения): явного текста для них нет, поэтому переводим
+        // автоматически и создаём отдельные предложения с их language_code.
+        for (var si = 0; si < translationLangsToCreate.length; si++) {
+          var secLang = String(translationLangsToCreate[si] || '').trim().toLowerCase();
+          if (!secLang) continue;
+          if (secLang === String(langTr || '').trim().toLowerCase()) continue;
+
+          var secText = '';
+          try {
+            console.log('[NewDictationFillModal] auto-translating to', secLang, ':', origText);
+            var secResp = await fetch('/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: origText,
+                language_original: langOrig,
+                language_translation: secLang,
+              })
+            });
+            var secData = await secResp.json();
+            if (secData.translation) {
+              secText = secData.translation;
+            } else {
+              console.warn('[NewDictationFillModal] translate API error:', secData.error);
+              secText = '';
+            }
+          } catch (e) {
+            console.warn('[NewDictationFillModal] autoTranslate error:', e);
+            secText = '';
+          }
+
+          var secAudio = '';
+          if (secText && dictationId) {
+            try {
+              console.log('[NewDictationFillModal] generating audio for translation:', key, { secLang, secText: secText.slice(0, 50) });
+              var secGenResp = await fetch('/generate_audio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  dictation_id: dictationId,
+                  text: secText,
+                  language: secLang,
+                  filename_audio: 'tts_' + key + '_' + Date.now() + '.mp3',
+                  tipe_audio: 'avto',
+                  safe_email: safeEmail,
+                })
+              });
+              var secGenData = await secGenResp.json();
+              if (secGenData.success && secGenData.audio_b64) {
+                var secBin = atob(secGenData.audio_b64);
+                var secBytes = new Uint8Array(secBin.length);
+                for (var sj = 0; sj < secBin.length; sj++) {
+                  secBytes[sj] = secBin.charCodeAt(sj);
+                }
+                var secBlob = new Blob([secBytes], { type: secGenData.mime || 'audio/mpeg' });
+                var secFilename = secGenData.filename || ('tts_' + key + '_' + Date.now() + '.mp3');
+                var secAm = _ensureAudioManager();
+                if (secAm && typeof secAm.saveDictationAudioBlob === 'function') {
+                  await secAm.saveDictationAudioBlob(dictationId, secLang, secFilename, secBlob, secGenData.mime || 'audio/mpeg');
+                }
+                secAudio = secFilename;
+                audioCreated++;
+                updateFillLoading('Створення диктанту... Аудіо ' + audioCreated + ' з ' + audioTotal);
+                console.log('[NewDictationFillModal] generated audio for translation:', key, secAudio);
+              } else {
+                console.warn('[NewDictationFillModal] generate_audio API error for translation:', secGenData.error);
+              }
+            } catch (e) {
+              console.warn('[NewDictationFillModal] generateAudioForSentence translation error:', e);
+            }
+          }
+
+          if (secText) {
+            flatSentences.push({
+              language_code: secLang,
+              key: key,
+              position: keyCounter,
+              text: secText,
+              audio: secAudio,
+              audio_file: null,
+              audio_mic: null,
+              start: '',
+              end: '',
+              checked: false,
+              explanation: '',
+            });
+          }
+        }
       }
 
       // Определяем audio_order в зависимости от voice mode
@@ -6636,15 +6720,9 @@ window.NewDictationFillModal = {
         audioOrder = '';
       }
 
-      var trLanguagesList = langs.translationLanguages || [];
-      // Исключаем язык оригинала из списка языков перевода
-      trLanguagesList = trLanguagesList.filter(function (x) {
-        return String(x || '').trim().toLowerCase() !== String(langOrig || '').trim().toLowerCase();
-      });
-      // Если нет translationLanguages, используем langTr
-      if (trLanguagesList.length === 0 && langTr) {
-        trLanguagesList = [langTr];
-      }
+      // Список языков перевода уже подготовлен в translationLangsToCreate
+      // (отфильтрован от языка оригинала, без дубликатов).
+      var trLanguagesList = translationLangsToCreate;
 
       var config = this._editorConfig;
       config.title = title;
@@ -7045,37 +7123,6 @@ function _updateEditorFromFillConfig(config) {
     }
   }
 
-  // Обновляем языки через LanguageSelector
-  // Если LanguageSelector ещё не инициализирован (например, при создании нового диктанта
-  // open() был вызван с пустыми языками) — инициализируем его сейчас,
-  // когда языки уже известны из fill modal.
-  if (!state.headerLangPairSelector) {
-    _initLanguageFlags();
-  }
-  if (config.originalLanguage || config.translationLanguage) {
-    try {
-      if (state.headerLangPairSelector && typeof state.headerLangPairSelector.setValues === 'function') {
-        // Собираем языки перевода из config.translationLanguages или из langBlocks
-        var trLangs = [];
-        if (config.translationLanguages && Array.isArray(config.translationLanguages)) {
-          trLangs = config.translationLanguages;
-        } else if (config.translationLanguage) {
-          trLangs = [config.translationLanguage];
-        } else if (state.content && state.content.langBlocks && state.content.langBlocks.length > 1) {
-          for (var i = 1; i < state.content.langBlocks.length; i++) {
-            trLangs.push(state.content.langBlocks[i].lang);
-          }
-        }
-        state.headerLangPairSelector.setValues({
-          currentLearning: config.originalLanguage || '',
-          nativeLanguage: config.translationLanguage || (trLangs.length > 0 ? trLangs[0] : ''),
-          nativeLanguages: trLangs
-        });
-      }
-    } catch (e) {
-      console.warn('[dictationEditorModal] _updateEditorFromFillConfig setValues error', e);
-    }
-  }
 
   // Обновляем audio_order radio
   var audioOrder = config.audio_order || '';
@@ -7208,6 +7255,11 @@ function _updateEditorFromFillConfig(config) {
       };
     }
   }
+
+  // Пересоздаём селектор флагов в шапке: он должен показывать только
+  // существующие языки перевода (одиночный флаг / пара / dropdown), а не
+  // чекбоксы модалки начального заполнения.
+  _initLanguageFlags();
 
   // Перерисовываем таблицу и обновляем обработчики
   _renderTable();
