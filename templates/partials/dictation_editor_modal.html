@@ -49,6 +49,7 @@
           <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-have" data-voice-mode="have" type="button">2. Озвучка оригинала (є аудіо)</button>
           <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-self" data-voice-mode="self" type="button">3. Озвучка оригинала (сам)</button>
           <button class="dictation-editor-modal__tab-btn" data-tab="voice-translations" type="button">4. Озвучка перевода (авто)</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="info" type="button">5. Информация</button>
         </div>
 
         <div class="dictation-editor-modal__tabs-body">
@@ -116,26 +117,6 @@
                         <span>Озвучу сам (m)</span>
                       </label>
                     </div>
-                  </div>
-                  <div class="dictation-editor-modal__grammar-group">
-                    <div class="dictation-editor-modal__grammar-header">
-                      <label>Грамматика</label>
-                    </div>
-                    <div class="dictation-editor-modal__grammar-toolbar" id="dictationEditorModalGrammarToolbar" role="toolbar" aria-label="Форматирование описания грамматики">
-                      <button type="button" data-grammar-action="bold" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--bold" title="Жирный" aria-label="Жирный"><b>B</b></button>
-                      <button type="button" data-grammar-action="italic" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--italic" title="Курсив" aria-label="Курсив"><i>I</i></button>
-                      <button type="button" data-grammar-action="underline" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--underline" title="Подчёркивание" aria-label="Подчёркивание"><u>U</u></button>
-                      <span class="dictation-editor-modal__grammar-sep" aria-hidden="true"></span>
-                      <button type="button" data-grammar-action="size-s" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--size-s" title="Малый шрифт" aria-label="Малый шрифт">S</button>
-                      <button type="button" data-grammar-action="size-m" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--size-m" title="Средний шрифт" aria-label="Средний шрифт">M</button>
-                      <button type="button" data-grammar-action="size-l" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--size-l" title="Большой шрифт" aria-label="Большой шрифт">L</button>
-                      <span class="dictation-editor-modal__grammar-sep" aria-hidden="true"></span>
-                      <button type="button" data-grammar-action="color-red" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--color" title="Красный" aria-label="Красный"><span class="grammar-color-dot grammar-color-dot--red"></span></button>
-                      <button type="button" data-grammar-action="color-green" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--color" title="Зелёный" aria-label="Зелёный"><span class="grammar-color-dot grammar-color-dot--green"></span></button>
-                      <button type="button" data-grammar-action="color-blue" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--color" title="Синий" aria-label="Синий"><span class="grammar-color-dot grammar-color-dot--blue"></span></button>
-                      <button type="button" data-grammar-action="color-purple" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--color" title="Фиолетовый" aria-label="Фиолетовый"><span class="grammar-color-dot grammar-color-dot--purple"></span></button>
-                    </div>
-                    <div id="dictationEditorModalGrammarDescription" class="dictation-editor-modal__grammar-editor" contenteditable="true" data-placeholder="Описание грамматики…" role="textbox" aria-multiline="true"></div>
                   </div>
                 </div>
               </div>
@@ -335,6 +316,45 @@
                   <!-- Строки через JS -->
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Вкладка 5: Информация -->
+          <div id="tab-info" class="dictation-editor-modal__tab-content">
+            <div class="dictation-editor-modal__info-content">
+              <div class="dictation-editor-modal__grammar-group">
+                <div class="dictation-editor-modal__grammar-header">
+                  <label>Информация</label>
+                </div>
+                <div class="dictation-editor-modal__grammar-toolbar" id="dictationEditorModalGrammarToolbar" role="toolbar" aria-label="Форматирование описания">
+                  <button type="button" data-grammar-action="bold" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--bold" title="Жирный" aria-label="Жирный" aria-pressed="false"><b>B</b></button>
+                  <button type="button" data-grammar-action="italic" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--italic" title="Курсив" aria-label="Курсив" aria-pressed="false"><i>I</i></button>
+                  <button type="button" data-grammar-action="underline" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--underline" title="Подчёркивание" aria-label="Подчёркивание" aria-pressed="false"><u>U</u></button>
+                  <span class="dictation-editor-modal__grammar-sep" aria-hidden="true"></span>
+                  <div class="dictation-editor-modal__size-control">
+                    <button type="button" id="dictationEditorModalGrammarSizeBtn" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--size" title="Размер шрифта" aria-label="Размер шрифта">M</button>
+                    <span class="dictation-editor-modal__size-arrows">
+                      <button type="button" data-grammar-size="up" class="dictation-editor-modal__grammar-arrow" title="Увеличить шрифт" aria-label="Увеличить шрифт"><i data-lucide="chevron-up"></i></button>
+                      <button type="button" data-grammar-size="down" class="dictation-editor-modal__grammar-arrow" title="Уменьшить шрифт" aria-label="Уменьшить шрифт"><i data-lucide="chevron-down"></i></button>
+                    </span>
+                  </div>
+                  <span class="dictation-editor-modal__grammar-sep" aria-hidden="true"></span>
+                  <div class="dictation-editor-modal__color-control">
+                    <button type="button" id="dictationEditorModalGrammarColorBtn" class="dictation-editor-modal__grammar-btn dictation-editor-modal__grammar-btn--color" title="Цвет текста" aria-label="Цвет текста" aria-haspopup="true" aria-expanded="false">
+                      <span class="grammar-color-dot grammar-color-dot--current" aria-hidden="true"></span>
+                      <i data-lucide="chevron-down"></i>
+                    </button>
+                    <div class="dictation-editor-modal__color-palette" id="dictationEditorModalGrammarPalette" role="menu" aria-label="Палитра цветов" style="display:none;">
+                      <button type="button" data-grammar-action="color-red" class="dictation-editor-modal__color-swatch" title="Красный" aria-label="Красный" role="menuitem"><span class="grammar-color-dot grammar-color-dot--red"></span></button>
+                      <button type="button" data-grammar-action="color-green" class="dictation-editor-modal__color-swatch" title="Зелёный" aria-label="Зелёный" role="menuitem"><span class="grammar-color-dot grammar-color-dot--green"></span></button>
+                      <button type="button" data-grammar-action="color-blue" class="dictation-editor-modal__color-swatch" title="Синий" aria-label="Синий" role="menuitem"><span class="grammar-color-dot grammar-color-dot--blue"></span></button>
+                      <button type="button" data-grammar-action="color-purple" class="dictation-editor-modal__color-swatch" title="Фиолетовый" aria-label="Фиолетовый" role="menuitem"><span class="grammar-color-dot grammar-color-dot--purple"></span></button>
+                    </div>
+                  </div>
+                  <span class="dictation-editor-modal__grammar-preview" id="dictationEditorModalGrammarPreview" aria-hidden="true">Аа</span>
+                </div>
+                <div id="dictationEditorModalGrammarDescription" class="dictation-editor-modal__grammar-editor" contenteditable="true" data-placeholder="Введите информацию…" role="textbox" aria-multiline="true"></div>
+              </div>
             </div>
           </div>
         </div>

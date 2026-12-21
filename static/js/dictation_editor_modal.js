@@ -592,6 +592,14 @@ function _applyTableViewForTab(tabName) {
     if (hasTranslationVT) {
       showCols('.panel-translation');
     }
+  } else if (tabName === 'info') {
+    // №, Оригинал и Перевод — чтобы автор видел текст, описывая информацию
+    showCols('.panel-original');
+    var langBlocksInfo = state.content ? state.content.langBlocks : [];
+    var hasTranslationInfo = langBlocksInfo.length > 1;
+    if (hasTranslationInfo) {
+      showCols('.panel-translation');
+    }
   } else if (tabName === 'create-audio') {
     showCols('.panel-original');
     showCols('.panel-translation');
@@ -3022,6 +3030,10 @@ var GRAMMAR_ALLOWED_CLASSES = {
   'g-color-purple': 1,
 };
 
+var GRAMMAR_SIZE_ORDER = ['s', 'm', 'l'];
+var GRAMMAR_SIZE_LABELS = { s: 'S', m: 'M', l: 'L' };
+var GRAMMAR_COLOR_HEX = { red: '#e53935', green: '#43a047', blue: '#1e88e5', purple: '#8e24aa' };
+
 /**
  * Пересобирает HTML описания грамматики через DOM, оставляя только
  * разрешённые теги (b/i/u/span/br/div/p) и разрешённые классы span.
@@ -3153,12 +3165,164 @@ function _execGrammarAction(action) {
       document.execCommand(action, false, null);
     } catch (e) { }
   } else if (action === 'size-s' || action === 'size-m' || action === 'size-l') {
+    state._infoSize = action.slice('size-'.length);
     _wrapGrammarSelection('g-' + action);
   } else if (action === 'color-red' || action === 'color-green' || action === 'color-blue' || action === 'color-purple') {
     _wrapGrammarSelection('g-' + action);
   }
 
   _syncGrammarFromEditor();
+  _updateInfoToolbarState();
+}
+
+function _getGrammarSelectionAncestorClasses() {
+  var sel = window.getSelection();
+  var node = null;
+  if (sel && sel.rangeCount > 0) {
+    var range = sel.getRangeAt(0);
+    node = range.startContainer;
+    if (range.collapsed && sel.anchorNode) node = sel.anchorNode;
+  }
+  var editor = _getGrammarEditor();
+  var el = (node && node.nodeType === 1) ? node : (node ? node.parentNode : null);
+  var size = null;
+  var color = null;
+  while (el && el !== editor && el !== document.body) {
+    if (el.tagName === 'SPAN' && el.className) {
+      var cls = String(el.className);
+      if (!size) {
+        for (var i = 0; i < GRAMMAR_SIZE_ORDER.length; i++) {
+          if (cls.indexOf('g-size-' + GRAMMAR_SIZE_ORDER[i]) !== -1) {
+            size = GRAMMAR_SIZE_ORDER[i];
+            break;
+          }
+        }
+      }
+      if (!color) {
+        for (var k in GRAMMAR_COLOR_HEX) {
+          if (Object.prototype.hasOwnProperty.call(GRAMMAR_COLOR_HEX, k) && cls.indexOf('g-color-' + k) !== -1) {
+            color = k;
+            break;
+          }
+        }
+      }
+      if (size && color) break;
+    }
+    el = el.parentNode;
+  }
+  return { size: size, color: color };
+}
+
+function _setGrammarToggleState(action, on) {
+  var btn = document.querySelector('[data-grammar-action="' + action + '"]');
+  if (!btn) return;
+  if (on) {
+    btn.classList.add('is-active');
+    btn.setAttribute('aria-pressed', 'true');
+  } else {
+    btn.classList.remove('is-active');
+    btn.setAttribute('aria-pressed', 'false');
+  }
+}
+
+function _updateInfoPreview(bold, italic, underline, size, color) {
+  var preview = document.getElementById('dictationEditorModalGrammarPreview');
+  if (!preview) return;
+  preview.style.fontWeight = bold ? '700' : '400';
+  preview.style.fontStyle = italic ? 'italic' : 'normal';
+  preview.style.textDecoration = underline ? 'underline' : 'none';
+  preview.style.fontSize = (size === 's' ? '0.82em' : size === 'l' ? '1.28em' : '1em');
+  preview.style.color = color ? GRAMMAR_COLOR_HEX[color] : 'var(--text-primary, #111827)';
+}
+
+function _updateInfoToolbarState() {
+  var editor = _getGrammarEditor();
+  if (!editor) return;
+
+  var bold = false;
+  var italic = false;
+  var underline = false;
+  try {
+    bold = document.queryCommandState('bold');
+    italic = document.queryCommandState('italic');
+    underline = document.queryCommandState('underline');
+  } catch (e) { }
+
+  var anc = _getGrammarSelectionAncestorClasses();
+  var size = anc.size || (state._infoSize || 'm');
+  var color = anc.color || null;
+
+  _setGrammarToggleState('bold', bold);
+  _setGrammarToggleState('italic', italic);
+  _setGrammarToggleState('underline', underline);
+
+  var sizeBtn = document.getElementById('dictationEditorModalGrammarSizeBtn');
+  if (sizeBtn) sizeBtn.textContent = GRAMMAR_SIZE_LABELS[size] || 'M';
+  state._infoSize = size;
+
+  var upBtn = document.querySelector('[data-grammar-size="up"]');
+  var downBtn = document.querySelector('[data-grammar-size="down"]');
+  if (upBtn) upBtn.style.visibility = (size === 'l') ? 'hidden' : 'visible';
+  if (downBtn) downBtn.style.visibility = (size === 's') ? 'hidden' : 'visible';
+
+  var colorDot = document.querySelector('.grammar-color-dot--current');
+  if (colorDot) {
+    colorDot.className = 'grammar-color-dot grammar-color-dot--current';
+    if (color) colorDot.classList.add('grammar-color-dot--' + color);
+  }
+
+  _updateInfoPreview(bold, italic, underline, size, color);
+}
+
+function _applyInfoSizeLevel(nextSize) {
+  state._infoSize = nextSize;
+  _wrapGrammarSelection('g-size-' + nextSize);
+  _syncGrammarFromEditor();
+  _updateInfoToolbarState();
+}
+
+function _stepInfoSize(delta) {
+  var order = GRAMMAR_SIZE_ORDER;
+  var cur = state._infoSize || 'm';
+  var idx = order.indexOf(cur);
+  if (idx < 0) idx = 1;
+  var next = idx + delta;
+  if (next < 0) next = 0;
+  if (next > order.length - 1) next = order.length - 1;
+  if (order[next] === cur) return;
+  _applyInfoSizeLevel(order[next]);
+}
+
+function _cycleInfoSize() {
+  var order = GRAMMAR_SIZE_ORDER;
+  var cur = state._infoSize || 'm';
+  var idx = order.indexOf(cur);
+  if (idx < 0) idx = 1;
+  var next = (idx + 1) % order.length;
+  _applyInfoSizeLevel(order[next]);
+}
+
+function _openInfoColorPalette() {
+  var palette = document.getElementById('dictationEditorModalGrammarPalette');
+  var btn = document.getElementById('dictationEditorModalGrammarColorBtn');
+  if (palette) palette.style.display = 'flex';
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+function _closeInfoColorPalette() {
+  var palette = document.getElementById('dictationEditorModalGrammarPalette');
+  var btn = document.getElementById('dictationEditorModalGrammarColorBtn');
+  if (palette) palette.style.display = 'none';
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function _toggleInfoColorPalette() {
+  var palette = document.getElementById('dictationEditorModalGrammarPalette');
+  if (palette && palette.style.display !== 'none') {
+    _closeInfoColorPalette();
+  } else {
+    _openInfoColorPalette();
+  }
 }
 
 function _initGrammarDescription() {
@@ -3170,12 +3334,16 @@ function _initGrammarDescription() {
   // Всегда присваиваем (в том числе пустую строку), чтобы описание предыдущего
   // диктанта не «протекало» в следующий.
   editor.innerHTML = _sanitizeGrammarHtml(state.config.grammarDescription || '');
+  state._infoSize = 'm';
 
   if (!editor.getAttribute('data-grammar-handler')) {
     editor.setAttribute('data-grammar-handler', '1');
     editor.addEventListener('input', function () {
       _syncGrammarFromEditor();
+      _updateInfoToolbarState();
     });
+    editor.addEventListener('keyup', _updateInfoToolbarState);
+    editor.addEventListener('mouseup', _updateInfoToolbarState);
   }
 
   if (toolbar && !toolbar.getAttribute('data-grammar-handler')) {
@@ -3183,18 +3351,58 @@ function _initGrammarDescription() {
     // Не даём кнопке увести фокус/выделение из contenteditable до клика
     toolbar.addEventListener('mousedown', function (e) {
       var btn = e.target && typeof e.target.closest === 'function'
-        ? e.target.closest('[data-grammar-action]')
+        ? e.target.closest('button')
         : null;
       if (btn) e.preventDefault();
     });
     toolbar.addEventListener('click', function (e) {
-      var btn = e.target && typeof e.target.closest === 'function'
-        ? e.target.closest('[data-grammar-action]')
-        : null;
-      if (!btn) return;
-      _execGrammarAction(btn.getAttribute('data-grammar-action'));
+      var t = e.target;
+      var closest = t && typeof t.closest === 'function' ? t.closest : null;
+
+      var sizeArrow = closest ? t.closest('[data-grammar-size]') : null;
+      if (sizeArrow) {
+        e.preventDefault();
+        _stepInfoSize(sizeArrow.getAttribute('data-grammar-size') === 'up' ? 1 : -1);
+        return;
+      }
+
+      if (closest && t.closest('#dictationEditorModalGrammarSizeBtn')) {
+        e.preventDefault();
+        _cycleInfoSize();
+        return;
+      }
+
+      if (closest && t.closest('#dictationEditorModalGrammarColorBtn')) {
+        e.preventDefault();
+        _toggleInfoColorPalette();
+        return;
+      }
+
+      var swatch = closest ? t.closest('[data-grammar-action]') : null;
+      if (swatch) {
+        e.preventDefault();
+        _execGrammarAction(swatch.getAttribute('data-grammar-action'));
+        _closeInfoColorPalette();
+      }
     });
   }
+
+  if (!state._infoGlobalHandlersBound) {
+    state._infoGlobalHandlersBound = true;
+    // Сворачиваем палитру при клике вне контрола цвета
+    document.addEventListener('click', function (e) {
+      if (e.target && typeof e.target.closest === 'function') {
+        if (e.target.closest('.dictation-editor-modal__color-control')) return;
+      }
+      _closeInfoColorPalette();
+    });
+    // Подсветка кнопок не должна отставать от смены выделения
+    document.addEventListener('selectionchange', function () {
+      if (state.currentTabName === 'info') _updateInfoToolbarState();
+    });
+  }
+
+  _updateInfoToolbarState();
 }
 
 function _renderFirstLoadToggle() {
