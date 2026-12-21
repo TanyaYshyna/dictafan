@@ -487,11 +487,12 @@ def api_get_dictation_sentences(dictation_id, lang_orig, lang_tr):
             
             sentences.append(sentence)
         
-        # Получаем метаданные диктанта (audio_user_shared, audio_order, title, author_materials_url, updated_at)
+        # Получаем метаданные диктанта (audio_user_shared, audio_order, title, author_materials_url, grammar_description, updated_at)
         audio_user_shared = None
         audio_order = ''
         title = None
         author_materials_url = None
+        grammar_description = None
         updated_at = None
         try:
             dictation_data = get_dictation_by_id(db_id)
@@ -500,6 +501,7 @@ def api_get_dictation_sentences(dictation_id, lang_orig, lang_tr):
                 audio_order = dictation_data.get('audio_order', '')
                 title = dictation_data.get('title')
                 author_materials_url = dictation_data.get('author_materials_url')
+                grammar_description = dictation_data.get('grammar_description')
                 updated_at = dictation_data.get('updated_at')
                 if updated_at is not None:
                     updated_at = str(updated_at)
@@ -513,6 +515,7 @@ def api_get_dictation_sentences(dictation_id, lang_orig, lang_tr):
             'audio_order': audio_order,
             'title': title,
             'author_materials_url': author_materials_url,
+            'grammar_description': grammar_description,
             'updated_at': updated_at,
         })
         

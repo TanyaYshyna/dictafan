@@ -267,6 +267,38 @@ window.DictationKart = window.DictationKart || {
           };
         }
       }
+
+      // Поле grammar_description (и прочая текстовая информация) относится ко
+      // ВСЕМУ диктанту, а не к конкретной языковой паре, поэтому сохранение
+      // (dictation_editor_modal.js _refreshDictationCacheAfterSave) пишет его под
+      // безъязыковыми ключами. Читаем и их — как fallback, если под lang-ключами
+      // свежих данных нет.
+      const normalizedDictKey = this._dictationIdToDictKey(dictKey);
+      const numericId = normalizedDictKey.replace(/^dict_/, '');
+      const langlessKeys = [];
+      if (normalizedDictKey) {
+        langlessKeys.push(userId + ':' + normalizedDictKey);
+        langlessKeys.push(userId + ':' + numericId);
+        langlessKeys.push(userId + ':dict_' + numericId);
+        langlessKeys.push('anon:dict_' + numericId);
+      }
+      const triedKeys = [cacheKey, anonKey];
+      for (let k = 0; k < langlessKeys.length; k++) {
+        const key = langlessKeys[k];
+        if (triedKeys.indexOf(key) !== -1) continue;
+        triedKeys.push(key);
+        const fallbackCached = await idb.idbGet('dictations', key);
+        if (fallbackCached && Array.isArray(fallbackCached.sentences) && fallbackCached.sentences.length) {
+          return {
+            sentences: fallbackCached.sentences,
+            audio_user_shared: fallbackCached.audio_user_shared || null,
+            author_materials_url: fallbackCached.author_materials_url || null,
+            grammar_description: fallbackCached.grammar_description || null,
+            title: fallbackCached.title || null,
+            updated_at: fallbackCached.updated_at || null,
+          };
+        }
+      }
     } catch (e) {
       console.warn('[dictation_kart] _loadSentencesFromCache error', e);
     }

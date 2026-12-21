@@ -2652,7 +2652,7 @@
 .grammar-color-dot--red { background: #e53935; }
 .grammar-color-dot--green { background: #43a047; }
 .grammar-color-dot--blue { background: #1e88e5; }
-.grammar-color-dot--purple { background: #8e24aa; }
+.grammar-color-dot--black { background: #111827; }
 
 /* Текущий цвет в кнопке-дропдауне */
 .grammar-color-dot--current {
@@ -2692,4 +2692,4 @@
 .g-color-red { color: #e53935; }
 .g-color-green { color: #43a047; }
 .g-color-blue { color: #1e88e5; }
-.g-color-purple { color: #8e24aa; }
+.g-color-black { color: #111827; }

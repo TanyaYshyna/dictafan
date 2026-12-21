@@ -3027,12 +3027,12 @@ var GRAMMAR_ALLOWED_CLASSES = {
   'g-color-red': 1,
   'g-color-green': 1,
   'g-color-blue': 1,
-  'g-color-purple': 1,
+  'g-color-black': 1,
 };
 
 var GRAMMAR_SIZE_ORDER = ['s', 'm', 'l'];
 var GRAMMAR_SIZE_LABELS = { s: 'S', m: 'M', l: 'L' };
-var GRAMMAR_COLOR_HEX = { red: '#e53935', green: '#43a047', blue: '#1e88e5', purple: '#8e24aa' };
+var GRAMMAR_COLOR_HEX = { red: '#e53935', green: '#43a047', blue: '#1e88e5', black: '#111827' };
 
 /**
  * Пересобирает HTML описания грамматики через DOM, оставляя только
@@ -3167,7 +3167,8 @@ function _execGrammarAction(action) {
   } else if (action === 'size-s' || action === 'size-m' || action === 'size-l') {
     state._infoSize = action.slice('size-'.length);
     _wrapGrammarSelection('g-' + action);
-  } else if (action === 'color-red' || action === 'color-green' || action === 'color-blue' || action === 'color-purple') {
+  } else if (action === 'color-red' || action === 'color-green' || action === 'color-blue' || action === 'color-black') {
+    state._infoColor = action.slice('color-'.length);
     _wrapGrammarSelection('g-' + action);
   }
 
@@ -3250,7 +3251,7 @@ function _updateInfoToolbarState() {
 
   var anc = _getGrammarSelectionAncestorClasses();
   var size = anc.size || (state._infoSize || 'm');
-  var color = anc.color || null;
+  var color = anc.color || state._infoColor || null;
 
   _setGrammarToggleState('bold', bold);
   _setGrammarToggleState('italic', italic);
@@ -3335,6 +3336,7 @@ function _initGrammarDescription() {
   // диктанта не «протекало» в следующий.
   editor.innerHTML = _sanitizeGrammarHtml(state.config.grammarDescription || '');
   state._infoSize = 'm';
+  state._infoColor = null;
 
   if (!editor.getAttribute('data-grammar-handler')) {
     editor.setAttribute('data-grammar-handler', '1');
