@@ -167,6 +167,7 @@
   --text-primary: var(--color-text);         /* основной текст */
   --text-secondary: var(--color-text-secondary); /* вторичный текст */
   --text-muted: var(--color-muted);          /* приглушённый текст, плейсхолдеры */
+  --text-on-yellow: #1f2933;                 /* тёмный текст на жёлтых кнопках/кольцах */
 
   --border: var(--color-border-light);       /* светлые рамки */
   --border-strong: var(--color-border);      /* контрастные рамки */
@@ -211,6 +212,7 @@
   --text-primary: #e6e8eb;
   --text-secondary: #a6adb5;
   --text-muted: #7a828b;
+  --text-on-yellow: #1f2933;                 /* жёлтый фон не темнеет — текст на нём всегда тёмный */
 
   --border: #333a42;
   --border-strong: #454d56;

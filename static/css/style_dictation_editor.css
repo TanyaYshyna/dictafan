@@ -970,7 +970,9 @@ button.audio-btn i[data-lucide] {
 .streak-days {
     font-size: 14px;
     font-weight: 700;
-    color: var(--text-primary, #1f2933);
+    /* Число лежит внутри жёлтого кружка — всегда тёмный текст,
+       иначе в тёмной теме сливается с жёлтым */
+    color: var(--text-on-yellow, #1f2933);
     line-height: 1;
     position: relative;
     top: 3px;

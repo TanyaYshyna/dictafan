@@ -2108,6 +2108,9 @@ html[dir="rtl"] #dictationModal .audio-players-wrapper {
 #dictationModal #confirmStartBtn {
   font-size: 30px;
   background: var(--color-button-yellow);
+  /* Жёлтый фон не темнеет в тёмной теме — текст на нём всегда тёмный,
+     иначе «S T A R T» становится слишком светлым и не читается */
+  color: var(--text-on-yellow, #1f2933);
 }
 
 #dictationModal #start-modal #confirmStartBtn {
