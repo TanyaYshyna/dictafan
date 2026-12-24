@@ -2416,6 +2416,26 @@ window.DictationKart = window.DictationKart || {
    * Загружает количество завершений для медалек на всех карточках рабочего стола.
    * Вызывается после renderDeskCards().
    */
+  // Обновляет DOM только одной медальки (бейджа), не трогая остальную карточку.
+  _applyMedalCount(badge, count) {
+    if (!badge) return;
+    const value = Number(count) || 0;
+    const countEl = badge.querySelector('.card-medal-count');
+    if (countEl) countEl.textContent = String(value);
+    badge.style.display = value > 0 ? 'inline-flex' : 'none';
+  },
+
+  // Обновляет медальку конкретного диктанта по уже известному count.
+  // Работает только с DOM медальки — без сети и без перерисовки карточки.
+  updateCardMedal(dictationId, count) {
+    const id = Number(dictationId);
+    if (!Number.isFinite(id) || id <= 0) return;
+    const badges = document.querySelectorAll('.card-medal-badge[data-dictation-id="' + id + '"]');
+    if (!badges.length) return;
+    const self = this;
+    badges.forEach((badge) => self._applyMedalCount(badge, count));
+  },
+
   async loadCardMedals() {
     try {
       const badges = document.querySelectorAll('.card-medal-badge');
@@ -2455,11 +2475,7 @@ window.DictationKart = window.DictationKart || {
               const count = Number(data.counts[dictIdStr]) || 0;
               const list = badgeMap[Number(dictIdStr)];
               if (list) {
-                list.forEach((badge) => {
-                  const countEl = badge.querySelector('.card-medal-count');
-                  if (countEl) countEl.textContent = String(count);
-                  badge.style.display = count > 0 ? 'inline-flex' : 'none';
-                });
+                list.forEach((badge) => this._applyMedalCount(badge, count));
               }
             }
             return;
@@ -2481,11 +2497,7 @@ window.DictationKart = window.DictationKart || {
             const count = Number(entry.count) || 0;
             const list = badgeMap[id];
             if (list) {
-              list.forEach((badge) => {
-                const countEl = badge.querySelector('.card-medal-count');
-                if (countEl) countEl.textContent = String(count);
-                badge.style.display = count > 0 ? 'inline-flex' : 'none';
-              });
+              list.forEach((badge) => this._applyMedalCount(badge, count));
             }
           }
         } catch (e) {}
@@ -2494,7 +2506,89 @@ window.DictationKart = window.DictationKart || {
       console.warn('[DictationKart] loadCardMedals error', e);
     }
   },
+
+  // Точечное обновление одной медальки (количество проходов) конкретного диктанта.
+  // Используется после завершения диктанта, чтобы не пересчитывать все карточки стола.
+  async refreshCardMedal(dictationId) {
+    const id = Number(dictationId);
+    if (!Number.isFinite(id) || id <= 0) {
+      await this.loadCardMedals();
+      return;
+    }
+    try {
+      const badges = document.querySelectorAll('.card-medal-badge[data-dictation-id="' + id + '"]');
+      if (!badges.length) return;
+
+      const token = (() => { try { return localStorage.getItem('jwt_token'); } catch (e) { return null; } })();
+      if (!token) return;
+
+      const resp = await fetch('/api/statistics/success/count', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ dictation_ids: [id] }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.success && data.counts && data.counts[String(id)] !== undefined) {
+          this.updateCardMedal(id, data.counts[String(id)]);
+          return;
+        }
+      }
+    } catch (e) {
+      // Нет интернета — пробуем кеш ниже
+    }
+
+    // Фолбэк: офлайн-кеш для конкретного диктанта
+    const userId = window.UM?.userId || null;
+    if (!userId) return;
+    const cacheKey = 'history_current:' + userId + ':' + id + ':';
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const entry = JSON.parse(cached);
+        this.updateCardMedal(id, Number(entry.count) || 0);
+      }
+    } catch (e2) {}
+  },
 };
+
+// При завершении диктанта обновляем медальку (количество проходов) на карточке
+// рабочего стола. Событие приходит как при показе окна победы, так и при закрытии
+// завершённого диктанта (возврат на стол).
+// Если в событии передан уже посчитанный count для полного диктанта — обновляем
+// только медальку мгновенно (без сети и без перерисовки карточки). Иначе точечно
+// догружаем count конкретного диктанта с сервера; если ID нет — обновляем все.
+try {
+  document.addEventListener('dictation-completed', (event) => {
+    try {
+      if (!window.DictationKart || typeof window.DictationKart.loadCardMedals !== 'function') return;
+      const detail = (event && event.detail) || {};
+      const dictationId = detail.dictationId ? Number(detail.dictationId) : null;
+      const directCount = (detail.isFull && detail.count != null) ? Number(detail.count) : null;
+
+      // Быстрый путь: count уже посчитан — обновляем только медальку, без сети.
+      if (dictationId && directCount != null && directCount >= 0 && typeof window.DictationKart.updateCardMedal === 'function') {
+        window.DictationKart.updateCardMedal(dictationId, directCount);
+        return;
+      }
+
+      // Медленный путь: небольшой задержки, чтобы outbox успел отправить successes
+      // на сервер (flushAll вызывается асинхронно в момент завершения диктанта).
+      setTimeout(() => {
+        try {
+          if (dictationId && typeof window.DictationKart.refreshCardMedal === 'function') {
+            window.DictationKart.refreshCardMedal(dictationId);
+          } else {
+            window.DictationKart.loadCardMedals();
+          }
+        } catch (e) {}
+      }, 600);
+    } catch (e) {}
+  });
+} catch (e) {}
 
 // Глобальные функции для обратной совместимости
 window.isDictationOnDesk = function (dbId) {

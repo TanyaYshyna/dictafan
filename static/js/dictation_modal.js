@@ -73,6 +73,9 @@
     // Флаг: поле ввода сейчас показывает подсказку оригинала (режим «лише аудіо»).
     // Нужен, чтобы при смене режима убрать текст подсказки из поля ввода.
     _audioOnlyOriginalShown: false,
+    // Последнее полное завершение диктанта (для мгновенного обновления медальки
+    // на карточке рабочего стола при закрытии модалки без лишнего запроса).
+    _lastFullCompletion: null,
   };
 
   /**
@@ -1425,9 +1428,27 @@
     } catch (e7) {
     }
 
-    // Уведомляем панель статистики «Время / Деньги» об обновлении
+    // Уведомляем панель статистики «Время / Деньги» об обновлении,
+    // а рабочий стол — о необходимости обновить медальку конкретной карточки.
+    // Для полного диктанта (без выбранного подмножества предложений) передаём
+    // уже посчитанный count — рабочий стол обновит медальку мгновенно, без сети.
     try {
-      document.dispatchEvent(new CustomEvent('dictation-completed'));
+      const completedId = getCurrentDictationIdForDb();
+      const session = window.__dictationModalActiveSession;
+      const positions = session ? _getSelectedSentencePositions(session) : null;
+      const isFull = !Array.isArray(positions) || positions.length === 0;
+      // Запоминаем только ПОЛНОЕ завершение; для подмножества сбрасываем, чтобы
+      // при закрытии не подставить устаревший count от предыдущего полного прохода.
+      dictationModalState._lastFullCompletion = (isFull && completedId)
+        ? { dictationId: completedId, count: completionCountAfter }
+        : null;
+      document.dispatchEvent(new CustomEvent('dictation-completed', {
+        detail: {
+          dictationId: completedId,
+          isFull: isFull,
+          count: (isFull ? completionCountAfter : null),
+        },
+      }));
     } catch (e8) {
     }
 
@@ -9394,9 +9415,13 @@
     }
 
     // Если диктант завершён (session.completed === true), всегда очищаем сессию
+    let wasCompleted = false;
+    let completedDictationId = null;
     try {
       const session = window.__dictationModalActiveSession;
       if (session && session.completed === true) {
+        wasCompleted = true;
+        completedDictationId = getCurrentDictationIdForDb();
         clearSession = true;
       }
     } catch (eCheck) {
@@ -9496,6 +9521,25 @@
     }
 
     dictationModalState.isOpen = false;
+
+    // Если закрыли завершённый диктант — уведомляем рабочий стол, чтобы
+    // карточка обновила количество проходов (медальку в левом верхнем углу).
+    // Если завершение было полным диктантом, повторно передаём уже известный
+    // count (мгновенно, без сети); иначе точечно перезапросим с сервера.
+    if (wasCompleted) {
+      try {
+        const fullInfo = dictationModalState._lastFullCompletion || null;
+        const isFull = !!(fullInfo && fullInfo.dictationId === completedDictationId);
+        document.dispatchEvent(new CustomEvent('dictation-completed', {
+          detail: {
+            dictationId: completedDictationId,
+            isFull: isFull,
+            count: isFull ? (fullInfo ? fullInfo.count : null) : null,
+          },
+        }));
+      } catch (eCompleted) {
+      }
+    }
   }
 
   function patchDictationCardOpenHandler() {
