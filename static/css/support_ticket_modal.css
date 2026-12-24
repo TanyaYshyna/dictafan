@@ -1,0 +1,506 @@
+/* ==========================================================================
+   Виджет «Сообщение администратору» (support tickets)
+   Плавающая кнопка + выезжающее окошко.
+   Использует семантические переменные темы (--bg-*, --text-*, --border-*).
+   ========================================================================== */
+
+.support-ticket-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #224156);
+  box-shadow: 0 8px 24px var(--shadow-strong, rgba(0, 0, 0, 0.28));
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.support-ticket-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px var(--shadow-strong, rgba(0, 0, 0, 0.34));
+}
+
+.support-ticket-fab:active {
+  transform: translateY(0);
+}
+
+.support-ticket-fab i[data-lucide] {
+  width: 24px;
+  height: 24px;
+}
+
+.support-ticket-fab--hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+}
+
+/* ===== Окошко ===== */
+.support-ticket-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100401;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  border-radius: 16px;
+  box-shadow: 0 18px 60px var(--shadow-strong, rgba(0, 0, 0, 0.35));
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.support-ticket-panel--open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.support-ticket-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  background: var(--bg-panel, #fdfdfd);
+}
+
+.support-ticket-panel__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #224156);
+}
+
+.support-ticket-panel__close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary, #555);
+  cursor: pointer;
+}
+
+.support-ticket-panel__close:hover {
+  background: var(--bg-hover, #eeede8);
+}
+
+.support-ticket-panel__close i[data-lucide] {
+  width: 18px;
+  height: 18px;
+}
+
+/* ===== Вкладки ===== */
+.support-ticket-panel__tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
+  background: var(--bg-panel, #fdfdfd);
+}
+
+.support-ticket-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #555);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.support-ticket-tab.active {
+  color: var(--text-primary, #224156);
+  border-bottom-color: var(--color-blue, #3498db);
+}
+
+/* ===== Виды ===== */
+.support-ticket-view {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.support-ticket-view.active {
+  display: flex;
+}
+
+.support-ticket-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.support-ticket-panel__footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-panel, #fdfdfd);
+}
+
+/* ===== Поля ===== */
+.support-ticket-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.support-ticket-field__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #555);
+}
+
+.support-ticket-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, #ccc);
+  border-radius: 10px;
+  background: var(--bg-base, #ffffff);
+  color: var(--text-primary, #224156);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.support-ticket-input:focus {
+  outline: none;
+  border-color: var(--color-focus-blue, #4da1d9);
+  box-shadow: 0 0 0 3px var(--border-info, rgba(77, 161, 217, 0.25));
+}
+
+.support-ticket-input--textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+/* ===== Прикрепление скриншотов ===== */
+.support-ticket-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border-strong, #aaa);
+  border-radius: 10px;
+  background: var(--bg-subtle, #f8f9fa);
+  color: var(--text-secondary, #555);
+  font-size: 13px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.support-ticket-attach:hover {
+  background: var(--bg-hover, #eeede8);
+}
+
+.support-ticket-attach i[data-lucide] {
+  width: 16px;
+  height: 16px;
+}
+
+.support-ticket-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.support-ticket-attach-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  padding-right: 28px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  background: var(--bg-subtle, #f8f9fa);
+  max-width: 100%;
+}
+
+.support-ticket-attach-item__thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--bg-hover, #eee);
+  flex-shrink: 0;
+}
+
+.support-ticket-attach-item__name {
+  font-size: 12px;
+  color: var(--text-secondary, #555);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+
+.support-ticket-attach-item__remove {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-error, #c62828);
+  cursor: pointer;
+}
+
+.support-ticket-attach-item__remove:hover {
+  background: var(--bg-error, #ffebee);
+}
+
+.support-ticket-attach-item__remove i[data-lucide] {
+  width: 14px;
+  height: 14px;
+}
+
+.support-ticket-hint {
+  font-size: 11px;
+  color: var(--text-muted, #999);
+}
+
+/* ===== Мета ===== */
+.support-ticket-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle, #f8f9fa);
+  font-size: 12px;
+  color: var(--text-secondary, #555);
+}
+
+.support-ticket-meta__item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== Ошибка и кнопка отправки ===== */
+.support-ticket-error {
+  font-size: 13px;
+  color: var(--text-error, #c62828);
+  word-break: break-word;
+}
+
+.support-ticket-error--success {
+  color: var(--text-success, #2e7d32);
+}
+
+.support-ticket-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-blue, #3498db);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.support-ticket-send:hover {
+  background: var(--color-blue-hover, #2997e0);
+}
+
+.support-ticket-send:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.support-ticket-send i[data-lucide] {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== Список «Мои обращения» ===== */
+.support-ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.support-ticket-list-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.support-ticket-empty {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted, #999);
+}
+
+.support-ticket-item {
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+  background: var(--bg-base, #ffffff);
+  overflow: hidden;
+}
+
+.support-ticket-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.support-ticket-item__head:hover {
+  background: var(--bg-hover, #eeede8);
+}
+
+.support-ticket-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.support-ticket-item__subject {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #224156);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.support-ticket-item__meta {
+  font-size: 11px;
+  color: var(--text-muted, #999);
+}
+
+.support-ticket-item__chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted, #999);
+}
+
+.support-ticket-item__detail {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--border, #eee);
+}
+
+.support-ticket-msg {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border, #eee);
+}
+
+.support-ticket-msg:last-child {
+  border-bottom: none;
+}
+
+.support-ticket-msg--admin .support-ticket-msg__text {
+  background: var(--bg-info, #e3f2fd);
+}
+
+.support-ticket-msg__who {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary, #555);
+  margin-bottom: 3px;
+}
+
+.support-ticket-msg__text {
+  font-size: 13px;
+  color: var(--text-primary, #224156);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle, #f8f9fa);
+  word-break: break-word;
+}
+
+.support-ticket-msg__date {
+  font-size: 10px;
+  color: var(--text-muted, #999);
+  margin-top: 3px;
+}
+
+.support-ticket-thread-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.support-ticket-thread-attach {
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle, #f8f9fa);
+  border: 1px solid var(--border, #ddd);
+  color: var(--text-info, #1e6bb8);
+  text-decoration: none;
+}
+
+.support-ticket-thread-attach:hover {
+  background: var(--bg-hover, #eeede8);
+}
+
+/* ===== Адаптив ===== */
+@media (max-width: 480px) {
+  .support-ticket-fab {
+    right: 12px;
+    bottom: 12px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .support-ticket-panel {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+  }
+}

@@ -23,6 +23,7 @@
         bindUsersDeleteSection();
         bindToolbar();
         bindOneTimeSection();
+        bindSupportSection();
 
         // Дождёмся инициализации UserManager (user_manager.js загружается в base.html)
         checkAccess();
@@ -1156,6 +1157,317 @@
             })
             .finally(function () {
                 if (confirmBtn) confirmBtn.disabled = false;
+            });
+    }
+
+    // ----------------------------------------------------------------
+    // Вкладка «Обращения» (support tickets)
+    // ----------------------------------------------------------------
+    let currentSupportTicketId = null;
+
+    const SUPPORT_STATUS_LABELS = {
+        open: 'Открыто',
+        closed: 'Закрыто',
+        rejected: 'Отклонено',
+        duplicate: 'Дубликат',
+    };
+
+    const SUPPORT_CATEGORY_LABELS = {
+        interface: 'Интерфейс / ошибка',
+        content: 'Содержание диктанта',
+        other: 'Другое',
+    };
+
+    function bindSupportSection() {
+        const applyBtn = document.getElementById('adminSupportApplyFiltersBtn');
+        if (applyBtn) {
+            applyBtn.addEventListener('click', loadSupportTickets);
+        }
+
+        const backBtn = document.getElementById('adminSupportBackBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', function () {
+                const detail = document.getElementById('adminSupportDetail');
+                const tableWrap = document.getElementById('adminSupportTableWrap');
+                if (detail) detail.style.display = 'none';
+                if (tableWrap) tableWrap.style.display = 'block';
+                currentSupportTicketId = null;
+            });
+        }
+
+        const replyBtn = document.getElementById('adminSupportReplyBtn');
+        if (replyBtn) {
+            replyBtn.addEventListener('click', function () { supportReply(); });
+        }
+
+        const closeBtn = document.getElementById('adminSupportCloseBtn');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () { supportSetStatus('closed'); });
+        }
+
+        const rejectBtn = document.getElementById('adminSupportRejectBtn');
+        if (rejectBtn) {
+            rejectBtn.addEventListener('click', function () { supportSetStatus('rejected'); });
+        }
+
+        const duplicateBtn = document.getElementById('adminSupportDuplicateBtn');
+        if (duplicateBtn) {
+            duplicateBtn.addEventListener('click', function () { supportDuplicate(); });
+        }
+
+        // При первом открытии вкладки подгружаем список.
+        const tabBtn = document.querySelector('.admin-panel__tab-btn[data-tab="support"]');
+        if (tabBtn) {
+            tabBtn.addEventListener('click', function () {
+                loadSupportTickets();
+            });
+        }
+    }
+
+    function supportQueryString() {
+        const status = document.getElementById('adminSupportStatusFilter');
+        const category = document.getElementById('adminSupportCategoryFilter');
+        const onlyOpen = document.getElementById('adminSupportOnlyOpen');
+
+        const params = new URLSearchParams();
+        if (status && status.value) params.set('status', status.value);
+        if (category && category.value) params.set('category', category.value);
+        if (onlyOpen && onlyOpen.checked) params.set('only_open', 'true');
+        params.set('limit', '200');
+        return params.toString();
+    }
+
+    function loadSupportTickets() {
+        const tableWrap = document.getElementById('adminSupportTableWrap');
+        const msgEl = document.getElementById('adminSupportMessage');
+        if (!tableWrap) return;
+
+        if (msgEl) msgEl.style.display = 'none';
+        tableWrap.innerHTML = '<p style="color: var(--text-muted, #999);">Загрузка…</p>';
+
+        apiGet('/api/support/tickets?' + supportQueryString())
+            .then(function (data) {
+                if (!data.success) {
+                    tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">' +
+                        escapeHtml(data.error || 'Ошибка загрузки') + '</p>';
+                    return;
+                }
+                renderSupportTable(data.tickets || []);
+            })
+            .catch(function () {
+                tableWrap.innerHTML = '<p style="color: var(--text-error, #c62828);">Ошибка загрузки</p>';
+            });
+    }
+
+    function renderSupportTable(tickets) {
+        const tableWrap = document.getElementById('adminSupportTableWrap');
+        if (!tableWrap) return;
+
+        if (!tickets.length) {
+            tableWrap.innerHTML = '<p style="color: var(--text-muted, #999); padding: 12px;">Обращений нет</p>';
+            return;
+        }
+
+        const rows = tickets.map(function (t) {
+            const statusLabel = SUPPORT_STATUS_LABELS[t.status] || t.status || '';
+            const categoryLabel = SUPPORT_CATEGORY_LABELS[t.category] || t.category || '';
+            return '<tr data-ticket-id="' + t.id + '">' +
+                '<td>#' + t.id + '</td>' +
+                '<td><span class="admin-support-badge admin-support-badge--' + escapeHtml(t.status || '') + '">' +
+                escapeHtml(statusLabel) + '</span></td>' +
+                '<td>' + escapeHtml(categoryLabel) + '</td>' +
+                '<td>' + escapeHtml(t.subject || '') + '</td>' +
+                '<td>' + escapeHtml(t.author_username || t.author_email || '') + '</td>' +
+                '<td>' + (t.reports_count != null ? t.reports_count : 1) + '</td>' +
+                '<td>' + escapeHtml(formatDate(t.created_at)) + '</td>' +
+                '<td>' + (t.messages_count != null ? t.messages_count : 0) + '</td>' +
+                '<td>' + (t.attachments_count != null ? t.attachments_count : 0) + '</td>' +
+                '</tr>';
+        }).join('');
+
+        tableWrap.innerHTML =
+            '<table class="admin-support-table">' +
+            '<thead><tr>' +
+            '<th>ID</th><th>Статус</th><th>Категория</th><th>Тема</th><th>Автор</th>' +
+            '<th>Повторы</th><th>Создано</th><th>Сообщения</th><th>Файлы</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rows + '</tbody>' +
+            '</table>';
+
+        tableWrap.querySelectorAll('tr[data-ticket-id]').forEach(function (row) {
+            row.addEventListener('click', function () {
+                const id = parseInt(row.getAttribute('data-ticket-id'));
+                if (!isNaN(id)) openSupportTicket(id);
+            });
+        });
+    }
+
+    function openSupportTicket(ticketId) {
+        currentSupportTicketId = ticketId;
+
+        const detail = document.getElementById('adminSupportDetail');
+        const tableWrap = document.getElementById('adminSupportTableWrap');
+        if (detail) detail.style.display = 'block';
+        if (tableWrap) tableWrap.style.display = 'none';
+
+        const title = document.getElementById('adminSupportDetailTitle');
+        if (title) title.textContent = 'Обращение #' + ticketId;
+
+        apiGet('/api/support/tickets/' + ticketId)
+            .then(function (data) {
+                if (!data.success) {
+                    showToast(data.error || 'Ошибка загрузки обращения', 'error');
+                    return;
+                }
+                renderSupportDetail(data);
+            })
+            .catch(function () {
+                showToast('Ошибка загрузки обращения', 'error');
+            });
+    }
+
+    function renderSupportDetail(data) {
+        const ticket = data.ticket || {};
+        const meta = document.getElementById('adminSupportDetailMeta');
+        const thread = document.getElementById('adminSupportThread');
+        const attachments = document.getElementById('adminSupportAttachments');
+
+        if (titleElForSupport()) {
+            const title = document.getElementById('adminSupportDetailTitle');
+            if (title) title.textContent = '#' + ticket.id + ' — ' + (ticket.subject || '');
+        }
+
+        if (meta) {
+            const parts = [];
+            const categoryLabel = SUPPORT_CATEGORY_LABELS[ticket.category] || ticket.category || '';
+            const statusLabel = SUPPORT_STATUS_LABELS[ticket.status] || ticket.status || '';
+            parts.push('Категория: ' + categoryLabel);
+            parts.push('Статус: ' + statusLabel);
+            if (ticket.author_username || ticket.author_email) {
+                parts.push('Автор: ' + (ticket.author_username || ticket.author_email));
+            }
+            if (ticket.build) parts.push('build: ' + ticket.build);
+            if (ticket.reports_count != null && ticket.reports_count > 1) {
+                parts.push('Повторы: ' + ticket.reports_count);
+            }
+            if (ticket.page_url) parts.push('URL: ' + ticket.page_url);
+            meta.textContent = parts.join(' · ');
+        }
+
+        if (thread) {
+            const messages = data.messages || [];
+            if (!messages.length) {
+                thread.innerHTML = '<p style="color: var(--text-muted, #999);">Сообщений нет</p>';
+            } else {
+                thread.innerHTML = messages.map(function (m) {
+                    const who = m.is_admin_reply
+                        ? 'Администратор'
+                        : (m.author_username || m.author_email || 'Пользователь');
+                    return '<div class="admin-support-msg' + (m.is_admin_reply ? ' admin-support-msg--admin' : '') + '">' +
+                        '<div class="admin-support-msg__who">' + escapeHtml(who) + '</div>' +
+                        '<div class="admin-support-msg__text">' + escapeHtml(m.body || '') + '</div>' +
+                        '<div class="admin-support-msg__date">' + escapeHtml(formatDate(m.created_at)) + '</div>' +
+                        '</div>';
+                }).join('');
+            }
+        }
+
+        if (attachments) {
+            const atts = (data.attachments || []).filter(function (a) {
+                return a.status === 'uploaded' && a.download_url;
+            });
+            if (!atts.length) {
+                attachments.innerHTML = '';
+            } else {
+                attachments.innerHTML = atts.map(function (a) {
+                    return '<a class="admin-support-attach-link" href="' + escapeHtml(a.download_url) + '" target="_blank" rel="noopener,noreferrer">' +
+                        '<i data-lucide="image"></i>' + escapeHtml(a.filename || ('Файл #' + a.id)) +
+                        '</a>';
+                }).join('');
+            }
+        }
+
+        try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ attrs: {} });
+            }
+        } catch (e) {}
+    }
+
+    function titleElForSupport() {
+        return !!document.getElementById('adminSupportDetailTitle');
+    }
+
+    function supportReply() {
+        if (!currentSupportTicketId) return;
+        const textarea = document.getElementById('adminSupportReplyText');
+        if (!textarea || !textarea.value.trim()) return;
+
+        const btn = document.getElementById('adminSupportReplyBtn');
+        if (btn) btn.disabled = true;
+
+        apiPost('/api/support/tickets/' + currentSupportTicketId + '/messages', {
+            body: textarea.value.trim(),
+        })
+            .then(function (data) {
+                if (data && data.success) {
+                    textarea.value = '';
+                    showToast('Ответ отправлен', 'success');
+                    openSupportTicket(currentSupportTicketId);
+                } else {
+                    showToast((data && data.error) ? data.error : 'Ошибка отправки', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Ошибка соединения', 'error');
+            })
+            .finally(function () {
+                if (btn) btn.disabled = false;
+            });
+    }
+
+    function supportSetStatus(status) {
+        if (!currentSupportTicketId) return;
+
+        apiPost('/api/support/tickets/' + currentSupportTicketId + '/close', { status: status })
+            .then(function (data) {
+                if (data && data.success) {
+                    showToast(status === 'closed' ? 'Обращение закрыто' : 'Обращение отклонено', 'success');
+                    openSupportTicket(currentSupportTicketId);
+                } else {
+                    showToast((data && data.error) ? data.error : 'Ошибка', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Ошибка соединения', 'error');
+            });
+    }
+
+    function supportDuplicate() {
+        if (!currentSupportTicketId) return;
+        const input = document.getElementById('adminSupportDuplicateOfInput');
+        if (!input || !input.value) return;
+
+        const targetId = parseInt(input.value);
+        if (!targetId || targetId === currentSupportTicketId) {
+            showToast('Укажите корректный ID исходного обращения', 'error');
+            return;
+        }
+
+        apiPost('/api/support/tickets/' + currentSupportTicketId + '/duplicate', {
+            duplicate_of: targetId,
+        })
+            .then(function (data) {
+                if (data && data.success) {
+                    input.value = '';
+                    showToast('Помечено как дубликат', 'success');
+                    openSupportTicket(currentSupportTicketId);
+                } else {
+                    showToast((data && data.error) ? data.error : 'Ошибка', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Ошибка соединения', 'error');
             });
     }
 

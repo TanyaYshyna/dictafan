@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="/static/css/style.css?v={{ app_cache_revision }}">
     {% endblock %}
     <link rel="stylesheet" href="/static/css/style_color.css?v={{ app_cache_revision }}">
+    <link rel="stylesheet" href="/static/css/support_ticket_modal.css?v={{ app_cache_revision }}">
 
     {% block page_head %}{% endblock %}
 </head>
@@ -85,6 +86,7 @@
     {% block modals %}
     {% include 'partials/login_modal.html' %}
     {% include 'partials/support_modal.html' %}
+    {% include 'partials/support_ticket_modal.html' %}
     {% endblock %}
 
     {% block content %}{% endblock %}
@@ -102,6 +104,7 @@
     <script src="{{ url_for('static', filename='js/auth_interceptor.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/login_modal.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/support_modal.js') }}?v={{ app_cache_revision }}"></script>
+    <script src="{{ url_for('static', filename='js/support_ticket_modal.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/sw_register.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/sw_status_bar.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/cover_manager.js') }}?v={{ app_cache_revision }}"></script>

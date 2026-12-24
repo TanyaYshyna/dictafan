@@ -1,0 +1,73 @@
+<!-- support-ticket: плавающая кнопка + выезжающее окошко «Сообщение администратору» -->
+<button id="support-ticket-fab" class="support-ticket-fab" type="button" aria-label="Сообщение администратору" title="Сообщение администратору">
+    <i data-lucide="message-circle-question"></i>
+</button>
+
+<div id="support-ticket-panel" class="support-ticket-panel" aria-hidden="true">
+    <div class="support-ticket-panel__header">
+        <div class="support-ticket-panel__title" id="supportTicketPanelTitle">Сообщение администратору</div>
+        <button id="supportTicketCloseBtn" class="support-ticket-panel__close" type="button" title="Закрыть">
+            <i data-lucide="x"></i>
+        </button>
+    </div>
+
+    <div class="support-ticket-panel__tabs">
+        <button class="support-ticket-tab active" data-view="new" type="button" id="supportTicketTabNew">Новое обращение</button>
+        <button class="support-ticket-tab" data-view="mine" type="button" id="supportTicketTabMine">Мои обращения</button>
+    </div>
+
+    <!-- Форма нового обращения -->
+    <div class="support-ticket-view support-ticket-view--new active" id="supportTicketViewNew">
+        <div class="support-ticket-panel__body">
+            <label class="support-ticket-field">
+                <span class="support-ticket-field__label" id="supportTicketLabelCategory">Категория</span>
+                <select id="supportTicketCategory" class="support-ticket-input">
+                    <option value="interface">Интерфейс / ошибка</option>
+                    <option value="content">Содержание диктанта</option>
+                    <option value="other">Другое</option>
+                </select>
+            </label>
+
+            <label class="support-ticket-field">
+                <span class="support-ticket-field__label" id="supportTicketLabelSubject">Тема</span>
+                <input id="supportTicketSubject" class="support-ticket-input" type="text" maxlength="200" placeholder="Кратко опишите проблему">
+            </label>
+
+            <label class="support-ticket-field">
+                <span class="support-ticket-field__label" id="supportTicketLabelBody">Описание</span>
+                <textarea id="supportTicketBody" class="support-ticket-input support-ticket-input--textarea" rows="5" maxlength="4000" placeholder="Подробности: что делали, что пошло не так"></textarea>
+            </label>
+
+            <div class="support-ticket-field">
+                <span class="support-ticket-field__label" id="supportTicketLabelAttachments">Скриншоты</span>
+                <button id="supportTicketAttachBtn" class="support-ticket-attach" type="button">
+                    <i data-lucide="image-plus"></i>
+                    <span id="supportTicketAttachLabel">Прикрепить скриншот</span>
+                </button>
+                <input id="supportTicketFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display: none;">
+                <div id="supportTicketAttachments" class="support-ticket-attachments"></div>
+                <div class="support-ticket-hint" id="supportTicketAttachHint">PNG, JPG, WEBP, GIF — до 5 файлов</div>
+            </div>
+
+            <div class="support-ticket-meta">
+                <span class="support-ticket-meta__item">build: <b id="supportTicketBuildValue">—</b></span>
+                <span class="support-ticket-meta__item" id="supportTicketUrlLabel">URL будет добавлен автоматически</span>
+            </div>
+        </div>
+
+        <div class="support-ticket-panel__footer">
+            <div id="supportTicketError" class="support-ticket-error" style="display:none;"></div>
+            <button id="supportTicketSendBtn" class="support-ticket-send" type="button">
+                <i data-lucide="send"></i>
+                <span id="supportTicketSendLabel">Отправить</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Мои обращения -->
+    <div class="support-ticket-view support-ticket-view--mine" id="supportTicketViewMine">
+        <div class="support-ticket-panel__body">
+            <div id="supportTicketMyList" class="support-ticket-list"></div>
+        </div>
+    </div>
+</div>

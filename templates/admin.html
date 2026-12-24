@@ -71,6 +71,10 @@
                     <i data-lucide="zap"></i>
                     <span>Одноразовые действия</span>
                 </button>
+                <button class="admin-panel__tab-btn" data-tab="support" type="button">
+                    <i data-lucide="message-square"></i>
+                    <span>Обращения</span>
+                </button>
             </div>
 
             <div class="admin-panel__tabs-body">
@@ -347,6 +351,83 @@
                             </div>
                         </div>
                         <div id="adminBackfillMessage" class="admin-license-message" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: обращения пользователей (support tickets) -->
+                <div id="admin-tab-support" class="admin-panel__tab-content">
+                    <div class="admin-panel__tab-inner">
+                        <div class="admin-support-section">
+                            <div class="admin-support-filters">
+                                <label class="admin-license-label">Статус</label>
+                                <select id="adminSupportStatusFilter" class="text-input">
+                                    <option value="">Все</option>
+                                    <option value="open">Открыто</option>
+                                    <option value="closed">Закрыто</option>
+                                    <option value="rejected">Отклонено</option>
+                                    <option value="duplicate">Дубликат</option>
+                                </select>
+
+                                <label class="admin-license-label">Категория</label>
+                                <select id="adminSupportCategoryFilter" class="text-input">
+                                    <option value="">Все</option>
+                                    <option value="interface">Интерфейс / ошибка</option>
+                                    <option value="content">Содержание диктанта</option>
+                                    <option value="other">Другое</option>
+                                </select>
+
+                                <label class="admin-support-checkbox">
+                                    <input type="checkbox" id="adminSupportOnlyOpen" checked>
+                                    <span>Только открытые</span>
+                                </label>
+
+                                <button id="adminSupportApplyFiltersBtn" class="button-color-yellow">
+                                    <i data-lucide="filter"></i>
+                                    <span>Применить</span>
+                                </button>
+                            </div>
+
+                            <div id="adminSupportMessage" class="admin-license-message" style="display: none;"></div>
+                            <div id="adminSupportTableWrap" class="admin-support-table-wrap"></div>
+
+                            <!-- Деталь обращения -->
+                            <div id="adminSupportDetail" class="admin-support-detail" style="display: none;">
+                                <div class="admin-support-detail__header">
+                                    <button id="adminSupportBackBtn" class="admin-support-back" type="button">
+                                        <i data-lucide="arrow-left"></i>
+                                        <span>Назад</span>
+                                    </button>
+                                    <div id="adminSupportDetailTitle" class="admin-support-detail__title"></div>
+                                </div>
+                                <div id="adminSupportDetailMeta" class="admin-support-detail__meta"></div>
+                                <div id="adminSupportThread" class="admin-support-thread"></div>
+                                <div id="adminSupportAttachments" class="admin-support-attachments"></div>
+                                <div class="admin-support-reply">
+                                    <textarea id="adminSupportReplyText" class="text-input" rows="3" placeholder="Ответ пользователю"></textarea>
+                                    <div class="admin-support-actions">
+                                        <button id="adminSupportReplyBtn" class="button-color-green" type="button">
+                                            <i data-lucide="send"></i>
+                                            <span>Ответить</span>
+                                        </button>
+                                        <button id="adminSupportCloseBtn" class="button-color-yellow" type="button">
+                                            <i data-lucide="check"></i>
+                                            <span>Закрыть</span>
+                                        </button>
+                                        <button id="adminSupportRejectBtn" class="button-color-pink" type="button">
+                                            <i data-lucide="x"></i>
+                                            <span>Отклонить</span>
+                                        </button>
+                                    </div>
+                                    <div class="admin-support-duplicate">
+                                        <input type="number" id="adminSupportDuplicateOfInput" class="text-input" placeholder="ID исходного обращения">
+                                        <button id="adminSupportDuplicateBtn" class="button-color-yellow" type="button">
+                                            <i data-lucide="copy"></i>
+                                            <span>Дубликат</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
