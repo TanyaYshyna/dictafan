@@ -377,6 +377,14 @@
               <i data-lucide="plus"></i>
             </button>
 
+            <button id="editorModalRegenOriginalTtsBtn" class="dictation-editor-modal__table-control-btn regen-btn" type="button" title="Переозвучить оригинал текущей строки">
+              <span class="regen-label">O</span><i data-lucide="hammer"></i>
+            </button>
+
+            <button id="editorModalRegenTranslationTtsBtn" class="dictation-editor-modal__table-control-btn regen-btn" type="button" title="Переозвучить перевод текущей строки">
+              <span class="regen-label">t</span><i data-lucide="hammer"></i>
+            </button>
+
             <button id="editorModalToggleExplanationBtn" class="dictation-editor-modal__table-control-btn refill-btn" type="button" title="Показать/скрыть пояснение">
               <i data-lucide="circle" class="toggle-explanation-icon"></i> Пояснение
             </button>
@@ -576,6 +584,36 @@
         </div>
       </div>
       <button type="button" id="addRowModalCreateBtn" class="add-row-modal__create-btn">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- translation-regen-modal: подтверждение переформирования переводов при изменении оригинала -->
+<div id="translationRegenModal" class="modal-overlay" style="display:none;">
+  <div class="modal-content add-translation-modal__content">
+    <div class="add-translation-modal__header">
+      <h3>Нужно ли сформировать новый перевод?</h3>
+      <button type="button" id="translationRegenModalCloseBtn" class="btn-close">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="add-translation-modal__footer">
+      <button type="button" id="translationRegenModalConfirmBtn" class="btn btn-primary button-color-yellow">Изменить переводы</button>
+    </div>
+  </div>
+</div>
+
+<!-- audio-regen-modal: подтверждение переформирования аудио -->
+<div id="audioRegenModal" class="modal-overlay" style="display:none;">
+  <div class="modal-content add-translation-modal__content">
+    <div class="add-translation-modal__header">
+      <h3>Переформировать аудио?</h3>
+      <button type="button" id="audioRegenModalCloseBtn" class="btn-close">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="add-translation-modal__footer">
+      <button type="button" id="audioRegenModalConfirmBtn" class="btn btn-primary button-color-yellow">Переформировать аудио</button>
     </div>
   </div>
 </div>

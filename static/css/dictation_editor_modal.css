@@ -1078,6 +1078,21 @@
   border-color: var(--color-button-yellow, rgb(252, 235, 163));
 }
 
+.dictation-editor-modal__table-control-btn.regen-btn {
+  padding: 8px 10px;
+}
+
+.dictation-editor-modal__table-control-btn.regen-btn .regen-label {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dictation-editor-modal__table-control-btn.regen-btn:hover {
+  color: var(--color-button-text-yellow, rgb(255, 198, 9));
+  border-color: var(--color-button-yellow, rgb(252, 235, 163));
+}
+
 .dictation-editor-modal__table-nav-group {
   display: flex;
   align-items: center;
@@ -1087,6 +1102,11 @@
 
 .dictation-editor-modal__table-nav-group .dictation-editor-modal__table-control-btn {
   opacity: 0.4;
+}
+
+/* Кнопки O/t с молоточком — функциональные, не полупрозрачные */
+.dictation-editor-modal__table-nav-group .dictation-editor-modal__table-control-btn.regen-btn {
+  opacity: 1;
 }
 
 .dictation-editor-modal__current-row-label {
@@ -2116,6 +2136,69 @@
 .add-translation-modal__add-btn i {
   width: 16px;
   height: 16px;
+}
+
+/* ===== МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ПЕРЕФОРМИРОВАНИЯ ПЕРЕВОДА (translationRegenModal) ===== */
+#translationRegenModal,
+#audioRegenModal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--overlay, rgba(0, 0, 0, 0.35));
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 100280;
+}
+
+#translationRegenModal .add-translation-modal__footer,
+#audioRegenModal .add-translation-modal__footer {
+  justify-content: flex-end;
+}
+
+#translationRegenModal .btn-close,
+#audioRegenModal .btn-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary, #999);
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+
+#translationRegenModal .btn-close:hover,
+#audioRegenModal .btn-close:hover {
+  color: var(--text-primary, #224156);
+  background: var(--bg-hover, #f0eeeb);
+}
+
+#translationRegenModal .btn-close i,
+#audioRegenModal .btn-close i {
+  width: 20px;
+  height: 20px;
+}
+
+#translationRegenModal .btn-primary,
+#audioRegenModal .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 /* ===== МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ СТРОКИ (addRowModal) ===== */

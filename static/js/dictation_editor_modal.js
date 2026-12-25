@@ -96,6 +96,38 @@ function _normalizeLangCode(code) {
 }
 
 /**
+ * Нормализует текст для сравнения «изменилась ли озвучка?».
+ *
+ * Убирает пунктуацию и (кроме арабского) приводит к нижнему регистру.
+ * Это позволяет не считать изменение значимым, если пользователь поменял
+ * только знаки препинания или регистр букв — такие правки не меняют озвучку.
+ *
+ * Диакритические знаки и арабская огласовка (harakat) СОХРАНЯЮТСЯ
+ * (\p{M} — combining marks), т.к. они влияют на произношение.
+ * Для арабского регистр не применяется (в языке нет заглавных букв).
+ */
+function _normalizeTextForTtsComparison(text, lang) {
+  if (text == null) text = '';
+  text = String(text);
+  var langCode = _normalizeLangCode(lang);
+  // Удаляем всё, что не буква/цифра/диакритика(огласовка)/пробел
+  text = text.replace(/[^\p{L}\p{N}\p{M}\s]/gu, '');
+  if (langCode !== 'ar') {
+    text = text.toLowerCase();
+  }
+  return text;
+}
+
+/**
+ * true, если текст изменился так, что озвучка должна быть перегенерирована.
+ * Изменения только пунктуации или регистра (кроме арабского) считаются
+ * незначительными — озвучка не инвалидируется.
+ */
+function _ttsTextChanged(oldText, newText, lang) {
+  return _normalizeTextForTtsComparison(oldText, lang) !== _normalizeTextForTtsComparison(newText, lang);
+}
+
+/**
  * Единый генератор имён аудиофайлов.
  * Формат: {prefix}_{dictId}_{key}_{timestamp}.{ext}
  *
@@ -793,14 +825,32 @@ function _renderTable() {
       if (state.content) {
         var sentence = state.content.getSentenceForLang(key, langOrig);
         if (sentence) {
+          var oldText = sentence.text;
           sentence.text = this.value;
-          // Clear TTS audio and set button to hammer
-          sentence.audio = '';
-          _setDirtyFlags({ db: true, audio: true });
-          // Update the TTS button icon to hammer
-          var ttsBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-generate-tts button[data-key="' + key + '"]');
-          if (ttsBtn) {
-            _setButtonState(ttsBtn, 'creating');
+          _setDirtyFlags({ db: true });
+          // Изменилось ли что-то, влияющее на произношение
+          // (пунктуация и регистр букв не в счёт)?
+          if (_ttsTextChanged(oldText, this.value, langOrig)) {
+            var needTranslation = _hasEmptyTranslationForKey(key);
+            var needOriginalAudio = !!sentence.audio;
+
+            // Инвалидируем озвучку оригинала сразу (текст изменился).
+            if (needOriginalAudio) {
+              sentence.audio = '';
+              _setDirtyFlags({ audio: true });
+              var ttsBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-generate-tts button[data-key="' + key + '"]');
+              if (ttsBtn) {
+                _setButtonState(ttsBtn, 'creating');
+              }
+            }
+
+            if (needTranslation) {
+              // Если есть пустой перевод — предлагаем сформировать новый перевод
+              // (с автоозвучкой) для всех активных языков.
+              _openTranslationRegenModal(key, langOrig, this.value, { thenAudio: needOriginalAudio });
+            } else if (needOriginalAudio) {
+              _openAudioRegenModal(key, langOrig);
+            }
           }
         }
       }
@@ -900,14 +950,19 @@ function _renderTable() {
       if (state.content && currentLang) {
         var sentence = state.content.getSentenceForLang(key, currentLang);
         if (sentence) {
+          var oldText = sentence.text;
           sentence.text = this.value;
-          // Clear TTS audio and set translation play button to hammer
-          sentence.audio = '';
-          _setDirtyFlags({ db: true, audio: true });
-          // Update the translation play button icon to hammer
-          var playTransBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-play-translation button[data-key="' + key + '"][data-lang="' + currentLang + '"]');
-          if (playTransBtn) {
-            _setButtonState(playTransBtn, 'creating');
+          _setDirtyFlags({ db: true });
+          // Изменилось ли что-то, влияющее на произношение?
+          if (_ttsTextChanged(oldText, this.value, currentLang) && sentence.audio) {
+            // Инвалидируем озвучку перевода сразу (текст изменился).
+            sentence.audio = '';
+            _setDirtyFlags({ audio: true });
+            var playTransBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-play-translation button[data-key="' + key + '"][data-lang="' + currentLang + '"]');
+            if (playTransBtn) {
+              _setButtonState(playTransBtn, 'creating');
+            }
+            _openAudioRegenModal(key, currentLang);
           }
         }
       }
@@ -1618,6 +1673,38 @@ function _setupTableControls() {
     });
   }
 
+  // Кнопка "O с молоточком" — переозвучивание оригинала текущей строки
+  var regenOrigBtn = document.getElementById('editorModalRegenOriginalTtsBtn');
+  if (regenOrigBtn && !regenOrigBtn.getAttribute('data-table-control-handler')) {
+    regenOrigBtn.setAttribute('data-table-control-handler', '1');
+    regenOrigBtn.addEventListener('click', function () {
+      var selectedRow = document.querySelector('#' + EDITOR_TABLE_ID + ' tbody tr.selected');
+      if (!selectedRow) return;
+      var key = selectedRow.dataset.key;
+      var origLang = (state.content && state.content.langBlocks && state.content.langBlocks[0]) ? state.content.langBlocks[0].lang : '';
+      if (!key || !origLang) return;
+      _regenerateAudioForKey(key, origLang);
+    });
+  }
+
+  // Кнопка "t с молоточком" — переозвучивание перевода текущей строки (видимый язык)
+  var regenTransBtn = document.getElementById('editorModalRegenTranslationTtsBtn');
+  if (regenTransBtn && !regenTransBtn.getAttribute('data-table-control-handler')) {
+    regenTransBtn.setAttribute('data-table-control-handler', '1');
+    regenTransBtn.addEventListener('click', function () {
+      var selectedRow = document.querySelector('#' + EDITOR_TABLE_ID + ' tbody tr.selected');
+      if (!selectedRow) return;
+      var key = selectedRow.dataset.key;
+      var transInput = selectedRow.querySelector('td.col-translation input');
+      var currentTrLang = transInput ? transInput.dataset.lang : '';
+      if (!currentTrLang && state.content && state.content.langBlocks && state.content.langBlocks.length > 1) {
+        currentTrLang = state.content.langBlocks[1].lang;
+      }
+      if (!key || !currentTrLang) return;
+      _regenerateAudioForKey(key, currentTrLang);
+    });
+  }
+
   var toggleExplBtn = document.getElementById('editorModalToggleExplanationBtn');
   if (toggleExplBtn && !toggleExplBtn.getAttribute('data-table-control-handler')) {
     toggleExplBtn.setAttribute('data-table-control-handler', '1');
@@ -2055,6 +2142,165 @@ async function _generateAudioForSentence(key, lang, text, dictationId) {
   } catch (e) {
     console.error('[dictationEditorModal] _generateAudioForSentence error', key, lang, e);
   }
+}
+
+/* ===== ПЕРЕФОРМИРОВАНИЕ ПЕРЕВОДА И АУДИО ПО ИЗМЕНЕНИЮ ТЕКСТА ===== */
+
+/** true, если для строки key есть хотя бы один пустой перевод (активный язык). */
+function _hasEmptyTranslationForKey(key) {
+  if (!state.content || !state.content.langBlocks || state.content.langBlocks.length < 2) return false;
+  for (var i = 1; i < state.content.langBlocks.length; i++) {
+    var s = state.content.langBlocks[i].sentences.find(function (x) { return x.key === key; });
+    if (!s || !s.text || !s.text.trim()) return true;
+  }
+  return false;
+}
+
+/** Перегенерирует переводы для строки key на ВСЕ активные языки и сразу озвучивает их. */
+async function _regenerateTranslationsForKey(key, origText, origLang) {
+  var dictationId = state.config ? state.config.dictationId : '';
+  var langBlocks = state.content ? state.content.langBlocks : [];
+  if (!key || !origText || !origLang || !dictationId || langBlocks.length < 2) return;
+
+  var safeEmail = '';
+  try {
+    if (window.UM && typeof window.UM.getSafeEmail === 'function') {
+      safeEmail = window.UM.getSafeEmail();
+    }
+  } catch (e) {}
+
+  for (var i = 1; i < langBlocks.length; i++) {
+    var block = langBlocks[i];
+    var trLang = block.lang;
+    var translatedText = '';
+    try {
+      var trResp = await fetch('/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: origText,
+          source_lang: origLang,
+          target_lang: trLang,
+        })
+      });
+      var trData = await trResp.json();
+      translatedText = (trData && trData.translation) || '';
+    } catch (e) {
+      console.error('[dictationEditorModal] Translation error for', key, trLang, e);
+    }
+
+    var targetSentence = block.sentences.find(function (s) { return s.key === key; });
+    if (targetSentence) {
+      targetSentence.text = translatedText;
+    }
+
+    if (translatedText) {
+      await _generateAudioForSentence(key, trLang, translatedText, dictationId);
+    }
+  }
+
+  var currentTrLang = state.config ? state.config.translationLanguage : '';
+  if (currentTrLang) {
+    _updateTranslationDisplay(currentTrLang);
+  }
+  _renderTable();
+  _bindAudioPlaybackHandlers();
+  _setDirtyFlags({ db: true, audio: true });
+}
+
+/** Перегенерирует аудио (TTS) для строки key и языка lang. */
+async function _regenerateAudioForKey(key, lang) {
+  if (!state.content || !key || !lang) return;
+  var sentence = state.content.getSentenceForLang(key, lang);
+  if (!sentence || !sentence.text) return;
+  var dictationId = state.config ? state.config.dictationId : '';
+  if (!dictationId) return;
+
+  // Находим кнопку аудио в таблице (оригинал или перевод)
+  var origLang = (state.content.langBlocks && state.content.langBlocks[0]) ? state.content.langBlocks[0].lang : '';
+  var btn = null;
+  if (lang === origLang) {
+    btn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-generate-tts button[data-key="' + key + '"]');
+  } else {
+    btn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-play-translation button[data-key="' + key + '"][data-lang="' + lang + '"]');
+  }
+
+  // Сбрасываем аудио и показываем молоточек на время генерации
+  sentence.audio = '';
+  _setDirtyFlags({ audio: true });
+  if (btn) {
+    _setButtonState(btn, 'creating');
+    btn.disabled = true;
+  }
+
+  await _generateAudioForSentence(key, lang, sentence.text, dictationId);
+
+  if (btn) {
+    btn.disabled = false;
+    if (sentence.audio) {
+      _setButtonState(btn, 'ready');
+    } else {
+      _setButtonState(btn, 'creating');
+    }
+  }
+  _setDirtyFlags({ db: true, audio: true });
+}
+
+/* ===== МОДАЛЬНОЕ ОКНО: ПЕРЕФОРМИРОВАТЬ ПЕРЕВОД ===== */
+
+function _openTranslationRegenModal(key, origLang, origText, opts) {
+  var modal = document.getElementById('translationRegenModal');
+  if (!modal) return;
+  modal.dataset.key = key;
+  modal.dataset.origLang = origLang || '';
+  modal.dataset.origText = origText || '';
+  modal.dataset.thenAudio = (opts && opts.thenAudio) ? '1' : '';
+  modal.style.display = 'flex';
+}
+
+function _closeTranslationRegenModal() {
+  var modal = document.getElementById('translationRegenModal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function _handleTranslationRegenConfirm() {
+  var modal = document.getElementById('translationRegenModal');
+  if (!modal) return;
+  var key = modal.dataset.key;
+  var origLang = modal.dataset.origLang;
+  var origText = modal.dataset.origText;
+  var thenAudio = modal.dataset.thenAudio === '1';
+  _closeTranslationRegenModal();
+
+  await _regenerateTranslationsForKey(key, origText, origLang);
+
+  if (thenAudio) {
+    _openAudioRegenModal(key, origLang);
+  }
+}
+
+/* ===== МОДАЛЬНОЕ ОКНО: ПЕРЕФОРМИРОВАТЬ АУДИО ===== */
+
+function _openAudioRegenModal(key, lang) {
+  var modal = document.getElementById('audioRegenModal');
+  if (!modal) return;
+  modal.dataset.key = key;
+  modal.dataset.lang = lang || '';
+  modal.style.display = 'flex';
+}
+
+function _closeAudioRegenModal() {
+  var modal = document.getElementById('audioRegenModal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function _handleAudioRegenConfirm() {
+  var modal = document.getElementById('audioRegenModal');
+  if (!modal) return;
+  var key = modal.dataset.key;
+  var lang = modal.dataset.lang;
+  _closeAudioRegenModal();
+  await _regenerateAudioForKey(key, lang);
 }
 
 function _deleteRow(row) {
@@ -6625,6 +6871,44 @@ function init() {
   if (autoRegenerateBtn) {
     autoRegenerateBtn.addEventListener('click', _handleRegenerateAllTts);
   }
+
+  // ---- Обработчики модального окна "Сформировать новый перевод?" ----
+
+  var translationRegenCloseBtn = document.getElementById('translationRegenModalCloseBtn');
+  if (translationRegenCloseBtn) {
+    translationRegenCloseBtn.addEventListener('click', _closeTranslationRegenModal);
+  }
+
+  var translationRegenConfirmBtn = document.getElementById('translationRegenModalConfirmBtn');
+  if (translationRegenConfirmBtn) {
+    translationRegenConfirmBtn.addEventListener('click', _handleTranslationRegenConfirm);
+  }
+
+  // ---- Обработчики модального окна "Переформировать аудио?" ----
+
+  var audioRegenCloseBtn = document.getElementById('audioRegenModalCloseBtn');
+  if (audioRegenCloseBtn) {
+    audioRegenCloseBtn.addEventListener('click', _closeAudioRegenModal);
+  }
+
+  var audioRegenConfirmBtn = document.getElementById('audioRegenModalConfirmBtn');
+  if (audioRegenConfirmBtn) {
+    audioRegenConfirmBtn.addEventListener('click', _handleAudioRegenConfirm);
+  }
+
+  // Закрытие модалок подтверждения по Escape
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var trModal = document.getElementById('translationRegenModal');
+    if (trModal && trModal.style.display !== 'none') {
+      _closeTranslationRegenModal();
+      return;
+    }
+    var auModal = document.getElementById('audioRegenModal');
+    if (auModal && auModal.style.display !== 'none') {
+      _closeAudioRegenModal();
+    }
+  });
 }
 
 /* ============================================================
