@@ -2237,6 +2237,37 @@ async function _regenerateAudioForKey(key, lang) {
 
 /* ===== МОДАЛЬНОЕ ОКНО: ПЕРЕФОРМИРОВАТЬ ПЕРЕВОД ===== */
 
+/** Устанавливает фокус на кнопке подтверждения и «ловушку» Tab внутри модалки. */
+function _focusRegenModalConfirm(modalId) {
+  var modal = document.getElementById(modalId);
+  if (!modal) return;
+  var confirmBtn = modal.querySelector('.btn-primary');
+  if (confirmBtn) {
+    setTimeout(function () { confirmBtn.focus(); }, 0);
+  }
+  if (modal.getAttribute('data-focus-trapped')) return;
+  modal.setAttribute('data-focus-trapped', '1');
+  modal.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var buttons = Array.prototype.slice.call(modal.querySelectorAll('button'));
+    if (!buttons.length) return;
+    var first = buttons[0];
+    var last = buttons[buttons.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !modal.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else {
+      if (active === last || !modal.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+}
+
 function _openTranslationRegenModal(key, origLang, origText, opts) {
   var modal = document.getElementById('translationRegenModal');
   if (!modal) return;
@@ -2245,6 +2276,7 @@ function _openTranslationRegenModal(key, origLang, origText, opts) {
   modal.dataset.origText = origText || '';
   modal.dataset.thenAudio = (opts && opts.thenAudio) ? '1' : '';
   modal.style.display = 'flex';
+  _focusRegenModalConfirm('translationRegenModal');
 }
 
 function _closeTranslationRegenModal() {
@@ -2276,6 +2308,7 @@ function _openAudioRegenModal(key, lang) {
   modal.dataset.key = key;
   modal.dataset.lang = lang || '';
   modal.style.display = 'flex';
+  _focusRegenModalConfirm('audioRegenModal');
 }
 
 function _closeAudioRegenModal() {
