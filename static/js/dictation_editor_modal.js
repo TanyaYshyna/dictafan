@@ -115,6 +115,10 @@ function _normalizeTextForTtsComparison(text, lang) {
   if (langCode !== 'ar') {
     text = text.toLowerCase();
   }
+  // После удаления знаков препинания могут остаться сдвоенные/крайние пробелы
+  // (например, "слово - слово" → "слово  слово"). Схлопываем их в один пробел
+  // и обрезаем по краям, чтобы такие правки не считались изменением озвучки.
+  text = text.replace(/\s+/gu, ' ').trim();
   return text;
 }
 
@@ -834,21 +838,12 @@ function _renderTable() {
             var needTranslation = _hasEmptyTranslationForKey(key);
             var needOriginalAudio = !!sentence.audio;
 
-            // Инвалидируем озвучку оригинала сразу (текст изменился).
-            if (needOriginalAudio) {
-              sentence.audio = '';
-              _setDirtyFlags({ audio: true });
-              var ttsBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-generate-tts button[data-key="' + key + '"]');
-              if (ttsBtn) {
-                _setButtonState(ttsBtn, 'creating');
-              }
-            }
-
             if (needTranslation) {
               // Если есть пустой перевод — предлагаем сформировать новый перевод
               // (с автоозвучкой) для всех активных языков.
               _openTranslationRegenModal(key, langOrig, this.value, { thenAudio: needOriginalAudio });
             } else if (needOriginalAudio) {
+              // Аудио НЕ инвалидируем здесь — решение принимает пользователь в диалоге.
               _openAudioRegenModal(key, langOrig);
             }
           }
@@ -955,13 +950,7 @@ function _renderTable() {
           _setDirtyFlags({ db: true });
           // Изменилось ли что-то, влияющее на произношение?
           if (_ttsTextChanged(oldText, this.value, currentLang) && sentence.audio) {
-            // Инвалидируем озвучку перевода сразу (текст изменился).
-            sentence.audio = '';
-            _setDirtyFlags({ audio: true });
-            var playTransBtn = document.querySelector('#' + EDITOR_TABLE_ID + ' .col-play-translation button[data-key="' + key + '"][data-lang="' + currentLang + '"]');
-            if (playTransBtn) {
-              _setButtonState(playTransBtn, 'creating');
-            }
+            // Аудио НЕ инвалидируем здесь — решение принимает пользователь в диалоге.
             _openAudioRegenModal(key, currentLang);
           }
         }

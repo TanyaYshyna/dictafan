@@ -1104,11 +1104,6 @@
   opacity: 0.4;
 }
 
-/* Кнопки O/t с молоточком — функциональные, не полупрозрачные */
-.dictation-editor-modal__table-nav-group .dictation-editor-modal__table-control-btn.regen-btn {
-  opacity: 1;
-}
-
 .dictation-editor-modal__current-row-label {
   display: flex;
   align-items: center;
