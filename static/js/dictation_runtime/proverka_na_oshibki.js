@@ -13,6 +13,7 @@ class ПроверкаНаОшибки {
     };
 
     this._initRegexes();
+    this._initLatinDiacritics();
     this._numberTableManager = null;
   }
 
@@ -163,6 +164,63 @@ class ПроверкаНаОшибки {
       em: ["them"],
       them: ["em"],
     };
+  }
+
+  /**
+   * Строит таблицу precomposed латинских букв с диакритикой (é → e, à → a,
+   * ô → o и т.п.) для универсальной автозамены перед сравнением. Покрываем
+   * основные латинские блоки: Latin-1 Supplement, Latin Extended-A/B,
+   * Latin Extended Additional.
+   */
+  _initLatinDiacritics() {
+    const map = {};
+    const ranges = [
+      [0x00C0, 0x00FF],
+      [0x0100, 0x017F],
+      [0x0180, 0x024F],
+      [0x1E00, 0x1EFF],
+    ];
+    for (const range of ranges) {
+      for (let cp = range[0]; cp <= range[1]; cp++) {
+        const ch = String.fromCodePoint(cp);
+        let decomp = '';
+        try {
+          decomp = ch.normalize('NFD');
+        } catch (e) {
+          continue;
+        }
+        if (!decomp || decomp.length === 1) continue;
+        const base = decomp.replace(/[\u0300-\u036F]+/g, '');
+        if (base.length === 1 && /[A-Za-z]/.test(base)) {
+          map[ch] = base;
+        }
+      }
+    }
+    this.LATIN_DIACRITICS_MAP = map;
+    const chars = Object.keys(map);
+    this.LATIN_DIACRITICS_REGEX = chars.length
+      ? new RegExp('[' + chars.join('') + ']', 'g')
+      : /(?!)/g;
+  }
+
+  /**
+   * Автозамена латинских букв с ударением/диакритикой на эквиваленты без неё:
+   * fiancées → fiancees, café → cafe, à la carte → a la carte и т.п.
+   *
+   * 1) Сначала заменяем готовые (precomposed) буквы по таблице
+   *    LATIN_DIACRITICS_MAP (é → e, ñ → n…).
+   * 2) Затем убираем комбинирующие знаки U+0300–U+036F, идущие сразу
+   *    за латинской буквой (e + U+0301 → e). Кириллицу и арабский не трогаем:
+   *    «й» раскладывается как «и» + U+0306, но «и» не входит в [A-Za-z].
+   */
+  stripLatinDiacritics(text) {
+    let s = String(text || '');
+    try {
+      s = s.replace(this.LATIN_DIACRITICS_REGEX, (ch) => (this.LATIN_DIACRITICS_MAP[ch] !== undefined ? this.LATIN_DIACRITICS_MAP[ch] : ch));
+    } catch (e) {
+    }
+    s = s.replace(/([A-Za-z])[\u0300-\u036F]+/g, '$1');
+    return s;
   }
 
   /**
@@ -420,6 +478,7 @@ class ПроверкаНаОшибки {
       .replace(/[\u00A0\u202F\u2007\u2009\u200A]/g, ' ')
       .replace(/[\u200B\u200C\u200D\u2060\uFEFF]/g, '')
       .replace(/\u00AD/g, '');
+    result = this.stripLatinDiacritics(result);
     result = this._canonicalizeQuotes(result);
     if (!this.opts.checkPunctuation) {
       result = result.replace(this.DASHES, ' ');
@@ -435,6 +494,7 @@ class ПроверкаНаОшибки {
       .replace(/[\u00A0\u202F\u2007\u2009\u200A]/g, ' ')
       .replace(/[\u200B\u200C\u200D\u2060\uFEFF]/g, '')
       .replace(/\u00AD/g, '');
+    result = this.stripLatinDiacritics(result);
     result = this._canonicalizeQuotes(result);
     if (!this.opts.checkPunctuation) {
       result = result
@@ -453,6 +513,7 @@ class ПроверкаНаОшибки {
     }
 
     result = this.normalizeTurkishDottedI(result);
+    result = this.stripLatinDiacritics(result);
 
     try {
       result = result.replace(this.ARABIC_ALIF_VARIANTS_REGEX, 'ا');
@@ -802,6 +863,7 @@ class ПроверкаНаОшибки {
       if (!this.opts.checkCase) {
         result = result.toLowerCase();
       }
+      result = this.stripLatinDiacritics(result);
       result = result.replace(this.ARABIC_ALIF_VARIANTS_REGEX, 'ا');
       result = this._canonicalizeQuotes(result);
       if (this.opts.checkPunctuation) {
@@ -823,6 +885,7 @@ class ПроверкаНаОшибки {
       if (!this.opts.checkCase) {
         fallback = fallback.toLowerCase();
       }
+      fallback = this.stripLatinDiacritics(fallback);
       fallback = this._canonicalizeQuotes(fallback);
       if (this.opts.checkPunctuation) {
         fallback = fallback
