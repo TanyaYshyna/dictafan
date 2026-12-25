@@ -188,6 +188,34 @@ def _strip_quotes_for_tts(text):
     return text
 
 
+# Языки, для которых НЕ нужно приводить текст к нижнему регистру перед TTS.
+# Арабский: в языке нет понятия регистра (заглавных букв не существует),
+# поэтому операцию пропускаем. (Python .lower() для арабского фактически
+# является no-op, но исключаем явно по требованию.)
+_NO_LOWERCASE_TTS_LANGS = {'ar'}
+
+def _lowercase_for_tts(text, lang):
+    """Приводит текст к нижнему регистру перед озвучкой.
+
+    gTTS/Google TTS некорректно читает некоторые слова, начинающиеся с
+    заглавной буквы: например, английское "Is" в начале предложения
+    произносится как "Ай из" (по буквам). Перевод текста в нижний регистр
+    решает эту проблему ("is" читается как обычное слово).
+
+    Для арабского регистра нет, поэтому текст возвращаем без изменений.
+    """
+    if not text:
+        return text
+
+    text = str(text)
+    lang_code = (lang or '').strip().lower()
+
+    if lang_code in _NO_LOWERCASE_TTS_LANGS:
+        return text
+
+    return text.lower()
+
+
 @editor_bp.route('/generate_audio', methods=['POST'])
 def generate_audio():
     data = request.json
@@ -232,6 +260,10 @@ def generate_audio():
         
         # Очищаем текст от кавычек, чтобы gTTS не произносил "кавычка"
         text = _strip_quotes_for_tts(text)
+
+        # Приводим текст к нижнему регистру (кроме арабского), чтобы gTTS
+        # не читал заглавные буквы по буквам (например, "Is" -> "Ай из")
+        text = _lowercase_for_tts(text, lang)
 
         # Генерируем аудио с обработкой ошибок
         try:
