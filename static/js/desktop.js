@@ -1268,6 +1268,19 @@ window.Desktop = window.Desktop || {
           }
         }
 
+        if (action === 'desktop-plan') {
+          try {
+            if (window.StudentPlanPanel && typeof window.StudentPlanPanel.open === 'function') {
+              window.StudentPlanPanel.open();
+            } else {
+              console.warn('[desktop] StudentPlanPanel not available');
+            }
+          } catch (e2) {
+            console.error('[desktop] desktop-plan error', e2);
+          }
+          return;
+        }
+
         if (action === 'desktop-zoom-in' || action === 'desktop-zoom-out') {
           const deskZone = this.getDeskZoneEl();
           if (!deskZone) return;

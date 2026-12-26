@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/static/css/tasks_modal.css?v={{ app_cache_revision }}">
     <link rel="stylesheet" href="/static/css/desktop_confirm_modal.css?v={{ app_cache_revision }}">
     <link rel="stylesheet" href="/static/css/plan_tasks_modal.css?v={{ app_cache_revision }}">
+    <link rel="stylesheet" href="/static/css/student_plan_panel.css?v={{ app_cache_revision }}">
     <link rel="stylesheet" href="/static/css/add_to_desk_modal.css?v={{ app_cache_revision }}">
     <link rel="stylesheet" href="/static/css/desktop_stats_panel.css?v={{ app_cache_revision }}">
     <link rel="stylesheet" href="/static/css/style_dictations_reports.css?v={{ app_cache_revision }}">
@@ -151,6 +152,7 @@
 
     {% include 'partials/tasks_modal.html' %}
     {% include 'partials/plan_tasks_modal.html' %}
+    {% include 'partials/student_plan_panel.html' %}
     {% include 'partials/add_to_desk_modal.html' %}
     {% include 'partials/reports_modal.html' %}
     {% include 'partials/dictation_kart.html' %}
@@ -222,5 +224,6 @@
     <script defer src="/static/js/statistics_report.js?v={{ app_cache_revision }}"></script>
     <script defer src="/static/js/license_purchase_modal.js?v={{ app_cache_revision }}"></script>
     <script defer src="/static/js/mult_manager.js?v={{ app_cache_revision }}"></script>
+    <script defer src="/static/js/student_plan_panel.js?v={{ app_cache_revision }}"></script>
     <script defer src="/static/js/desktop.js?v={{ app_cache_revision }}"></script>
 {% endblock %}

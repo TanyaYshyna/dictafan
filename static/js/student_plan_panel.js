@@ -1,8 +1,77 @@
 // Extracted Student Plan Panel controller
 
+function _studentPlanGetToken() {
+  try {
+    if (window.UM && window.UM.token) return window.UM.token;
+  } catch (e) {
+  }
+  try {
+    return localStorage.getItem('jwt_token');
+  } catch (e) {
+    return null;
+  }
+}
+
+async function apiRequest(url, options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const token = _studentPlanGetToken();
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (!(opts.body instanceof FormData)) {
+    headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+  }
+
+  const response = await fetch(url, Object.assign({}, opts, { headers, cache: 'no-store' }));
+
+  if (response.status === 401 || response.status === 422) {
+    try {
+      if (window.UM) window.UM.requireAuth();
+    } catch (e) {
+    }
+    throw new Error('Требуется авторизация');
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+    throw new Error(errorData.error || errorData.message || `HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+function getTodayIsoDate() {
+  try {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  } catch (e) {
+    return '';
+  }
+}
+
+function addDaysIsoDate(iso, days) {
+  try {
+    const d = new Date(String(iso));
+    if (Number.isNaN(d.getTime())) return String(iso || '');
+    d.setDate(d.getDate() + Number(days || 0));
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  } catch (e) {
+    return String(iso || '');
+  }
+}
+
 class StudentPlanPanel {
   static async open(dateIso = null) {
     const panel = ensureStudentPlanPanel();
+    const titleEl = panel.querySelector('.student-plan-panel-title');
+    if (titleEl && !String(titleEl.textContent || '').trim()) {
+      titleEl.textContent = libT('private_library.student_plan.title', null, 'План');
+    }
     const dateInput = document.getElementById('student-plan-date');
     const closeBtn = document.getElementById('student-plan-close');
     const prevBtn = document.getElementById('student-plan-prev');
