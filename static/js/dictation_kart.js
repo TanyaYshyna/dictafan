@@ -228,6 +228,8 @@ window.DictationKart = window.DictationKart || {
       grammar_description: (data && data.grammar_description) ? String(data.grammar_description) : null,
       title: (data && data.title) ? String(data.title) : null,
       updated_at: (data && data.updated_at) ? String(data.updated_at) : null,
+      critical_error_count: (data && data.critical_error_count !== undefined && data.critical_error_count !== null) ? Number(data.critical_error_count) : null,
+      critical_error_author_overridden: (data && data.critical_error_author_overridden) ? true : false,
     };
   },
 
@@ -1229,6 +1231,8 @@ window.DictationKart = window.DictationKart || {
                   coverUrl: coverUrl,
                   authorMaterialsUrl: authorMaterialsUrl,
                   grammarDescription: result ? result.grammar_description : null,
+                  criticalErrorCount: result ? result.critical_error_count : null,
+                  criticalErrorAuthorOverridden: result ? !!result.critical_error_author_overridden : false,
                   is_dialog: isDialog,
                   is_first_load: isFirstLoad,
                   sentences: (result && Array.isArray(result.sentences)) ? result.sentences : [],
@@ -1347,6 +1351,17 @@ window.DictationKart = window.DictationKart || {
             try {
               console.warn('[dictation_kart] move-dictation: no modal opener found');
             } catch (e0) {
+            }
+            return;
+          }
+        } catch (e2) {
+        }
+
+        try {
+          if (action === 'toggle-memory-tracking') {
+            const dictationId = btn.getAttribute('data-dictation-id');
+            if (dictationId) {
+              await this._toggleMemoryTracking(dictationId, cardEl);
             }
             return;
           }
@@ -1774,6 +1789,7 @@ window.DictationKart = window.DictationKart || {
       const items = [
         { action: 'create-assignment', icon: 'clipboard-list', labelKey: 'private_library.dictation_card_actions.create_assignment_new', labelFallback: 'Все упражнения' },
         { action: 'plan-tasks', icon: 'calendar-plus', labelKey: 'private_library.dictation_card_actions.plan', labelFallback: 'Запланировать' },
+        { action: 'toggle-memory-tracking', icon: 'circle-pause', labelKey: null, labelFallback: 'Призупинити контроль' },
         { action: 'prefetch-dictation-cache', icon: 'download', labelKey: 'private_library.dictation_card_actions.cache', labelFallback: 'Скачать в кэш' },
       ];
       if (canEdit) items.push(editItem);
@@ -1789,6 +1805,7 @@ window.DictationKart = window.DictationKart || {
     items.push(
       { action: 'create-assignment', icon: 'clipboard-list', labelKey: 'private_library.dictation_card_actions.create_assignment', labelFallback: 'Все упражнения' },
       { action: 'plan-tasks', icon: 'calendar-plus', labelKey: 'private_library.dictation_card_actions.plan', labelFallback: 'Запланировать' },
+      { action: 'toggle-memory-tracking', icon: 'circle-pause', labelKey: null, labelFallback: 'Призупинити контроль' },
       { action: 'move-dictation', icon: 'folder-symlink', labelKey: 'private_library.dictation_card_actions.move', labelFallback: 'Переместить' },
       { action: 'delete-dictation', icon: 'trash-2', labelKey: 'private_library.dictation_card_actions.delete', labelFallback: 'Удалить', danger: true },
     );
@@ -1969,6 +1986,8 @@ window.DictationKart = window.DictationKart || {
           <div class="stats-placeholder"></div>
         </div>
 
+        <div class="short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
+
         <div class="short-footer">
           <div class="short-dikt-number">${dictationIdFormatted}</div>
           ${menu}
@@ -2044,6 +2063,7 @@ window.DictationKart = window.DictationKart || {
           <button class="short-action-btn short-action-btn--kebab short-desk-toggle-btn" data-action="toggle-desk-explicit" data-dictation-id="${dbId}" title="" aria-label="">
             <i data-lucide="${isOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i>
           </button>
+          <div class="short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
           <div class="short-dikt-number">${dictationId}</div>
           ${menu}
         </div>
@@ -2553,6 +2573,218 @@ window.DictationKart = window.DictationKart || {
       }
     } catch (e2) {}
   },
+
+  // ---------------------------------------------------------------------------
+  // Блок кружков кривой забывания (цели 0–4) на карточке.
+  // Состояния: done(0 ошибок) → circle-dot; done(ошибки<порога) → circle;
+  // наступила цель → circle-dashed (красная); ещё не время → circle-dashed (серая);
+  // not_tracking → circle-pause; все цели → crown.
+  // ---------------------------------------------------------------------------
+
+  _memoryCurveOffsets() {
+    return [0, 1, 3, 10, 40];
+  },
+
+  _computeCurveDisplay(state) {
+    if (!state) return null;
+    if (state.state === 'paused' || state.state === 'not_tracking') {
+      return { icons: [{ icon: 'circle-pause', cls: 'mc-pause', title: 'Контроль призупинено' }], date: null };
+    }
+    if (state.state === 'failed') {
+      return { icons: [{ icon: 'circle-dashed', cls: 'mc-failed', title: 'Сорвалось: начни заново' }], date: null };
+    }
+    if (state.state === 'closed') {
+      return { icons: [{ icon: 'crown', cls: 'mc-crown', title: 'Всі цілі виконані' }], date: null };
+    }
+
+    const offsets = this._memoryCurveOffsets();
+    const goals = Array.isArray(state.goals) ? state.goals : [];
+    const startDate = state.start_date ? new Date(state.start_date) : null;
+    const now = Date.now();
+
+    let firstUnachieved = -1;
+    for (let i = 0; i < 5; i++) {
+      const g = goals[i];
+      if (!(g && g.result_datetime != null)) {
+        firstUnachieved = i;
+        break;
+      }
+    }
+
+    const icons = [];
+    let nextDate = null;
+    for (let i = 0; i < 5; i++) {
+      const g = goals[i];
+      const done = !!(g && g.result_datetime != null);
+      if (done) {
+        const r = Number(g.result);
+        icons.push(
+          r === 0
+            ? { icon: 'circle-dot', cls: 'mc-done-zero', title: 'Ціль ' + i + ': без помилок' }
+            : { icon: 'circle', cls: 'mc-done-errors', title: 'Ціль ' + i + ': з помилками' }
+        );
+        continue;
+      }
+
+      let cls = 'mc-later';
+      let title = 'Ціль ' + i + ': ще не час';
+      if (i === firstUnachieved && startDate && !isNaN(startDate.getTime())) {
+        const plan = startDate.getTime() + offsets[i] * 86400000;
+        if (now >= plan) {
+          cls = 'mc-due';
+          title = 'Ціль ' + i + ': час пройти';
+        }
+        nextDate = new Date(plan);
+      }
+      icons.push({ icon: 'circle-dashed', cls, title });
+    }
+
+    return { icons, date: nextDate };
+  },
+
+  _formatCurveDate(date) {
+    if (!date) return '';
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return date.getFullYear() + '-' + mm + '-' + dd;
+  },
+
+  _renderMemoryCurveHtml(state) {
+    const d = this._computeCurveDisplay(state);
+    if (!d) return '';
+    const icons = d.icons
+      .map((c) => '<i data-lucide="' + c.icon + '" class="mc-circle ' + c.cls + '" title="' + _escapeHtml(c.title) + '"></i>')
+      .join('');
+    const date = d.date ? '<span class="mc-date">' + this._formatCurveDate(d.date) + '</span>' : '';
+    return icons + date;
+  },
+
+  _refreshMemoryToggleButton(cardEl, state) {
+    if (!cardEl) return;
+    const btn = cardEl.querySelector('[data-action="toggle-memory-tracking"]');
+    if (!btn) return;
+    const isPaused = !!(state && (state.state === 'paused' || state.state === 'not_tracking'));
+    const icon = btn.querySelector('i[data-lucide]');
+    if (icon) icon.setAttribute('data-lucide', isPaused ? 'circle-play' : 'circle-pause');
+    const span = btn.querySelector('span');
+    if (span) span.textContent = isPaused ? 'Відновити контроль' : 'Призупинити контроль';
+    this._renderLucide(btn);
+  },
+
+  _applyMemoryCurveToCard(cardEl, state) {
+    if (!cardEl) return;
+    const slot = cardEl.querySelector('[data-slot="memoryCurve"]');
+    if (!slot) return;
+    const html = this._renderMemoryCurveHtml(state);
+    if (html) {
+      slot.innerHTML = html;
+      slot.style.display = '';
+      slot.setAttribute('data-memory-state', state ? String(state.state || '') : '');
+      this._renderLucide(slot);
+    } else {
+      slot.innerHTML = '';
+      slot.style.display = 'none';
+      slot.removeAttribute('data-memory-state');
+    }
+    this._refreshMemoryToggleButton(cardEl, state);
+  },
+
+  async loadMemoryCurveStates() {
+    try {
+      const token = (() => { try { return localStorage.getItem('jwt_token'); } catch (e) { return null; } })();
+      if (!token) return;
+
+      const resp = await fetch('/api/memory_curve/my', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token },
+      });
+      if (!resp.ok) return;
+
+      const data = await resp.json();
+      if (!data.success || !Array.isArray(data.states)) return;
+
+      const byId = {};
+      data.states.forEach((s) => {
+        if (s && s.dictation_id != null) byId[String(s.dictation_id)] = s;
+      });
+
+      document.querySelectorAll('.short-card.dictation-kart').forEach((card) => {
+        const id = card.getAttribute('data-dictation-id');
+        if (id == null) return;
+        this._applyMemoryCurveToCard(card, byId[String(id)] || null);
+      });
+    } catch (e) {
+      console.warn('[DictationKart] loadMemoryCurveStates error', e);
+    }
+  },
+
+  async refreshCardMemoryCurve(dictationId) {
+    const id = Number(dictationId);
+    if (!Number.isFinite(id) || id <= 0) {
+      await this.loadMemoryCurveStates();
+      return;
+    }
+    try {
+      const token = (() => { try { return localStorage.getItem('jwt_token'); } catch (e) { return null; } })();
+      if (!token) return;
+
+      const resp = await fetch('/api/memory_curve/' + encodeURIComponent(String(id)), {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token },
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.success) {
+          document.querySelectorAll('.short-card.dictation-kart[data-dictation-id="' + id + '"]').forEach((card) => {
+            this._applyMemoryCurveToCard(card, data.state || null);
+          });
+          return;
+        }
+      }
+    } catch (e) {
+      // fallback к полной перезагрузке
+    }
+    await this.loadMemoryCurveStates();
+  },
+
+  async _toggleMemoryTracking(dictationId, cardEl) {
+    try {
+      const token = (() => { try { return localStorage.getItem('jwt_token'); } catch (e) { return null; } })();
+      if (!token) {
+        this._showToast('Помилка: немає токена авторизації', { durationMs: 3000 });
+        return;
+      }
+
+      const slot = cardEl ? cardEl.querySelector('[data-slot="memoryCurve"]') : null;
+      const current = slot ? slot.getAttribute('data-memory-state') : '';
+      const nextPaused = current !== 'paused' && current !== 'not_tracking';
+
+      const resp = await fetch('/api/memory_curve/' + encodeURIComponent(String(dictationId)) + '/toggle', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ paused: nextPaused }),
+      });
+
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.success) {
+          if (cardEl) {
+            this._applyMemoryCurveToCard(cardEl, data.state || null);
+          } else {
+            await this.refreshCardMemoryCurve(dictationId);
+          }
+          this._showToast(nextPaused ? 'Контроль призупинено' : 'Контроль відновлено', { durationMs: 2200 });
+          return;
+        }
+      }
+      this._showToast('Не вдалося змінити контроль', { durationMs: 3000 });
+    } catch (e) {
+      this._showToast('Помилка з\'єднання', { durationMs: 3000 });
+    }
+  },
 };
 
 // При завершении диктанта обновляем медальку (количество проходов) на карточке
@@ -2583,6 +2815,16 @@ try {
             window.DictationKart.refreshCardMedal(dictationId);
           } else {
             window.DictationKart.loadCardMedals();
+          }
+        } catch (e) {}
+        try {
+          // Обновляем блок кружков кривой запоминания для этого диктанта.
+          if (typeof window.DictationKart.refreshCardMemoryCurve === 'function') {
+            if (dictationId) {
+              window.DictationKart.refreshCardMemoryCurve(dictationId);
+            } else {
+              window.DictationKart.loadMemoryCurveStates();
+            }
           }
         } catch (e) {}
       }, 600);

@@ -149,6 +149,13 @@
       "punctuation_hint_on": "punctuation marks are checked",
       "punctuation_hint_off": "punctuation marks are ignored"
     },
+    "forgetting_curve": {
+      "label": "Spaced repetition curve",
+      "goal4": "curve on",
+      "goal0": "curve off",
+      "goal4_hint": "curve on: work up to goal 4 (full repetition cycle)",
+      "goal0_hint": "curve off: work up to goal 0 (single error-free mastery)"
+    },
     "assignment_history": {
       "retention": {
         "label": "Keep assignment history",
@@ -558,7 +565,29 @@
       "no_sentences": "No sentences",
       "toggle_all_select": "Select all",
       "toggle_all_deselect": "Deselect all",
-      "select_sentence": "Select sentence"
+      "select_sentence": "Select sentence",
+      "auth_required": "Authorization required",
+      "no_students": "No students in group",
+      "no_assignment": "No assignment",
+      "state_cancelled": "Cancelled",
+      "state_done": "Done",
+      "state_in_work": "In progress",
+      "no_assignments": "No assignments yet",
+      "edit_assignment": "Edit",
+      "loading": "Loading…",
+      "load_failed": "Failed to load assignment",
+      "date_required": "Choose a date",
+      "saved": "Saved",
+      "save_failed": "Failed to save",
+      "cancel_confirm": "Cancel this assignment?",
+      "cancelled": "Assignment cancelled",
+      "cancel_failed": "Failed to cancel",
+      "group_required": "Choose a group",
+      "dictation_required": "No dictation selected",
+      "select_at_least_one": "Select at least one student",
+      "created": "Assignment issued",
+      "create_failed": "Failed to issue assignment",
+      "select_assignment_to_cancel": "Select assignments to cancel"
     },
     "reports": {
       "rating_unavailable": "Rating is unavailable",
@@ -579,7 +608,21 @@
       "cached_title": "Cached",
       "cached_badge": "cached",
       "group_fallback_title": "Group {id}",
-      "group_generic_title": "Group"
+      "group_generic_title": "Group",
+      "goal_training": "training",
+      "goal_0": "goal 0",
+      "goal_1": "goal 1",
+      "goal_2": "goal 2",
+      "goal_3": "goal 3",
+      "goal_4": "goal 4",
+      "state_closed": "completed",
+      "state_paused": "paused",
+      "state_failed": "failed",
+      "state_in_progress": "in progress",
+      "max_goal_single": "goal: 1st mastery",
+      "max_goal_full": "goal: full cycle",
+      "error_threshold": "threshold: {n} errors",
+      "assigned_on": "assigned: {date}"
     },
     "translation_pick": {
       "only_available": "No translation for ‘{lang}’ — opened the only available translation.",

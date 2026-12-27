@@ -1412,6 +1412,13 @@ window.Desktop = window.Desktop || {
       }
     } catch (e) {
     }
+    // Загружаем блоки кружков кривой запоминания
+    try {
+      if (window.DictationKart && typeof window.DictationKart.loadMemoryCurveStates === 'function') {
+        window.DictationKart.loadMemoryCurveStates();
+      }
+    } catch (e) {
+    }
   },
 
   /**
@@ -1478,6 +1485,12 @@ window.Desktop = window.Desktop || {
           try {
             if (window.DictationKart && typeof window.DictationKart.loadCardMedals === 'function') {
               window.DictationKart.loadCardMedals();
+            }
+          } catch (e) {
+          }
+          try {
+            if (window.DictationKart && typeof window.DictationKart.loadMemoryCurveStates === 'function') {
+              window.DictationKart.loadMemoryCurveStates();
             }
           } catch (e) {
           }

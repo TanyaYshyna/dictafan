@@ -231,7 +231,7 @@ from routes.desktop import desktop_bp
 from routes.mult import mult_bp
 from routes.groups import groups_bp
 from routes.assignments import assignments_bp
-from routes.plan_tasks import plan_tasks_bp
+from routes.memory_curve import memory_curve_bp
 from routes.telegram import telegram_bp
 from routes.admin import admin_bp
 from routes.support import support_bp
@@ -247,7 +247,7 @@ app.register_blueprint(desktop_bp)
 app.register_blueprint(mult_bp)
 app.register_blueprint(groups_bp)
 app.register_blueprint(assignments_bp)
-app.register_blueprint(plan_tasks_bp)
+app.register_blueprint(memory_curve_bp)
 app.register_blueprint(telegram_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(support_bp)

@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-from datetime import date, datetime
 import logging
 import time
+from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
 from .db import get_db_cursor
+from .db_memory_curve import CUMULATIVE_OFFSETS, GOAL_COUNT, _row_to_dict
 
 
 logger = logging.getLogger(__name__)
-
-
-MAX_ASSIGNMENT_RANGE_DAYS = 7
 
 
 def _parse_date(value: Any) -> Optional[date]:
@@ -42,235 +40,213 @@ def _ensure_teacher_of_group(cur, group_id: int, teacher_user_id: int) -> None:
         raise PermissionError("Not a group teacher")
 
 
-def _check_overlap_day(
-    cur,
-    *,
-    group_id: int,
-    dictation_id: int,
-    day_date: date,
-    selected_sentence_positions: Any = None,
-    ignore_assignment_ids: Optional[list[int]] = None,
-) -> None:
-    params: list[Any] = [group_id, dictation_id, day_date, selected_sentence_positions]
-    ignore_sql = ""
-    if ignore_assignment_ids:
-        ignore_sql = " AND a.id <> ALL(%s)"
-        params.append(ignore_assignment_ids)
+def _curve_date_for_state(state_row: Optional[dict]) -> Optional[str]:
+    """Дата ближайшей невыполненной цели кривой (для «второй» даты в плане).
 
-    cur.execute(
-        f"""
-        SELECT 1
-        FROM assignments_by_date abd
-        JOIN assignments a ON a.id = abd.assignment_id
-        WHERE a.group_id = %s
-          AND a.dictation_id = %s
-          AND abd.day_date = %s
-          AND a.selected_sentence_positions IS NOT DISTINCT FROM %s
-          {ignore_sql}
-        LIMIT 1
-        """,
-        params,
-    )
-    if cur.fetchone():
-        raise ValueError("Assignment date overlaps with existing assignment")
+    None, если записи нет, состояние не in_progress (paused/closed/failed),
+    нет start_date или все цели уже достигнуты.
+    """
+    if not state_row:
+        return None
+    if state_row.get("state") != "in_progress":
+        return None
+    start = state_row.get("start_date")
+    if not start:
+        return None
+    try:
+        start_dt = datetime.fromisoformat(str(start))
+    except Exception:
+        return None
+    goals = state_row.get("goals") or []
+    for i in range(GOAL_COUNT):
+        g = goals[i] if i < len(goals) else None
+        if not (g and g.get("result_datetime")):
+            return (start_dt + timedelta(days=CUMULATIVE_OFFSETS[i])).date().isoformat()
+    return None
 
 
-def _validate_max_range(start_d: date, end_d: date) -> None:
-    if not start_d or not end_d:
-        return
-    if (end_d - start_d).days > (MAX_ASSIGNMENT_RANGE_DAYS - 1):
-        raise ValueError("Assignment date range must be <= 7 days")
+def _iso(value) -> Optional[str]:
+    if value is None:
+        return None
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    return str(value)
 
 
-def _normalize_positions_for_plan(positions: Any) -> list[int]:
-    if positions is None:
-        return []
-    if isinstance(positions, str):
-        raw = positions.strip()
-        if not raw or raw == '[]':
-            return []
-        try:
-            import json
+def _dictation_cover_url(language_code, dictation_id, cover_filename) -> str:
+    try:
+        from routes.index import get_cover_url_for_id
 
-            parsed = json.loads(raw)
-            if isinstance(parsed, list):
-                out: list[int] = []
-                for x in parsed:
-                    try:
-                        out.append(int(x))
-                    except Exception:
-                        continue
-                return sorted({x for x in out if x > 0})
-        except Exception:
-            pass
-        if ',' in raw:
-            out2: list[int] = []
-            for p in raw.split(','):
-                try:
-                    out2.append(int(p.strip()))
-                except Exception:
-                    continue
-            return sorted({x for x in out2 if x > 0})
-        try:
-            v = int(raw)
-            return [v] if v > 0 else []
-        except Exception:
-            return []
-    if isinstance(positions, (list, tuple, set)):
-        out3: list[int] = []
-        for x in list(positions):
-            try:
-                out3.append(int(x))
-            except Exception:
-                continue
-        return sorted({x for x in out3 if x > 0})
-    return []
+        return get_cover_url_for_id(
+            f"dict_{dictation_id}", language_code,
+            cover_filename=cover_filename,
+        )
+    except Exception:
+        return f"/static/data/covers/cover_{(language_code or 'en')}.webp"
 
 
-def list_plan_tasks_for_teacher(group_id: int, dictation_id: int, teacher_user_id: int) -> list[dict]:
+def _row_to_plan_user(r: dict) -> dict:
+    return {
+        'id': int(r.get('id')),
+        'teacher_user_id': int(r.get('teacher_user_id')) if r.get('teacher_user_id') is not None else None,
+        'student_user_id': int(r.get('student_user_id')) if r.get('student_user_id') is not None else None,
+        'group_id': int(r.get('group_id')) if r.get('group_id') is not None else None,
+        'dictation_id': int(r.get('dictation_id')) if r.get('dictation_id') is not None else None,
+        'assigned_date': _iso(r.get('assigned_date')),
+        'done_date': _iso(r.get('done_date')),
+        'state': r.get('state'),
+        'cancelled_at': _iso(r.get('cancelled_at')),
+        'created_at': _iso(r.get('created_at')),
+        'updated_at': _iso(r.get('updated_at')),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Учитель: список заданий группы (одна строка plan_user на ученика)
+# ---------------------------------------------------------------------------
+
+def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, include_archived: bool = False) -> list[dict]:
+    """Задания группы (plan_user) с информацией об ученике и диктанте."""
     conn, cur = get_db_cursor()
     try:
         _ensure_teacher_of_group(cur, int(group_id), int(teacher_user_id))
+
+        state_filter = "" if include_archived else "AND pu.state = 'in_work'"
         cur.execute(
-            """
-            SELECT id, groups_id, dictation_id, positions, date_plan, repeat_count, created_at, updated_at
-            FROM plan_tasks
-            WHERE groups_id = %s AND dictation_id = %s
-            ORDER BY date_plan ASC, id ASC
+            f"""
+            SELECT pu.id, pu.teacher_user_id, pu.student_user_id, pu.group_id,
+                   pu.dictation_id, pu.assigned_date, pu.done_date, pu.state,
+                   pu.cancelled_at, pu.created_at, pu.updated_at,
+                   u.username AS student_username,
+                   g.title AS group_title,
+                   d.title AS dictation_title,
+                   d.language_code AS dictation_language_code,
+                   d.level AS dictation_level,
+                   d.sentences_count AS dictation_sentences_count,
+                   d.cover_filename AS dictation_cover_filename
+            FROM plan_user pu
+            JOIN users u ON u.id = pu.student_user_id
+            JOIN groups g ON g.id = pu.group_id
+            JOIN dictations d ON d.id = pu.dictation_id
+            WHERE pu.group_id = %s
+              AND g.teacher_id = %s
+              {state_filter}
+            ORDER BY pu.assigned_date DESC, pu.id DESC
             """,
-            (int(group_id), int(dictation_id)),
+            (int(group_id), int(teacher_user_id)),
         )
         rows = cur.fetchall() or []
-        out: list[dict] = []
+        result: list[dict] = []
         for r in rows:
-            if isinstance(r, dict):
-                out.append(
-                    {
-                        'id': int(r.get('id')),
-                        'groups_id': int(r.get('groups_id')),
-                        'dictation_id': int(r.get('dictation_id')),
-                        'positions': list(r.get('positions') or []),
-                        'date_plan': r.get('date_plan').isoformat() if r.get('date_plan') else None,
-                        'repeat_count': int(r.get('repeat_count') or 1),
-                        'created_at': r.get('created_at').isoformat() if r.get('created_at') else None,
-                        'updated_at': r.get('updated_at').isoformat() if r.get('updated_at') else None,
-                    }
-                )
-            else:
-                out.append(
-                    {
-                        'id': int(r[0]),
-                        'groups_id': int(r[1]),
-                        'dictation_id': int(r[2]),
-                        'positions': list(r[3] or []),
-                        'date_plan': r[4].isoformat() if r[4] else None,
-                        'repeat_count': int(r[5] or 1),
-                        'created_at': r[6].isoformat() if r[6] else None,
-                        'updated_at': r[7].isoformat() if r[7] else None,
-                    }
-                )
-        return out
+            a = _row_to_plan_user(r)
+            a['student_username'] = r.get('student_username') or ''
+            a['group_title'] = r.get('group_title')
+            a['dictation_title'] = r.get('dictation_title')
+            a['dictation_language_code'] = r.get('dictation_language_code')
+            a['dictation_level'] = r.get('dictation_level')
+            a['dictation_sentences_count'] = int(r.get('dictation_sentences_count') or 0)
+            a['dictation_cover_filename'] = r.get('dictation_cover_filename')
+            a['dictation_cover_url'] = _dictation_cover_url(
+                r.get('dictation_language_code'),
+                a.get('dictation_id'),
+                r.get('dictation_cover_filename'),
+            )
+            result.append(a)
+        return result
     finally:
         cur.close()
         conn.close()
 
 
-def reconcile_plan_tasks_for_teacher(group_id: int, dictation_id: int, teacher_user_id: int, tasks_payload: Any) -> dict:
-    if tasks_payload is None:
-        tasks_payload = []
-    if not isinstance(tasks_payload, list):
-        raise ValueError('tasks must be list')
+def create_plan_user_for_group(
+    teacher_user_id: int,
+    group_id: int,
+    dictation_id: int,
+    student_ids: list[int],
+    assigned_date: Any,
+) -> dict:
+    """Fan-out: создать по строке plan_user на каждого выбранного ученика.
+
+    Если для связки student <-> dictation уже есть активная (in_work) строка —
+    обновляем её дату; иначе создаём новую.
+    """
+    if not isinstance(student_ids, (list, tuple, set)) or not student_ids:
+        raise ValueError('student_ids is required')
+
+    day_d = _parse_date(assigned_date)
+    if not day_d:
+        raise ValueError('assigned_date is required')
+
+    try:
+        students = sorted({int(x) for x in student_ids})
+    except Exception:
+        raise ValueError('student_ids must be int list')
 
     conn, cur = get_db_cursor()
     try:
         _ensure_teacher_of_group(cur, int(group_id), int(teacher_user_id))
 
+        # Убеждаемся, что все выбранные ученики — активные участники группы.
         cur.execute(
             """
-            SELECT id
-            FROM plan_tasks
-            WHERE groups_id = %s AND dictation_id = %s
+            SELECT student_user_id
+            FROM group_students
+            WHERE group_id = %s
+              AND status = 'active'
+              AND removed_at IS NULL
             """,
-            (int(group_id), int(dictation_id)),
+            (int(group_id),),
         )
-        existing = cur.fetchall() or []
-        existing_ids = {int(r.get('id') if isinstance(r, dict) else r[0]) for r in existing}
+        active = {int(r.get('student_user_id')) for r in (cur.fetchall() or [])}
+        unknown = sorted(set(students) - active)
+        if unknown:
+            raise ValueError(f'Students not in group: {unknown}')
 
-        payload_ids: set[int] = set()
         created_ids: list[int] = []
         updated_ids: list[int] = []
 
-        for item in tasks_payload:
-            if not isinstance(item, dict):
-                continue
-            raw_id = item.get('id')
-            item_id = None
-            try:
-                if raw_id is not None and raw_id != '':
-                    item_id = int(raw_id)
-            except Exception:
-                item_id = None
-
-            positions = _normalize_positions_for_plan(item.get('positions'))
-            day_d = _parse_date(item.get('date_plan') or item.get('date'))
-            if not day_d:
-                raise ValueError('date_plan is required')
-            try:
-                repeat = int(item.get('repeat_count') or item.get('count') or item.get('number') or 1)
-            except Exception:
-                raise ValueError('repeat_count must be int')
-            if repeat <= 0:
-                raise ValueError('repeat_count must be > 0')
-
-            if item_id and item_id in existing_ids:
-                payload_ids.add(item_id)
+        for sid in students:
+            cur.execute(
+                """
+                SELECT id FROM plan_user
+                WHERE student_user_id = %s AND dictation_id = %s AND state = 'in_work'
+                ORDER BY id ASC
+                LIMIT 1
+                """,
+                (sid, int(dictation_id)),
+            )
+            existing = cur.fetchone()
+            if existing:
+                existing_id = int(existing.get('id') if isinstance(existing, dict) else existing[0])
                 cur.execute(
                     """
-                    UPDATE plan_tasks
-                    SET positions = %s,
-                        date_plan = %s,
-                        repeat_count = %s,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE id = %s AND groups_id = %s AND dictation_id = %s
+                    UPDATE plan_user
+                    SET assigned_date = %s, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = %s
                     """,
-                    (positions, day_d, repeat, int(item_id), int(group_id), int(dictation_id)),
+                    (day_d, existing_id),
                 )
-                updated_ids.append(int(item_id))
+                updated_ids.append(existing_id)
             else:
                 cur.execute(
                     """
-                    INSERT INTO plan_tasks (groups_id, dictation_id, positions, date_plan, repeat_count, created_at, updated_at)
-                    VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                    ON CONFLICT (groups_id, dictation_id, positions, date_plan)
-                    DO UPDATE SET repeat_count = EXCLUDED.repeat_count, updated_at = CURRENT_TIMESTAMP
+                    INSERT INTO plan_user
+                        (teacher_user_id, student_user_id, group_id, dictation_id,
+                         assigned_date, state, created_at, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, 'in_work', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                     RETURNING id
                     """,
-                    (int(group_id), int(dictation_id), positions, day_d, int(repeat)),
+                    (int(teacher_user_id), sid, int(group_id), int(dictation_id), day_d),
                 )
                 row = cur.fetchone()
                 if row is not None:
-                    new_id = int(row.get('id') if isinstance(row, dict) else row[0])
-                    created_ids.append(new_id)
-
-        to_delete = sorted(existing_ids - payload_ids)
-        deleted_count = 0
-        if to_delete:
-            cur.execute(
-                """
-                DELETE FROM plan_tasks
-                WHERE id = ANY(%s)
-                  AND groups_id = %s
-                  AND dictation_id = %s
-                """,
-                (to_delete, int(group_id), int(dictation_id)),
-            )
-            deleted_count = int(cur.rowcount or 0)
+                    created_ids.append(int(row.get('id') if isinstance(row, dict) else row[0]))
 
         conn.commit()
         return {
             'created_ids': created_ids,
             'updated_ids': updated_ids,
-            'deleted_count': deleted_count,
+            'assigned_date': day_d.isoformat(),
         }
     except Exception:
         try:
@@ -283,619 +259,139 @@ def reconcile_plan_tasks_for_teacher(group_id: int, dictation_id: int, teacher_u
         conn.close()
 
 
-def get_assignment_for_teacher(assignment_id: int, teacher_user_id: int) -> dict:
+def get_plan_user_assignment_for_teacher(assignment_id: int, teacher_user_id: int) -> dict:
+    """Одна запись plan_user (редактор)."""
     conn, cur = get_db_cursor()
     try:
         cur.execute(
             """
-            SELECT a.id, a.group_id, a.dictation_id, a.created_by_teacher_user_id,
-                   a.selected_sentence_positions,
-                   a.created_at, a.updated_at,
+            SELECT pu.id, pu.teacher_user_id, pu.student_user_id, pu.group_id,
+                   pu.dictation_id, pu.assigned_date, pu.done_date, pu.state,
+                   pu.cancelled_at, pu.created_at, pu.updated_at,
+                   u.username AS student_username,
                    g.title AS group_title,
                    d.title AS dictation_title,
                    d.language_code AS dictation_language_code,
                    d.level AS dictation_level,
                    d.sentences_count AS dictation_sentences_count,
                    d.cover_filename AS dictation_cover_filename
-             FROM assignments a
-            JOIN groups g ON g.id = a.group_id
-            JOIN dictations d ON d.id = a.dictation_id
-            WHERE a.id = %s
+            FROM plan_user pu
+            JOIN users u ON u.id = pu.student_user_id
+            JOIN groups g ON g.id = pu.group_id
+            JOIN dictations d ON d.id = pu.dictation_id
+            WHERE pu.id = %s
               AND g.teacher_id = %s
             """,
-            (assignment_id, teacher_user_id),
+            (int(assignment_id), int(teacher_user_id)),
         )
         r = cur.fetchone() or None
         if not r:
             raise PermissionError("Forbidden")
 
-        a = _row_to_assignment(r)
-        a["group_title"] = r.get("group_title")
-        a["dictation_title"] = r.get("dictation_title")
-        a["dictation_language_code"] = r.get("dictation_language_code")
-        a["dictation_level"] = r.get("dictation_level")
-        a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
-        a["dictation_cover_filename"] = r.get("dictation_cover_filename")
-        try:
-            from routes.index import get_cover_url_for_id
-
-            lang = a.get("dictation_language_code")
-            a["dictation_cover_url"] = get_cover_url_for_id(
-                f"dict_{a.get('dictation_id')}", lang,
-                cover_filename=a.get("dictation_cover_filename"),
-            )
-        except Exception:
-            a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
-
-        cur.execute(
-            """
-            SELECT id, day_date, required_completions
-            FROM assignments_by_date
-            WHERE assignment_id = %s
-            ORDER BY day_date ASC, id ASC
-            """,
-            (int(assignment_id),),
+        a = _row_to_plan_user(r)
+        a['student_username'] = r.get('student_username') or ''
+        a['group_title'] = r.get('group_title')
+        a['dictation_title'] = r.get('dictation_title')
+        a['dictation_language_code'] = r.get('dictation_language_code')
+        a['dictation_level'] = r.get('dictation_level')
+        a['dictation_sentences_count'] = int(r.get('dictation_sentences_count') or 0)
+        a['dictation_cover_filename'] = r.get('dictation_cover_filename')
+        a['dictation_cover_url'] = _dictation_cover_url(
+            r.get('dictation_language_code'),
+            a.get('dictation_id'),
+            r.get('dictation_cover_filename'),
         )
-        a["days"] = [
-            {
-                "id": int(rr.get("id")),
-                "date": rr.get("day_date").isoformat() if rr.get("day_date") else None,
-                "required_completions": int(rr.get("required_completions") or 1),
-            }
-            for rr in (cur.fetchall() or [])
-        ]
         return a
     finally:
         cur.close()
         conn.close()
 
 
-def update_assignment_for_teacher(
+def update_plan_user_assignment_for_teacher(
     assignment_id: int,
     teacher_user_id: int,
     *,
-    group_id: int,
-    days: list[dict],
-    selected_sentence_positions: Any = None,
+    assigned_date: Any,
 ) -> dict:
-    if not isinstance(days, list) or not days:
-        raise ValueError("days is required")
-
-    prepared: list[tuple[date, int]] = []
-    for d in days:
-        day_d = _parse_date((d or {}).get("date") or (d or {}).get("day_date"))
-        if not day_d:
-            raise ValueError("day date is required")
-        try:
-            req = int((d or {}).get("required_completions") or 1)
-        except Exception:
-            raise ValueError("required_completions must be int")
-        if req <= 0:
-            raise ValueError("required_completions must be > 0")
-        prepared.append((day_d, req))
-
-    uniq_dates = sorted({d for d, _ in prepared})
-    if len(uniq_dates) > MAX_ASSIGNMENT_RANGE_DAYS:
-        raise ValueError("Assignment days count must be <= 7")
-    if uniq_dates:
-        _validate_max_range(uniq_dates[0], uniq_dates[-1])
+    """Изменить дату постановки задания одной записи plan_user."""
+    day_d = _parse_date(assigned_date)
+    if not day_d:
+        raise ValueError('assigned_date is required')
 
     conn, cur = get_db_cursor()
     try:
         cur.execute(
             """
-            SELECT a.id, a.group_id, a.dictation_id
-            FROM assignments a
-            WHERE a.id = %s
+            SELECT pu.id, pu.group_id
+            FROM plan_user pu
+            WHERE pu.id = %s
             """,
-            (assignment_id,),
+            (int(assignment_id),),
         )
         row = cur.fetchone() or None
         if not row:
             raise ValueError("Assignment not found")
 
-        old_group_id = int(row.get("group_id"))
-        dictation_id = int(row.get("dictation_id"))
-
-        _ensure_teacher_of_group(cur, old_group_id, teacher_user_id)
-        _ensure_teacher_of_group(cur, int(group_id), teacher_user_id)
-
-        positions = selected_sentence_positions
-        if isinstance(positions, list):
-            prepared_pos = []
-            for x in positions:
-                if x is None:
-                    continue
-                try:
-                    prepared_pos.append(int(x))
-                except Exception:
-                    continue
-            prepared_pos = sorted({p for p in prepared_pos})
-            positions = prepared_pos if prepared_pos else None
-        else:
-            positions = None
-
-        for day_d, _ in prepared:
-            _check_overlap_day(
-                cur,
-                group_id=int(group_id),
-                dictation_id=dictation_id,
-                day_date=day_d,
-                selected_sentence_positions=positions,
-                ignore_assignment_ids=[int(assignment_id)],
-            )
+        _ensure_teacher_of_group(cur, int(row.get('group_id')), int(teacher_user_id))
 
         cur.execute(
             """
-            UPDATE assignments a
-            SET group_id = %s,
-                selected_sentence_positions = %s,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE a.id = %s
-            RETURNING id, group_id, dictation_id, created_by_teacher_user_id, selected_sentence_positions, created_at, updated_at
+            UPDATE plan_user
+            SET assigned_date = %s, updated_at = CURRENT_TIMESTAMP
+            WHERE id = %s
             """,
-            (int(group_id), positions, int(assignment_id)),
+            (day_d, int(assignment_id)),
         )
-        updated = cur.fetchone() or None
-        if not updated:
-            raise ValueError("Assignment not found")
-
-        cur.execute(
-            """
-            DELETE FROM assignments_by_date
-            WHERE assignment_id = %s
-            """,
-            (int(assignment_id),),
-        )
-
-        for day_d, req in prepared:
-            cur.execute(
-                """
-                INSERT INTO assignments_by_date (assignment_id, day_date, required_completions, created_at, updated_at)
-                VALUES (%s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                RETURNING id
-                """,
-                (int(assignment_id), day_d, int(req)),
-            )
-            cur.fetchone()
-
         conn.commit()
-        result = _row_to_assignment(updated)
-        result["days"] = [
-            {"date": d.isoformat(), "required_completions": int(req)}
-            for d, req in sorted(prepared, key=lambda x: x[0])
-        ]
-        return result
     finally:
         cur.close()
         conn.close()
 
-
-def list_my_plan_tasks_for_student(student_user_id: int, *, for_date: Any) -> list[dict]:
-    target_date = _parse_date(for_date)
-    if not target_date:
-        raise ValueError("date is required")
-
-    conn, cur = get_db_cursor()
-    try:
-        cur.execute(
-            """
-            SELECT pt.id,
-                   pt.groups_id AS group_id,
-                   pt.dictation_id,
-                   g.teacher_id AS created_by_teacher_user_id,
-                   pt.positions,
-                   pt.repeat_count AS required_completions,
-                   pt.created_at,
-                   pt.updated_at,
-                   g.title AS group_title,
-                   d.title AS dictation_title,
-                   d.language_code AS dictation_language_code,
-                   d.level AS dictation_level,
-                   d.sentences_count AS dictation_sentences_count
-            FROM plan_tasks pt
-            JOIN groups g ON g.id = pt.groups_id
-            JOIN dictations d ON d.id = pt.dictation_id
-            WHERE pt.date_plan = %s
-              AND EXISTS (
-                SELECT 1
-                FROM group_students gs
-                WHERE gs.group_id = pt.groups_id
-                  AND gs.student_user_id = %s
-                  AND gs.status = 'active'
-                  AND gs.removed_at IS NULL
-              )
-              AND g.archived_at IS NULL
-            ORDER BY pt.id ASC
-            """,
-            (target_date, int(student_user_id)),
-        )
-        rows = cur.fetchall() or []
-
-        result: list[dict] = []
-        for r in rows:
-            a = _row_to_assignment(r)
-
-            a["group_title"] = r.get("group_title")
-            a["dictation_title"] = r.get("dictation_title")
-            a["dictation_language_code"] = r.get("dictation_language_code")
-            a["dictation_level"] = r.get("dictation_level")
-            a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
-
-            # positions==NULL/[] => full dictation
-            pos = r.get("positions")
-            if pos is None or (isinstance(pos, (list, tuple)) and len(pos) == 0):
-                a["selected_sentence_positions"] = None
-            else:
-                try:
-                    a["selected_sentence_positions"] = [int(x) for x in list(pos or [])]
-                except Exception:
-                    a["selected_sentence_positions"] = None
-
-            try:
-                a["required_completions"] = int(r.get("required_completions") or 1)
-            except Exception:
-                a["required_completions"] = 1
-
-            a["done"] = 0
-            a["mode"] = "days"
-            a["overdue"] = False
-            result.append(a)
-
-        return result
-    finally:
-        cur.close()
-        conn.close()
+    return get_plan_user_assignment_for_teacher(int(assignment_id), int(teacher_user_id))
 
 
-def delete_assignments(ids: list[int], teacher_user_id: int) -> int:
+def cancel_plan_user_assignments(ids: list[int], teacher_user_id: int) -> int:
+    """Мягкая отмена: state='cancelled' + cancelled_at (всех или выборочно)."""
     if not ids:
         return 0
 
+    try:
+        ids_int = [int(x) for x in ids]
+    except Exception:
+        raise ValueError('ids must be int list')
+
     conn, cur = get_db_cursor()
     try:
         cur.execute(
             """
-            DELETE FROM assignments a
-            WHERE a.id = ANY(%s)
+            UPDATE plan_user pu
+            SET state = 'cancelled',
+                cancelled_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE pu.id = ANY(%s)
               AND EXISTS (
-                SELECT 1
-                FROM groups g
-                WHERE g.id = a.group_id
+                SELECT 1 FROM groups g
+                WHERE g.id = pu.group_id
                   AND g.teacher_id = %s
                   AND g.archived_at IS NULL
               )
             """,
-            (ids, teacher_user_id),
+            (ids_int, int(teacher_user_id)),
         )
-        deleted = cur.rowcount
+        cancelled = int(cur.rowcount or 0)
         conn.commit()
-        return int(deleted or 0)
+        return cancelled
     finally:
         cur.close()
         conn.close()
 
 
-def get_assignment_students_progress_for_teacher(assignment_id: int, teacher_user_id: int) -> dict:
-    conn, cur = get_db_cursor()
-    try:
-        cur.execute(
-            """
-            SELECT a.id, a.group_id, a.dictation_id,
-                   g.title AS group_title,
-                   d.title AS dictation_title,
-                   d.language_code AS dictation_language_code,
-                   d.level AS dictation_level
-            FROM assignments a
-            JOIN groups g ON g.id = a.group_id
-            JOIN dictations d ON d.id = a.dictation_id
-            WHERE a.id = %s
-              AND g.teacher_id = %s
-            """,
-            (assignment_id, teacher_user_id),
-        )
-        arow = cur.fetchone()
-        if not arow:
-            raise PermissionError("Forbidden")
+# ---------------------------------------------------------------------------
+# Ученик: план
+# ---------------------------------------------------------------------------
 
-        dictation_id = int(arow.get("dictation_id"))
-        group_id = int(arow.get("group_id"))
-
-        cur.execute(
-            """
-            SELECT day_date, required_completions
-            FROM assignments_by_date
-            WHERE assignment_id = %s
-            ORDER BY day_date ASC, id ASC
-            """,
-            (int(assignment_id),),
-        )
-        day_rows = cur.fetchall() or []
-        if not day_rows:
-            raise ValueError("Assignment has no days")
-
-        days = []
-        for rr in day_rows:
-            dd = rr.get("day_date")
-            if not isinstance(dd, date):
-                continue
-            try:
-                req_d = int(rr.get("required_completions") or 1)
-            except Exception:
-                req_d = 1
-            days.append({"date": dd.isoformat(), "required_completions": req_d})
-
-        # Compute progress for the latest day in the plan.
-        end_d = day_rows[-1].get("day_date")
-        req = int(day_rows[-1].get("required_completions") or 1)
-        start_d = day_rows[0].get("day_date")
-        progress_day = end_d
-
-        # Проверяем наличие колонки avatar_filename, чтобы не упасть до прогона миграции
-        cur.execute("""
-            SELECT column_name
-            FROM information_schema.columns
-            WHERE table_name='users' AND column_name='avatar_filename'
-        """)
-        has_avatar_filename = cur.fetchone() is not None
-
-        student_cols = "u.id AS student_user_id, u.username"
-        if has_avatar_filename:
-            student_cols = "u.id AS student_user_id, u.username, u.avatar_filename"
-
-        cur.execute(
-            f"""
-            SELECT {student_cols}
-            FROM group_students gs
-            JOIN users u ON u.id = gs.student_user_id
-            WHERE gs.group_id = %s
-              AND gs.status = 'active'
-              AND gs.removed_at IS NULL
-            ORDER BY LOWER(u.username) ASC, u.id ASC
-            """,
-            (group_id,),
-        )
-        students = cur.fetchall() or []
-
-        result_students: list[dict] = []
-        completed = 0
-        for s in students:
-            sid = int(s.get("student_user_id"))
-            cur.execute(
-                """
-                SELECT COALESCE(SUM(hbd.successes), 0)::int AS cnt
-                FROM history_by_day hbd
-                WHERE hbd.user_id = %s
-                  AND hbd.dictation_id = %s
-                  AND hbd.date_fact = %s
-                """,
-                (sid, dictation_id, progress_day),
-            )
-
-            done = int((cur.fetchone() or {}).get("cnt") or 0)
-            is_done = done >= req
-            if is_done:
-                completed += 1
-
-            avatar_version = s.get("avatar_filename")
-            if avatar_version:
-                avatar_small_url = f"/user/api/avatar?user_id={sid}&size=small&filename={avatar_version}"
-            else:
-                avatar_small_url = f"/user/api/avatar?user_id={sid}&size=small"
-
-            result_students.append(
-                {
-                    "id": sid,
-                    "username": s.get("username") or "",
-                    "avatar_small_url": avatar_small_url,
-                    "done": done,
-                    "required": req,
-                    "is_done": is_done,
-                }
-            )
-
-        total = len(result_students)
-        percent = int(round((completed / total) * 100)) if total else 0
-
-        return {
-            "assignment": {
-                "id": int(arow.get("id")),
-                "group_id": group_id,
-                "dictation_id": dictation_id,
-                "days": days,
-                "group_title": arow.get("group_title"),
-                "dictation_title": arow.get("dictation_title"),
-                "dictation_language_code": arow.get("dictation_language_code"),
-                "dictation_level": arow.get("dictation_level"),
-            },
-            "summary": {
-                "students_total": total,
-                "students_completed": completed,
-                "percent_completed": percent,
-            },
-            "students": result_students,
-        }
-    finally:
-        cur.close()
-        conn.close()
-
-
-def create_assignment_days(
-    group_id: int,
-    dictation_id: int,
-    teacher_user_id: int,
-    *,
-    days: list[dict],
-    selected_sentence_positions: Any = None,
-) -> list[dict]:
-    if not isinstance(days, list) or not days:
-        raise ValueError("days is required")
-
-    prepared: list[tuple[date, int]] = []
-    for d in days:
-        day_d = _parse_date((d or {}).get("date") or (d or {}).get("day_date"))
-        if not day_d:
-            raise ValueError("day date is required")
-        try:
-            req = int((d or {}).get("required_completions") or 1)
-        except Exception:
-            raise ValueError("required_completions must be int")
-        if req <= 0:
-            raise ValueError("required_completions must be > 0")
-        prepared.append((day_d, req))
-
-    uniq_dates = sorted({d for d, _ in prepared})
-    if len(uniq_dates) > MAX_ASSIGNMENT_RANGE_DAYS:
-        raise ValueError("Assignment days count must be <= 7")
-    if uniq_dates:
-        _validate_max_range(uniq_dates[0], uniq_dates[-1])
-
-    conn, cur = get_db_cursor()
-    try:
-        _ensure_teacher_of_group(cur, group_id, teacher_user_id)
-
-        positions = selected_sentence_positions
-        if isinstance(positions, list):
-            prepared_pos = []
-            for x in positions:
-                if x is None:
-                    continue
-                try:
-                    prepared_pos.append(int(x))
-                except Exception:
-                    continue
-            prepared_pos = sorted({p for p in prepared_pos})
-            positions = prepared_pos if prepared_pos else None
-        else:
-            positions = None
-
-        # проверим пересечения по каждой дате
-        for day_d, _ in prepared:
-            _check_overlap_day(
-                cur,
-                group_id=group_id,
-                dictation_id=dictation_id,
-                day_date=day_d,
-                selected_sentence_positions=positions,
-            )
-
-        cur.execute(
-            """
-            INSERT INTO assignments (
-                group_id,
-                dictation_id,
-                created_by_teacher_user_id,
-                selected_sentence_positions,
-                created_at,
-                updated_at
-            )
-            VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            RETURNING id, group_id, dictation_id, created_by_teacher_user_id, selected_sentence_positions, created_at, updated_at
-            """,
-            (group_id, dictation_id, teacher_user_id, positions),
-        )
-        row = cur.fetchone() or {}
-        assignment_id = int(row.get("id"))
-
-        for day_d, req in prepared:
-            cur.execute(
-                """
-                INSERT INTO assignments_by_date (assignment_id, day_date, required_completions, created_at, updated_at)
-                VALUES (%s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                RETURNING id
-                """,
-                (assignment_id, day_d, int(req)),
-            )
-            cur.fetchone()
-
-        created = _row_to_assignment(row)
-        created["days"] = [
-            {"date": d.isoformat(), "required_completions": int(req)}
-            for d, req in sorted(prepared, key=lambda x: x[0])
-        ]
-
-        conn.commit()
-        return [created]
-    finally:
-        cur.close()
-        conn.close()
-
-
-def list_group_assignments_for_teacher(group_id: int, teacher_user_id: int, *, include_archived: bool = False) -> list[dict]:
-    conn, cur = get_db_cursor()
-    try:
-        _ensure_teacher_of_group(cur, group_id, teacher_user_id)
-        cur.execute(
-            f"""
-            SELECT a.id, a.group_id, a.dictation_id, a.created_by_teacher_user_id,
-                   a.selected_sentence_positions,
-                   a.created_at, a.updated_at,
-                   g.title AS group_title,
-                   d.title AS dictation_title,
-                   d.language_code AS dictation_language_code,
-                   d.level AS dictation_level,
-                   d.sentences_count AS dictation_sentences_count,
-                   d.cover_filename AS dictation_cover_filename,
-                   ARRAY_AGG(abd.day_date ORDER BY abd.day_date ASC) AS day_dates,
-                   ARRAY_AGG(abd.required_completions ORDER BY abd.day_date ASC) AS day_required
-            FROM assignments a
-            LEFT JOIN assignments_by_date abd ON abd.assignment_id = a.id
-            JOIN groups g ON g.id = a.group_id
-            JOIN dictations d ON d.id = a.dictation_id
-            WHERE a.group_id = %s
-            GROUP BY a.id, g.title, d.title, d.language_code, d.level, d.sentences_count, d.cover_filename
-            ORDER BY MAX(abd.day_date) DESC NULLS LAST, a.id DESC
-            """,
-            (group_id,),
-        )
-        rows = cur.fetchall() or []
-
-        result: list[dict] = []
-        for r in rows:
-            a = _row_to_assignment(r)
-            a["group_title"] = r.get("group_title")
-            a["dictation_title"] = r.get("dictation_title")
-            a["dictation_language_code"] = r.get("dictation_language_code")
-            a["dictation_level"] = r.get("dictation_level")
-            a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
-            a["dictation_cover_filename"] = r.get("dictation_cover_filename")
-
-            day_dates = r.get("day_dates") or []
-            day_required = r.get("day_required") or []
-            days: list[dict] = []
-            for i, dd in enumerate(day_dates):
-                try:
-                    if not isinstance(dd, date):
-                        continue
-                    req = 1
-                    if i < len(day_required):
-                        try:
-                            req = int(day_required[i] or 1)
-                        except Exception:
-                            req = 1
-                    days.append({"date": dd.isoformat(), "required_completions": req})
-                except Exception:
-                    continue
-            a["days"] = days
-
-            try:
-                from routes.index import get_cover_url_for_id
-
-                lang = a.get("dictation_language_code")
-                a["dictation_cover_url"] = get_cover_url_for_id(
-                    f"dict_{a.get('dictation_id')}", lang,
-                    cover_filename=a.get("dictation_cover_filename"),
-                )
-            except Exception:
-                a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
-            result.append(a)
-        return result
-    finally:
-        cur.close()
-        conn.close()
-
-
-def list_my_assignments_for_student(student_user_id: int, *, for_date: Any) -> list[dict]:
+def list_my_plan_user_assignments_for_student(student_user_id: int, *, for_date: Any) -> list[dict]:
+    """План ученика: задания plan_user на дату + состояние кривой (dictation_work)."""
     t0 = time.perf_counter()
     target_date = _parse_date(for_date)
     if not target_date:
@@ -903,172 +399,101 @@ def list_my_assignments_for_student(student_user_id: int, *, for_date: Any) -> l
 
     conn, cur = get_db_cursor()
     try:
-        t_sql0 = time.perf_counter()
         cur.execute(
             """
-            SELECT a.id, a.group_id, a.dictation_id, a.created_by_teacher_user_id,
-                   a.selected_sentence_positions,
-                   a.created_at, a.updated_at,
-                   abd.required_completions,
+            SELECT pu.id, pu.teacher_user_id, pu.student_user_id, pu.group_id,
+                   pu.dictation_id, pu.assigned_date, pu.done_date, pu.state,
+                   pu.cancelled_at, pu.created_at, pu.updated_at,
                    g.title AS group_title,
                    d.title AS dictation_title,
                    d.language_code AS dictation_language_code,
                    d.level AS dictation_level,
                    d.sentences_count AS dictation_sentences_count,
                    d.cover_filename AS dictation_cover_filename
-            FROM assignments a
-            JOIN assignments_by_date abd ON abd.assignment_id = a.id
-            JOIN groups g ON g.id = a.group_id
-            JOIN dictations d ON d.id = a.dictation_id
-            WHERE abd.day_date = %s
-              AND EXISTS (
-                SELECT 1
-                FROM group_students gs
-                WHERE gs.group_id = a.group_id
-                  AND gs.student_user_id = %s
-                  AND gs.status = 'active'
-                  AND gs.removed_at IS NULL
-                  AND g.archived_at IS NULL
-              )
+            FROM plan_user pu
+            JOIN groups g ON g.id = pu.group_id
+            JOIN dictations d ON d.id = pu.dictation_id
+            WHERE pu.student_user_id = %s
+              AND pu.assigned_date = %s
+              AND pu.state = 'in_work'
               AND g.archived_at IS NULL
-            ORDER BY abd.day_date ASC, a.id ASC
+            ORDER BY pu.id ASC
             """,
-            (target_date, student_user_id),
+            (int(student_user_id), target_date),
         )
         rows = cur.fetchall() or []
-        t_sql1 = time.perf_counter()
 
-        # Compute completion counts ("done") efficiently.
-        # Avoid N+1 queries: we fetch all relevant successes in a single aggregate query.
         dictation_ids: list[int] = []
-        min_start: Optional[date] = None
-        max_end: Optional[date] = None
         for r in rows:
             try:
-                did = r.get("dictation_id")
+                did = r.get('dictation_id')
                 if did is not None:
                     dictation_ids.append(int(did))
             except Exception:
                 pass
-            # For day-based plan, the relevant range is just the target day.
-            if target_date:
-                min_start = target_date if (min_start is None or target_date < min_start) else min_start
-                max_end = target_date if (max_end is None or target_date > max_end) else max_end
 
-        # Completion counts depend on assignment's selected_sentence_positions.
-        # NULL means: full dictation (all sentences).
-        # For plan UI, we only count successes where hs.selected_sentence_positions matches assignment selection.
-        counts_by_dict_day_positions: dict[int, dict[date, dict[tuple[int, ...] | None, int]]] = {}
-        if dictation_ids and min_start and max_end:
-            t_cnt0 = time.perf_counter()
+        # Состояния кривой для этих диктантов (одна запись на связку).
+        states_by_dictation: dict[int, dict] = {}
+        if dictation_ids:
             cur.execute(
                 """
-                SELECT hbd.dictation_id,
-                       hbd.date_fact AS d,
-                       hbd.positions,
-                       COALESCE(SUM(hbd.successes), 0)::int AS cnt
-                FROM history_by_day hbd
-                WHERE hbd.user_id = %s
-                  AND hbd.dictation_id = ANY(%s)
-                  AND hbd.date_fact >= %s
-                  AND hbd.date_fact <= %s
-                GROUP BY hbd.dictation_id, hbd.date_fact, hbd.positions
+                SELECT id, user_id, dictation_id, state, critical_error_count,
+                       max_goal, current_goal, start_date,
+                       goal0_result_datetime, goal0_result,
+                       goal1_result_datetime, goal1_result,
+                       goal2_result_datetime, goal2_result,
+                       goal3_result_datetime, goal3_result,
+                       goal4_result_datetime, goal4_result,
+                       created_at, updated_at
+                FROM dictation_work
+                WHERE user_id = %s AND dictation_id = ANY(%s)
                 """,
-                (student_user_id, list(set(dictation_ids)), min_start, max_end),
+                (int(student_user_id), list(set(dictation_ids))),
             )
             for rr in cur.fetchall() or []:
                 try:
-                    did = int(rr.get("dictation_id"))
-                    day = rr.get("d")
-                    cnt = int(rr.get("cnt") or 0)
-
-                    raw_pos = rr.get("positions")
-                    pos_key = None
-                    if raw_pos is not None:
-                        try:
-                            pos_key = tuple(int(x) for x in list(raw_pos or []))
-                        except Exception:
-                            pos_key = None
-
-                    if did not in counts_by_dict_day_positions:
-                        counts_by_dict_day_positions[did] = {}
-                    if isinstance(day, date):
-                        if day not in counts_by_dict_day_positions[did]:
-                            counts_by_dict_day_positions[did][day] = {}
-                        counts_by_dict_day_positions[did][day][pos_key] = cnt
+                    states_by_dictation[int(rr.get('dictation_id'))] = _row_to_dict(rr)
                 except Exception:
                     continue
-            t_cnt1 = time.perf_counter()
-            try:
-                logger.info(
-                    "[student_plan] history_by_day aggregate: dictations=%s, days=%s, %.1fms",
-                    len(set(dictation_ids)),
-                    (max_end - min_start).days + 1 if (min_start and max_end) else 0,
-                    (t_cnt1 - t_cnt0) * 1000.0,
-                )
-            except Exception:
-                pass
 
         result: list[dict] = []
-        t_cover0 = time.perf_counter()
         for r in rows:
-            a = _row_to_assignment(r)
+            a = _row_to_plan_user(r)
+            a['group_title'] = r.get('group_title')
+            a['dictation_title'] = r.get('dictation_title')
+            a['dictation_language_code'] = r.get('dictation_language_code')
+            a['dictation_level'] = r.get('dictation_level')
+            a['dictation_sentences_count'] = int(r.get('dictation_sentences_count') or 0)
+            a['dictation_cover_filename'] = r.get('dictation_cover_filename')
+            a['dictation_cover_url'] = _dictation_cover_url(
+                r.get('dictation_language_code'),
+                a.get('dictation_id'),
+                r.get('dictation_cover_filename'),
+            )
 
-            a["group_title"] = r.get("group_title")
-            a["dictation_title"] = r.get("dictation_title")
-            a["dictation_language_code"] = r.get("dictation_language_code")
-            a["dictation_level"] = r.get("dictation_level")
-            a["dictation_sentences_count"] = int(r.get("dictation_sentences_count") or 0)
-            a["dictation_cover_filename"] = r.get("dictation_cover_filename")
+            did = a.get('dictation_id')
+            state_row = states_by_dictation.get(int(did) if did is not None else None)
+            a['curve_state'] = state_row.get('state') if state_row else None
+            a['curve_date'] = _curve_date_for_state(state_row)
+            a['current_goal'] = state_row.get('current_goal') if state_row else None
+            a['max_goal'] = state_row.get('max_goal') if state_row else None
+            a['critical_error_count'] = state_row.get('critical_error_count') if state_row else None
 
-            try:
-                from routes.index import get_cover_url_for_id
+            # done = план выполнен (done_date стоит) ИЛИ кривая закрыта.
+            curve_closed = bool(state_row and state_row.get('state') == 'closed')
+            a['done'] = 1 if (a.get('done_date') or curve_closed) else 0
+            a['required_completions'] = 1
+            a['mode'] = 'days'
+            a['overdue'] = False
 
-                lang = a.get("dictation_language_code")
-                a["dictation_cover_url"] = get_cover_url_for_id(
-                    f"dict_{a.get('dictation_id')}", lang,
-                    cover_filename=a.get("dictation_cover_filename"),
-                )
-            except Exception:
-                a["dictation_cover_url"] = f"/static/data/covers/cover_{(a.get('dictation_language_code') or 'en')}.webp"
-
-            start_d = target_date
-            end_d = target_date
-            did = a.get("dictation_id")
-            did_int = int(did) if did is not None else None
-            if did_int is not None and target_date:
-                pos_key = None
-                try:
-                    pos = a.get("selected_sentence_positions")
-                    if pos is not None:
-                        pos_key = tuple(int(x) for x in list(pos or []))
-                except Exception:
-                    pos_key = None
-
-                a["done"] = int(
-                    counts_by_dict_day_positions
-                    .get(did_int, {})
-                    .get(target_date, {})
-                    .get(pos_key, 0)
-                    or 0
-                )
-            else:
-                a["done"] = 0
-            try:
-                a["required_completions"] = int(r.get("required_completions") or a.get("required_completions") or 1)
-            except Exception:
-                a["required_completions"] = 1
-            a["mode"] = "days"
-            a["overdue"] = False
             result.append(a)
 
-        t_cover1 = time.perf_counter()
         try:
             logger.info(
-                "[student_plan] assignments rows=%s sql=%.1fms cover+calc=%.1fms total=%.1fms",
-                len(rows),
-                (t_sql1 - t_sql0) * 1000.0,
-                (t_cover1 - t_cover0) * 1000.0,
+                "[student_plan] /api/assignments/student/my user=%s date=%s items=%s total=%.1fms",
+                student_user_id,
+                target_date.isoformat(),
+                len(result),
                 (time.perf_counter() - t0) * 1000.0,
             )
         except Exception:
@@ -1078,19 +503,3 @@ def list_my_assignments_for_student(student_user_id: int, *, for_date: Any) -> l
     finally:
         cur.close()
         conn.close()
-
-
-def _row_to_assignment(row: dict) -> dict:
-    return {
-        "id": row.get("id"),
-        "group_id": int(row.get("group_id")) if row.get("group_id") is not None else None,
-        "dictation_id": int(row.get("dictation_id")) if row.get("dictation_id") is not None else None,
-        "created_by_teacher_user_id": int(row.get("created_by_teacher_user_id")) if row.get("created_by_teacher_user_id") is not None else None,
-        "start_date": None,
-        "end_date": None,
-        "required_completions": None,
-        "selected_sentence_positions": list(row.get("selected_sentence_positions") or []) if row.get("selected_sentence_positions") is not None else None,
-        "created_at": row.get("created_at").isoformat() if row.get("created_at") else None,
-        "updated_at": row.get("updated_at").isoformat() if row.get("updated_at") else None,
-        "archived_at": None,
-    }

@@ -14,31 +14,65 @@
 }
 
 .plan-tasks-bottom {
-  display: block;
-}
-
-.plan-tasks-modal .create-assignment-bottom {
-  grid-template-columns: 360px 1fr;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .plan-tasks-panel {
   width: 100%;
+  min-width: 0;
+}
+
+.plan-tasks-group-select {
+  max-width: 220px;
+  min-width: 0;
+}
+
+.plan-tasks-create-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px 0;
+  flex-wrap: wrap;
+}
+
+.plan-tasks-date-label {
+  font-size: 13px;
+  color: var(--text-secondary, rgba(0, 0, 0, 0.6));
+  font-weight: 600;
+}
+
+.plan-tasks-date-input {
+  height: 40px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+  padding: 0 10px;
+  flex: 0 0 auto;
+  width: 150px;
 }
 
 .plan-tasks-toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   padding: 0 0 8px 0;
 }
 
+.plan-tasks-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #222);
+}
+
 .plan-tasks-tool-btn {
-  height: 36px;
-  width: 36px;
+  height: 34px;
+  width: 34px;
 }
 
 .plan-tasks-table-wrap {
-  max-height: 520px;
+  max-height: 420px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -47,7 +81,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 .plan-tasks-tr-head {
@@ -57,20 +91,29 @@
 .plan-tasks-th {
   text-align: left;
   padding: 8px 10px;
+  color: var(--text-secondary, rgba(0, 0, 0, 0.6));
+  font-weight: 600;
+}
+
+.plan-tasks-th-check {
+  width: 40px;
 }
 
 .plan-tasks-th-date {
-  width: 120px;
+  width: 110px;
 }
 
-.plan-tasks-th-award {
-  width: 56px;
+.plan-tasks-th-status {
+  width: 110px;
 }
 
-.plan-tasks-award-icon {
-  width: 18px;
-  height: 18px;
-  color: var(--color-button-yellow-dark, #eab308);
+.plan-tasks-th-edit {
+  width: 44px;
+}
+
+.plan-tasks-student-check,
+.plan-tasks-assignment-check {
+  cursor: pointer;
 }
 
 .plan-task-edit-overlay {
@@ -84,7 +127,7 @@
 }
 
 .plan-task-edit-card {
-  width: 520px;
+  width: 460px;
   max-width: calc(100vw - 24px);
   background: var(--bg-surface, #fff);
   border-radius: 14px;
@@ -108,19 +151,27 @@
 .plan-task-edit-body {
   padding: 12px;
   display: flex;
-  flex-direction: row;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-task-edit-info {
+  font-size: 13px;
+  color: var(--text-secondary, rgba(0, 0, 0, 0.6));
 }
 
 .plan-task-edit-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1 1 100%;
-  flex-wrap: nowrap;
-  min-width: 0;
+}
+
+.plan-task-edit-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #222);
+  width: 48px;
+  flex: 0 0 auto;
 }
 
 .plan-task-edit-input {
@@ -128,29 +179,15 @@
   border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
   border-radius: 10px;
   padding: 0 10px;
-}
-
-#plan-task-edit-date {
-  width: 160px;
-  flex: 0 0 auto;
-}
-
-#plan-task-edit-count {
-  width: 96px;
-  flex: 0 0 auto;
-}
-
-#plan-task-edit-ex {
-  min-width: 0;
   flex: 1 1 auto;
+  min-width: 0;
 }
 
 .plan-task-edit-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex: 1 1 100%;
-  width: 100%;
+  gap: 10px;
 }
 
 .plan-task-edit-save-btn {
@@ -162,6 +199,7 @@
   background: var(--color-button-yellow, #fbbf24);
   color: var(--color-button-text-yellow, #1f2933);
   font-weight: 600;
+  cursor: pointer;
 }
 
 .plan-task-edit-save-btn:hover {
@@ -169,6 +207,22 @@
 }
 
 .plan-task-edit-save-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.plan-task-edit-cancel-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.10));
+  background: transparent;
+  color: var(--color-danger, #dc2626);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plan-task-edit-cancel-btn:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }

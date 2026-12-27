@@ -6,13 +6,12 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from helpers.db_users import get_user_by_email
 from helpers.db_assignments import (
-    create_assignment_days,
-    delete_assignments,
-    get_assignment_for_teacher,
-    get_assignment_students_progress_for_teacher,
+    cancel_plan_user_assignments,
+    create_plan_user_for_group,
+    get_plan_user_assignment_for_teacher,
     list_group_assignments_for_teacher,
-    list_my_plan_tasks_for_student,
-    update_assignment_for_teacher,
+    list_my_plan_user_assignments_for_student,
+    update_plan_user_assignment_for_teacher,
 )
 
 
@@ -51,8 +50,8 @@ def api_teacher_create_assignment():
 
     group_id = data.get("group_id")
     dictation_id = data.get("dictation_id")
-    mode = (data.get("mode") or data.get("type") or "").strip().lower()
-    selected_sentence_positions = data.get("selected_sentence_positions")
+    student_ids = data.get("student_ids") or data.get("students") or []
+    assigned_date = data.get("assigned_date") or data.get("date")
 
     try:
         group_id_int = int(group_id)
@@ -60,19 +59,18 @@ def api_teacher_create_assignment():
     except Exception:
         return jsonify({"success": False, "error": "group_id and dictation_id must be int"}), 400
 
+    if not isinstance(student_ids, list) or not student_ids:
+        return jsonify({"success": False, "error": "student_ids must be a non-empty list"}), 400
+
     try:
-        if mode in ("days", "по дням", "day"):
-            items = create_assignment_days(
-                group_id_int,
-                dictation_id_int,
-                user["id"],
-                days=data.get("days") or data.get("plan") or [],
-                selected_sentence_positions=selected_sentence_positions,
-            )
-            return jsonify({"success": True, "assignments": items})
-
-        return jsonify({"success": False, "error": "mode must be days"}), 400
-
+        result = create_plan_user_for_group(
+            user["id"],
+            group_id_int,
+            dictation_id_int,
+            student_ids,
+            assigned_date,
+        )
+        return jsonify({"success": True, **result})
     except PermissionError:
         return jsonify({"success": False, "error": "Forbidden"}), 403
     except ValueError as exc:
@@ -82,9 +80,9 @@ def api_teacher_create_assignment():
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
-@assignments_bp.route("/teacher/delete", methods=["POST"])
+@assignments_bp.route("/teacher/cancel", methods=["POST"])
 @jwt_required()
-def api_teacher_delete_assignments():
+def api_teacher_cancel_assignments():
     current_email = get_jwt_identity()
     user = get_user_by_email(current_email)
     if not user:
@@ -101,28 +99,12 @@ def api_teacher_delete_assignments():
         return jsonify({"success": False, "error": "ids must be int list"}), 400
 
     try:
-        deleted = delete_assignments(ids_int, user["id"])
-        return jsonify({"success": True, "deleted": deleted})
+        cancelled = cancel_plan_user_assignments(ids_int, user["id"])
+        return jsonify({"success": True, "cancelled": cancelled})
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
     except Exception as exc:
-        logger.error("Ошибка удаления заданий: %s", exc)
-        return jsonify({"success": False, "error": str(exc)}), 500
-
-
-@assignments_bp.route("/teacher/assignment/<int:assignment_id>/students", methods=["GET"])
-@jwt_required()
-def api_teacher_assignment_students_progress(assignment_id: int):
-    current_email = get_jwt_identity()
-    user = get_user_by_email(current_email)
-    if not user:
-        return jsonify({"success": False, "error": "User not found"}), 404
-
-    try:
-        data = get_assignment_students_progress_for_teacher(assignment_id, user["id"])
-        return jsonify({"success": True, **data})
-    except PermissionError:
-        return jsonify({"success": False, "error": "Forbidden"}), 403
-    except Exception as exc:
-        logger.error("Ошибка получения прогресса по заданию %s: %s", assignment_id, exc)
+        logger.error("Ошибка отмены заданий: %s", exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -135,7 +117,7 @@ def api_teacher_get_assignment(assignment_id: int):
         return jsonify({"success": False, "error": "User not found"}), 404
 
     try:
-        a = get_assignment_for_teacher(assignment_id, user["id"])
+        a = get_plan_user_assignment_for_teacher(assignment_id, user["id"])
         return jsonify({"success": True, "assignment": a})
     except PermissionError:
         return jsonify({"success": False, "error": "Forbidden"}), 403
@@ -155,32 +137,16 @@ def api_teacher_update_assignment(assignment_id: int):
         return jsonify({"success": False, "error": "User not found"}), 404
 
     data = request.get_json(silent=True) or {}
-    group_id = data.get("group_id")
-    days = data.get("days") or data.get("plan")
-    selected_sentence_positions = data.get("selected_sentence_positions")
+    assigned_date = data.get("assigned_date") or data.get("date")
 
-    # Backward compatibility: allow updating a single day via {date, required_completions}
-    if not isinstance(days, list) or not days:
-        day_date = data.get("date") or data.get("day_date") or data.get("start_date")
-        required_completions = data.get("required_completions")
-        if day_date is not None:
-            days = [{"date": day_date, "required_completions": required_completions}]
+    if not assigned_date:
+        return jsonify({"success": False, "error": "assigned_date is required"}), 400
 
     try:
-        group_id_int = int(group_id)
-    except Exception:
-        return jsonify({"success": False, "error": "group_id must be int"}), 400
-
-    if not isinstance(days, list) or not days:
-        return jsonify({"success": False, "error": "days is required"}), 400
-
-    try:
-        a = update_assignment_for_teacher(
+        a = update_plan_user_assignment_for_teacher(
             assignment_id,
             user["id"],
-            group_id=group_id_int,
-            days=days,
-            selected_sentence_positions=selected_sentence_positions,
+            assigned_date=assigned_date,
         )
         return jsonify({"success": True, "assignment": a})
     except PermissionError:
@@ -207,7 +173,7 @@ def api_student_my_assignments():
 
     try:
         t_db0 = time.perf_counter()
-        items = list_my_plan_tasks_for_student(user["id"], for_date=for_date)
+        items = list_my_plan_user_assignments_for_student(user["id"], for_date=for_date)
         t_db1 = time.perf_counter()
         try:
             logger.info(

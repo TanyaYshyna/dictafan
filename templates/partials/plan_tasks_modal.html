@@ -1,17 +1,14 @@
-<!-- plan-tasks-modal: план заданий для учителя (календарь) -->
+<!-- plan-tasks-modal: задания учителя (общий список класса + редактор одной записи) -->
 <div id="plan-tasks-modal" class="modal plan-tasks-modal">
     <div class="modal-content create-assignment-modal-content">
         <div class="modal-header create-assignment-modal-header">
             <div class="create-assignment-modal-title">
                 <div class="create-assignment-modal-title-icon"><i data-lucide="calendar-plus"></i></div>
-                <div class="create-assignment-modal-title-text">План по диктанту для</div>
+                <div class="create-assignment-modal-title-text" id="plan-tasks-title">Задание для</div>
                 <select id="plan-tasks-group" class="create-assignment-select plan-tasks-group-select"></select>
             </div>
 
             <div class="create-assignment-modal-header-actions">
-                <button type="button" id="plan-tasks-save" class="topbar-icon-btn" title="Сохранить">
-                    <i data-lucide="save"></i>
-                </button>
                 <button type="button" id="plan-tasks-refresh" class="topbar-icon-btn" title="Обновить">
                     <i data-lucide="refresh-cw"></i>
                 </button>
@@ -37,14 +34,14 @@
             </div>
 
             <div class="create-assignment-bottom plan-tasks-bottom">
-                <div class="create-assignment-panel create-assignment-panel--days plan-tasks-panel">
+                <div class="create-assignment-panel plan-tasks-panel">
                     <div class="create-assignment-panel-body">
-                        <div class="plan-tasks-toolbar">
-                            <button type="button" id="plan-tasks-add" class="topbar-icon-btn plan-tasks-tool-btn" title="Добавить">
-                                <i data-lucide="plus"></i>
-                            </button>
-                            <button type="button" id="plan-tasks-delete" class="topbar-icon-btn plan-tasks-tool-btn" title="Удалить">
-                                <i data-lucide="trash-2"></i>
+                        <div class="plan-tasks-create-row">
+                            <label class="plan-tasks-date-label" for="plan-tasks-assign-date">Дата задания</label>
+                            <input id="plan-tasks-assign-date" type="date" class="plan-tasks-date-input" />
+                            <button type="button" id="plan-tasks-assign" class="btn-primary create-assignment-save-btn">
+                                <i data-lucide="send"></i>
+                                <span>Задать</span>
                             </button>
                         </div>
 
@@ -52,14 +49,40 @@
                             <table class="create-assignment-table plan-tasks-table">
                                 <thead>
                                     <tr class="plan-tasks-tr-head">
-                                        <th class="plan-tasks-th plan-tasks-th-date">Дата</th>
-                                        <th class="plan-tasks-th plan-tasks-th-exercise">Упражнение</th>
-                                        <th class="plan-tasks-th plan-tasks-th-award">
-                                            <i data-lucide="award" class="plan-tasks-award-icon"></i>
+                                        <th class="plan-tasks-th plan-tasks-th-check">
+                                            <input type="checkbox" id="plan-tasks-students-toggle-all" aria-label="Выбрать всех" />
                                         </th>
+                                        <th class="plan-tasks-th">Ученик</th>
+                                        <th class="plan-tasks-th plan-tasks-th-status">Текущее задание</th>
                                     </tr>
                                 </thead>
-                                <tbody id="plan-tasks-body"></tbody>
+                                <tbody id="plan-tasks-students-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="create-assignment-panel plan-tasks-panel">
+                    <div class="create-assignment-panel-body">
+                        <div class="plan-tasks-toolbar">
+                            <span class="plan-tasks-panel-title">Выданные задания</span>
+                            <button type="button" id="plan-tasks-cancel-selected" class="topbar-icon-btn plan-tasks-tool-btn" title="Отменить выбранные">
+                                <i data-lucide="ban"></i>
+                            </button>
+                        </div>
+
+                        <div class="plan-tasks-table-wrap">
+                            <table class="create-assignment-table plan-tasks-table">
+                                <thead>
+                                    <tr class="plan-tasks-tr-head">
+                                        <th class="plan-tasks-th plan-tasks-th-check"></th>
+                                        <th class="plan-tasks-th">Ученик</th>
+                                        <th class="plan-tasks-th plan-tasks-th-date">Дата</th>
+                                        <th class="plan-tasks-th">Статус</th>
+                                        <th class="plan-tasks-th plan-tasks-th-edit"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="plan-tasks-assignments-body"></tbody>
                             </table>
                         </div>
                     </div>
@@ -70,18 +93,21 @@
 </div>
 
 <div id="plan-task-edit-overlay" class="plan-task-edit-overlay">
-    <div class="plan-task-edit-card">
+    <div class="plan-task-edit-card" role="dialog" aria-modal="true">
         <div class="plan-task-edit-header">
-            <div class="plan-task-edit-title">План</div>
+            <div class="plan-task-edit-title">Редактировать задание</div>
             <button type="button" id="plan-task-edit-close" class="topbar-icon-btn" title="Закрыть">
                 <i data-lucide="x"></i>
             </button>
         </div>
         <div class="plan-task-edit-body">
-            <input id="plan-task-edit-date" type="date" class="plan-task-edit-input" />
-            <select id="plan-task-edit-ex" class="plan-task-edit-input"></select>
-            <input id="plan-task-edit-count" type="number" min="1" step="1" class="plan-task-edit-input" />
+            <div class="plan-task-edit-info" id="plan-task-edit-info"></div>
+            <div class="plan-task-edit-row">
+                <label class="plan-task-edit-label" for="plan-task-edit-date">Дата</label>
+                <input id="plan-task-edit-date" type="date" class="plan-task-edit-input" />
+            </div>
             <div class="plan-task-edit-actions">
+                <button type="button" id="plan-task-edit-cancel" class="plan-task-edit-cancel-btn">Отменить задание</button>
                 <button type="button" id="plan-task-edit-save" class="plan-task-edit-save-btn">Сохранить</button>
             </div>
         </div>

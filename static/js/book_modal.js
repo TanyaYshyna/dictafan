@@ -1825,6 +1825,14 @@
       } catch (e) {
       }
 
+      // Загружаем блоки кружков кривой запоминания на карточках книги.
+      try {
+        if (window.DictationKart && typeof window.DictationKart.loadMemoryCurveStates === 'function') {
+          window.DictationKart.loadMemoryCurveStates();
+        }
+      } catch (e) {
+      }
+
       // section toggles: lazy-load dictations per section
       try {
         container.querySelectorAll('.structure-item-toggle').forEach((btn) => {

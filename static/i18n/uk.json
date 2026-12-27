@@ -149,6 +149,13 @@
       "punctuation_hint_on": "враховувати розділові знаки під час перевірки",
       "punctuation_hint_off": "не враховувати розділові знаки під час перевірки"
     },
+    "forgetting_curve": {
+      "label": "Повторення за кривою",
+      "goal4": "крива увімкнена",
+      "goal0": "крива вимкнена",
+      "goal4_hint": "крива увімкнена: доводимо до цілі 4 (повний цикл повторень)",
+      "goal0_hint": "крива вимкнена: доводимо до цілі 0 (одне засвоєння без помилок)"
+    },
     "assignment_history": {
       "retention": {
         "label": "Зберігати історію завдань",
@@ -558,7 +565,29 @@
       "no_sentences": "Немає речень",
       "toggle_all_select": "Вибрати все",
       "toggle_all_deselect": "Зняти виділення",
-      "select_sentence": "Вибрати речення"
+      "select_sentence": "Вибрати речення",
+      "auth_required": "Потрібна авторизація",
+      "no_students": "У групі немає учнів",
+      "no_assignment": "Немає завдання",
+      "state_cancelled": "Скасовано",
+      "state_done": "Виконано",
+      "state_in_work": "В роботі",
+      "no_assignments": "Завдань ще немає",
+      "edit_assignment": "Редагувати",
+      "loading": "Завантаження…",
+      "load_failed": "Не вдалося завантажити завдання",
+      "date_required": "Вкажи дату",
+      "saved": "Збережено",
+      "save_failed": "Не вдалося зберегти",
+      "cancel_confirm": "Скасувати це завдання?",
+      "cancelled": "Завдання скасовано",
+      "cancel_failed": "Не вдалося скасувати",
+      "group_required": "Обери групу",
+      "dictation_required": "Не обрано диктант",
+      "select_at_least_one": "Обери хоча б одного учня",
+      "created": "Завдання видано",
+      "create_failed": "Не вдалося видати завдання",
+      "select_assignment_to_cancel": "Обери завдання для скасування"
     },
     "reports": {
       "rating_unavailable": "Рейтинг недоступний",
@@ -579,7 +608,21 @@
       "cached_title": "У кеші",
       "cached_badge": "у кеші",
       "group_fallback_title": "Група {id}",
-      "group_generic_title": "Група"
+      "group_generic_title": "Група",
+      "goal_training": "тренування",
+      "goal_0": "ціль 0",
+      "goal_1": "ціль 1",
+      "goal_2": "ціль 2",
+      "goal_3": "ціль 3",
+      "goal_4": "ціль 4",
+      "state_closed": "виконано",
+      "state_paused": "пауза",
+      "state_failed": "зірвалася",
+      "state_in_progress": "у роботі",
+      "max_goal_single": "ціль: 1-е засвоєння",
+      "max_goal_full": "ціль: повний цикл",
+      "error_threshold": "поріг: {n} помилок",
+      "assigned_on": "видано: {date}"
     },
     "translation_pick": {
       "only_available": "Перекладу «{lang}» немає — відкрито єдиний доступний переклад.",

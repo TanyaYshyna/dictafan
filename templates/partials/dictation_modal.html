@@ -488,6 +488,24 @@
                 </div>
               </div>
 
+              <div class="dictation-settings-card dictation-settings-card-forgetting-curve">
+                <div class="dictation-settings-title">{{ t('profile.forgetting_curve.label') }}</div>
+                <div class="dictation-settings-star-counting-modes">
+                  <button
+                    type="button"
+                    id="modal-maxGoalToggle"
+                    class="dictation-settings-star-counting-toggle"
+                    data-value="goal4"
+                    role="switch"
+                    aria-checked="true"
+                    aria-label="{{ t('profile.forgetting_curve.goal4_hint') }}"
+                    title="{{ t('profile.forgetting_curve.goal4_hint') }}">
+                    <i data-lucide="brain-circuit"></i>
+                    <span class="dictation-settings-star-counting-text">{{ t('profile.forgetting_curve.goal4') }}</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="dictation-settings-card dictation-settings-card-check-case">
                 <div class="dictation-settings-title">{{ t('profile.text_check.case_label') }}</div>
                 <div class="dictation-settings-star-counting-modes">

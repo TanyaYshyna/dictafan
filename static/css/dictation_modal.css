@@ -949,7 +949,7 @@ html[dir="rtl"] #dictationModal .sentence-nav-bottom-inner {
 #audioSettingsModal .dictation-settings-grid {
 display: grid;
 grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-grid-template-areas: "order params" "speech-rec star-counting" "case punctuation";
+grid-template-areas: "order params" "speech-rec star-counting" "forgetting-curve forgetting-curve" "case punctuation";
 gap: 16px;
 }
 
@@ -963,6 +963,10 @@ grid-area: params;
 
 #audioSettingsModal .dictation-settings-card-star-counting {
 grid-area: star-counting;
+}
+
+#audioSettingsModal .dictation-settings-card-forgetting-curve {
+grid-area: forgetting-curve;
 }
 
 #audioSettingsModal .dictation-settings-card-check-case {

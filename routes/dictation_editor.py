@@ -922,6 +922,21 @@ def save_dictation_final():
         if not payload_original_lang:
             payload_original_lang = 'en'
 
+        # Порог критических ошибок кривой забывания (None — не передано/не изменять).
+        critical_error_count = None
+        try:
+            _cec_raw = data.get('critical_error_count')
+            if _cec_raw is not None and str(_cec_raw).strip() != '':
+                critical_error_count = int(_cec_raw)
+        except Exception:
+            critical_error_count = None
+        critical_error_author_overridden = None
+        try:
+            _ceo_raw = data.get('critical_error_author_overridden')
+            critical_error_author_overridden = bool(_ceo_raw) if _ceo_raw is not None else None
+        except Exception:
+            critical_error_author_overridden = None
+
         # Если это новый диктант (temp_id начинается с dict_temp_) - создаём в БД
         is_new_dictation = dictation_id.startswith('dict_temp_') or (temp_id and temp_id.startswith('dict_temp_'))
         saved_updated_at = None
@@ -981,7 +996,9 @@ def save_dictation_final():
                 is_first_load=data.get("is_first_load"),
                 audio_user_shared=_normalize_audio_filename(data.get("audio_user_shared")),
                 audio_order=data.get("audio_order"),
-                grammar_description=data.get("grammar_description")
+                grammar_description=data.get("grammar_description"),
+                critical_error_count=critical_error_count,
+                critical_error_author_overridden=critical_error_author_overridden
             )
             saved_updated_at = updated_dictation.get('updated_at') if updated_dictation else None
         elif db_id:
@@ -1048,7 +1065,9 @@ def save_dictation_final():
                 is_first_load=data.get("is_first_load"),
                 audio_user_shared=_normalize_audio_filename(data.get("audio_user_shared")),
                 audio_order=data.get("audio_order"),
-                grammar_description=data.get("grammar_description")
+                grammar_description=data.get("grammar_description"),
+                critical_error_count=critical_error_count,
+                critical_error_author_overridden=critical_error_author_overridden
             )
             saved_updated_at = updated_dictation.get('updated_at') if updated_dictation else None
         else:

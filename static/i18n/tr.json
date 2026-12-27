@@ -149,6 +149,13 @@
       "punctuation_hint_on": "noktalama işaretleri kontrol edilir",
       "punctuation_hint_off": "noktalama işaretleri yok sayılır"
     },
+    "forgetting_curve": {
+      "label": "Aralıklı tekrar eğrisi",
+      "goal4": "eğri açık",
+      "goal0": "eğri kapalı",
+      "goal4_hint": "eğri açık: hedef 4'e kadar götür (tam tekrar döngüsü)",
+      "goal0_hint": "eğri kapalı: hedef 0'a kadar götür (tek hatasız öğrenme)"
+    },
     "assignment_history": {
       "retention": {
         "label": "Ödev geçmişini sakla",
@@ -558,7 +565,29 @@
       "no_sentences": "Cümle yok",
       "toggle_all_select": "Tümünü seç",
       "toggle_all_deselect": "Tümünün seçimini kaldır",
-      "select_sentence": "Cümle seç"
+      "select_sentence": "Cümle seç",
+      "auth_required": "Yetkilendirme gerekli",
+      "no_students": "Grupta öğrenci yok",
+      "no_assignment": "Ödev yok",
+      "state_cancelled": "İptal edildi",
+      "state_done": "Tamamlandı",
+      "state_in_work": "Devam ediyor",
+      "no_assignments": "Henüz ödev yok",
+      "edit_assignment": "Düzenle",
+      "loading": "Yükleniyor…",
+      "load_failed": "Ödev yüklenemedi",
+      "date_required": "Bir tarih seç",
+      "saved": "Kaydedildi",
+      "save_failed": "Kaydedilemedi",
+      "cancel_confirm": "Bu ödev iptal edilsin mi?",
+      "cancelled": "Ödev iptal edildi",
+      "cancel_failed": "İptal edilemedi",
+      "group_required": "Bir grup seç",
+      "dictation_required": "Dikte seçilmedi",
+      "select_at_least_one": "En az bir öğrenci seç",
+      "created": "Ödev verildi",
+      "create_failed": "Ödev verilemedi",
+      "select_assignment_to_cancel": "İptal edilecek ödevleri seç"
     },
     "reports": {
       "rating_unavailable": "Derecelendirme kullanılamıyor",
@@ -579,7 +608,21 @@
       "cached_title": "Önbellekte",
       "cached_badge": "önbellekte",
       "group_fallback_title": "Grup {id}",
-      "group_generic_title": "Grup"
+      "group_generic_title": "Grup",
+      "goal_training": "antrenman",
+      "goal_0": "hedef 0",
+      "goal_1": "hedef 1",
+      "goal_2": "hedef 2",
+      "goal_3": "hedef 3",
+      "goal_4": "hedef 4",
+      "state_closed": "tamamlandı",
+      "state_paused": "duraklatıldı",
+      "state_failed": "başarısız",
+      "state_in_progress": "devam ediyor",
+      "max_goal_single": "hedef: 1. ustalık",
+      "max_goal_full": "hedef: tam döngü",
+      "error_threshold": "eşik: {n} hata",
+      "assigned_on": "verildi: {date}"
     },
     "translation_pick": {
       "only_available": "‘{lang}’ için çeviri yok — mevcut tek çeviri açıldı.",

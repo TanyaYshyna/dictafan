@@ -3272,6 +3272,10 @@ function _initFormFields() {
   // Флаг "Диктант для первой загрузки" (кружок / кружок с большой галочкой)
   _renderFirstLoadToggle();
 
+  // Порог критических ошибок кривой забывания (число + чекбокс «авторское значение»)
+  _renderCriticalErrorField();
+  _bindCriticalErrorField();
+
   const coverImg = document.getElementById('dictationEditorModalCoverImage');
   if (state.config.coverUrl) {
     if (coverImg) coverImg.src = state.config.coverUrl;
@@ -3698,6 +3702,62 @@ function _toggleFirstLoadFlag() {
   }
   _renderFirstLoadToggle();
   _setDirtyFlags({ db: true });
+}
+
+/**
+ * Порог критических ошибок кривой забывания.
+ * Поле ввода (число) + чекбокс «авторское значение».
+ */
+function _renderCriticalErrorField() {
+  var input = document.getElementById('dictationEditorModalCriticalErrorCount');
+  var override = document.getElementById('dictationEditorModalCriticalErrorOverride');
+  if (!input) return;
+
+  var count = state.config ? state.config.criticalErrorCount : null;
+  var authorOverridden = !!(state.config && state.config.criticalErrorAuthorOverridden);
+
+  // ВАЖНО: всегда присваиваем (в том числе пустую строку), чтобы значение
+  // предыдущего диктанта не «протекало» в следующий.
+  input.value = (count === null || count === undefined || isNaN(Number(count))) ? '' : String(Number(count));
+  if (override) {
+    override.checked = authorOverridden;
+  }
+}
+
+function _bindCriticalErrorField() {
+  var input = document.getElementById('dictationEditorModalCriticalErrorCount');
+  var override = document.getElementById('dictationEditorModalCriticalErrorOverride');
+
+  if (input && !input.getAttribute('data-critical-count-handler')) {
+    input.setAttribute('data-critical-count-handler', '1');
+    input.addEventListener('input', function () {
+      var raw = String(this.value || '').trim();
+      var val = null;
+      if (raw !== '') {
+        var n = Number(raw);
+        if (isFinite(n) && n >= 0) {
+          val = Math.floor(n);
+        } else {
+          // Некорректное значение — не сохраняем, просто игнорируем до валидного
+          return;
+        }
+      }
+      if (state.config) {
+        state.config.criticalErrorCount = val;
+      }
+      _setDirtyFlags({ db: true });
+    });
+  }
+
+  if (override && !override.getAttribute('data-critical-override-handler')) {
+    override.setAttribute('data-critical-override-handler', '1');
+    override.addEventListener('change', function () {
+      if (state.config) {
+        state.config.criticalErrorAuthorOverridden = !!this.checked;
+      }
+      _setDirtyFlags({ db: true });
+    });
+  }
 }
 
 function _normalizeAuthorUrl(url) {
@@ -5103,6 +5163,14 @@ async function _handleSave() {
         var raw = state.config ? String(state.config.grammarDescription || '').trim() : '';
         return raw || null;
       })(),
+      critical_error_count: (function () {
+        var raw = state.config ? state.config.criticalErrorCount : null;
+        if (raw === null || raw === undefined) return null;
+        var n = Number(raw);
+        if (!isFinite(n) || n < 0) return null;
+        return Math.floor(n);
+      })(),
+      critical_error_author_overridden: !!(state.config && state.config.criticalErrorAuthorOverridden),
     };
 
     console.log('[dictationEditorModal] [TRACE] _handleSave: audio_user_shared=' + saveData.audio_user_shared + ' _sharedAudioFilename=' + state._sharedAudioFilename + ' dirty.db=' + flags.db + ' dirty.audio.size=' + (flags.audio && flags.audio.dirty ? flags.audio.dirty.size : 0));

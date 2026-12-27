@@ -32,6 +32,7 @@ from helpers.db_telegram import (
 )
 from helpers.telegram import is_telegram_enabled, send_telegram_message
 from helpers.db_dictations import get_sentence_by_key, list_dictation_exercises
+from helpers.db_memory_curve import process_full_completion
 from helpers.db import get_db_connection
 from helpers.db_books import get_user_library_books, get_book_sections, get_book_dictations
 from helpers.db_groups import list_my_groups, list_group_students_for_teacher
@@ -1355,7 +1356,7 @@ def api_activity_tracker():
 @statistics_bp.route('/planfact', methods=['POST'])
 @jwt_required()
 def api_planfact_report():
-    """Отчет План‑Факт: план из assignments + факт из history_by_day."""
+    """Отчет План‑Факт: план из plan_user + факт из history_by_day/done_date."""
     try:
         current_email = get_jwt_identity()
         user = get_user_by_email(current_email)
@@ -1441,37 +1442,35 @@ def api_planfact_report():
                 if target_user_id not in allowed_ids:
                     return jsonify({"success": False, "error": "Forbidden"}), 403
 
-                # 1) План: assignments_by_date в диапазоне.
+                # 1) План: задания plan_user в диапазоне дат постановки.
                 cur.execute(
                     """
                     SELECT
-                        abd.day_date,
-                        abd.required_completions,
-                        a.id AS assignment_id,
-                        a.group_id,
-                        a.dictation_id,
-                        a.created_by_teacher_user_id,
-                        a.selected_sentence_positions,
+                        pu.assigned_date AS day_date,
+                        1::int AS required_completions,
+                        pu.id AS assignment_id,
+                        pu.group_id,
+                        pu.dictation_id,
+                        pu.teacher_user_id AS created_by_teacher_user_id,
+                        NULL::int[] AS selected_sentence_positions,
                         g.title AS group_title,
                         d.title AS dictation_title,
                         d.language_code AS dictation_language_code,
                         d.level AS dictation_level,
                         d.sentences_count AS dictation_sentences_count,
-                        u.username AS teacher_username
-                    FROM assignments_by_date abd
-                    JOIN assignments a ON a.id = abd.assignment_id
-                    JOIN groups g ON g.id = a.group_id
-                    JOIN dictations d ON d.id = a.dictation_id
-                    JOIN group_students gs ON gs.group_id = a.group_id
-                    LEFT JOIN users u ON u.id = a.created_by_teacher_user_id
-                    WHERE gs.student_user_id = %s
-                      AND gs.status = 'active'
-                      AND gs.removed_at IS NULL
+                        u.username AS teacher_username,
+                        pu.done_date
+                    FROM plan_user pu
+                    JOIN groups g ON g.id = pu.group_id
+                    JOIN dictations d ON d.id = pu.dictation_id
+                    LEFT JOIN users u ON u.id = pu.teacher_user_id
+                    WHERE pu.student_user_id = %s
+                      AND pu.state != 'cancelled'
                       AND g.archived_at IS NULL
-                      AND abd.day_date >= %s
-                      AND abd.day_date <= %s
+                      AND pu.assigned_date >= %s
+                      AND pu.assigned_date <= %s
                       AND (%s IS NULL OR LOWER(COALESCE(d.language_code, '')) = %s)
-                    ORDER BY abd.day_date ASC, a.id ASC
+                    ORDER BY pu.assigned_date ASC, pu.id ASC
                     """,
                     (target_user_id, start_date, end_date, language_code_norm, language_code_norm),
                 )
@@ -1570,7 +1569,7 @@ def api_planfact_report():
                     raw_pos = r.get('selected_sentence_positions')
                     pos_key = _positions_to_key(raw_pos)
                     req = int(r.get('required_completions') or 1)
-                    done = int(successes.get((did, day_iso, pos_key), 0) or 0)
+                    done = 1 if r.get('done_date') is not None else 0
                     act = activities.get((did, day_iso, pos_key)) or {'perfect': 0, 'corrected': 0, 'audio': 0}
                     item = {
                         'assignment_id': int(r.get('assignment_id') or 0),
@@ -1600,7 +1599,7 @@ def api_planfact_report():
                     raw_pos = r[6]
                     pos_key = _positions_to_key(raw_pos)
                     req = int(r[1] or 1)
-                    done = int(successes.get((did, day_iso, pos_key), 0) or 0)
+                    done = 1 if r[13] is not None else 0
                     act = activities.get((did, day_iso, pos_key)) or {'perfect': 0, 'corrected': 0, 'audio': 0}
                     item = {
                         'assignment_id': int(r[2] or 0),
@@ -2386,6 +2385,28 @@ def save_success():
 
         print(f'✅ [SAVE_SUCCESS] Успех успешно сохранен в БД')
 
+        # Пересчитываем кривую забывания (только для полного завершения диктанта).
+        memory_curve_result = None
+        try:
+            if completion_count and int(completion_count) > 0:
+                # Порог ошибок сравнивается с ИТОГОМ ошибок за завершение.
+                # Клиент присылает mistake_count как дельту, поэтому используем
+                # completion_mistake_count (полное значение), если оно есть.
+                completion_mistake_count = data.get('completion_mistake_count')
+                if completion_mistake_count is None:
+                    completion_mistake_count = mistake_count
+                memory_curve_result = process_full_completion(
+                    user_id=user_id,
+                    dictation_id=dictation_id,
+                    mistake_count=completion_mistake_count,
+                )
+                print(f'🧠 [SAVE_SUCCESS] Кривая забывания: {memory_curve_result}')
+        except Exception as e:
+            print(f'❌ [SAVE_SUCCESS] Ошибка пересчёта кривой забывания: {e}')
+            import traceback
+            traceback.print_exc()
+            memory_curve_result = None
+
         # Проверяем, является ли результат рекордом
         try:
             record_result = check_and_save_dictation_record(
@@ -2412,6 +2433,7 @@ def save_success():
             'success': True,
             'success_data': success,
             'record': record_result,
+            'memory_curve': memory_curve_result,
         })
         
     except ValueError as e:

@@ -14,14 +14,17 @@
       return String(key || '');
     }
 
+    function t(key, fallback, params) {
+      return libT(key, params, fallback);
+    }
+
     function escapeHtml(value) {
-      const s = String(value == null ? '' : value);
-      return s
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&' + 'amp;')
+        .replace(/</g, '&' + 'lt;')
+        .replace(/>/g, '&' + 'gt;')
+        .replace(/"/g, '&' + 'quot;')
+        .replace(/'/g, '&' + '#39;');
     }
 
     function getToken() {
@@ -52,7 +55,7 @@
           if (window.UM) window.UM.requireAuth();
         } catch (e) {
         }
-        throw new Error('Требуется авторизация');
+        throw new Error(t('private_library.assignments.auth_required', 'Требуется авторизация'));
       }
 
       if (!response.ok) {
@@ -112,448 +115,345 @@
       return `${y}-${m}-${day}`;
     }
 
+    function renderLucide(root) {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ root: root || document });
+        }
+      } catch (e) {
+      }
+    }
+
     function ensurePlanTasksModal() {
       return document.getElementById('plan-tasks-modal');
     }
 
+    function getDictationIdNum() {
+      const idInput = document.getElementById('plan-tasks-dictation-id');
+      const raw = idInput ? String(idInput.value || '').trim() : '';
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    function getGroupIdNum() {
+      const sel = document.getElementById('plan-tasks-group');
+      const n = sel ? Number(sel.value) : NaN;
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    // ---------------------------------------------------------------------
+    // State
+    // ---------------------------------------------------------------------
+
     const _planTasksStore = new WeakMap();
 
-    function _ensurePlanTasksStore(modal) {
-      if (!modal) return { tasks: [], exercises: [], currentId: null, dirty: false };
+    function _ensureStore(modal) {
+      if (!modal) return { students: [], assignments: [], selectedStudentIds: new Set(), selectedAssignmentIds: new Set() };
       const existing = _planTasksStore.get(modal);
       if (existing) return existing;
-      const init = { tasks: [], exercises: [], currentId: null, dirty: false };
+      const init = { students: [], assignments: [], selectedStudentIds: new Set(), selectedAssignmentIds: new Set() };
       _planTasksStore.set(modal, init);
       return init;
     }
 
-    function _sortPlanTasks(items) {
-      const tasks = Array.isArray(items) ? items.slice() : [];
-      tasks.sort((a, b) => {
-        const da = String(a && a.date_plan ? a.date_plan : '');
-        const db = String(b && b.date_plan ? b.date_plan : '');
-        if (da < db) return -1;
-        if (da > db) return 1;
-        const ia = (a && a.id != null) ? Number(a.id) : NaN;
-        const ib = (b && b.id != null) ? Number(b.id) : NaN;
-        if (Number.isFinite(ia) && Number.isFinite(ib)) return ia - ib;
-        return 0;
-      });
-      return tasks;
+    // ---------------------------------------------------------------------
+    // Student list (left panel)
+    // ---------------------------------------------------------------------
+
+    async function _loadStudents(groupId) {
+      const res = await apiRequest(`/groups/api/group/${encodeURIComponent(String(groupId))}/students`, { method: 'GET' });
+      if (!res || !res.success) return [];
+      return (Array.isArray(res.students) ? res.students : []).filter(s => s && s.kind !== 'email_invite');
     }
 
-    function _getPlanTasksState(modal) {
-      return _ensurePlanTasksStore(modal).tasks;
+    function _selectedStudentIds(modal) {
+      return _ensureStore(modal).selectedStudentIds;
     }
 
-    function _setPlanTasksState(modal, tasks) {
-      const st = _ensurePlanTasksStore(modal);
-      st.tasks = _sortPlanTasks(tasks);
-    }
+    function _renderStudentsTable(modal, students) {
+      const body = document.getElementById('plan-tasks-students-body');
+      const toggleAll = document.getElementById('plan-tasks-students-toggle-all');
+      if (!body) return;
 
-    function _getPlanTasksExercises(modal) {
-      return _ensurePlanTasksStore(modal).exercises;
-    }
+      const store = _ensureStore(modal);
+      store.students = Array.isArray(students) ? students.slice() : [];
+      const selected = store.selectedStudentIds;
 
-    function _setPlanTasksExercises(modal, exercises) {
-      const st = _ensurePlanTasksStore(modal);
-      st.exercises = Array.isArray(exercises) ? exercises.slice() : [];
-    }
+      body.innerHTML = '';
 
-    function _getPlanTasksCurrentId(modal) {
-      return _ensurePlanTasksStore(modal).currentId;
-    }
-
-    function _setPlanTasksCurrentId(modal, id) {
-      const st = _ensurePlanTasksStore(modal);
-      st.currentId = (id == null || id === '') ? null : Number(id);
-    }
-
-    function _setPlanTasksDirty(modal, dirty) {
-      _ensurePlanTasksStore(modal).dirty = Boolean(dirty);
-    }
-
-    function _getPlanTasksDirty(modal) {
-      return Boolean(_ensurePlanTasksStore(modal).dirty);
-    }
-
-    function _findPlanTaskIndexById(tasks, id) {
-      const idNum = Number(id);
-      if (!Array.isArray(tasks) || !Number.isFinite(idNum)) return -1;
-      return tasks.findIndex(t => Number(t && t.id) === idNum);
-    }
-
-    function _planPositionsKey(pos) {
-      try {
-        const arr = Array.isArray(pos)
-          ? pos.map(x => Number(x)).filter(x => Number.isFinite(x)).sort((a, b) => a - b)
-          : [];
-        return arr.join(',');
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function _planExerciseLabel(ex) {
-      try {
-        if (!ex) return '';
-        const t = (ex.title != null) ? String(ex.title).trim() : '';
-        if (t) return t;
-        const pos = Array.isArray(ex.positions) ? ex.positions : [];
-        if (!pos.length) return 'Весь диктант';
-        return `s: ${pos.join(', ')}`;
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function _getPlanTasksContext(modal) {
-      const idInput = document.getElementById('plan-tasks-dictation-id');
-      const dictationIdRaw = idInput ? String(idInput.value || '').trim() : '';
-      const dictationIdNum = Number(dictationIdRaw);
-      const groupSel = document.getElementById('plan-tasks-group');
-      const groupIdNum = groupSel ? Number(groupSel.value) : NaN;
-      return { dictationIdNum, groupIdNum };
-    }
-
-    function _buildPlanTasksPayload(modal) {
-      const tasks = _getPlanTasksState(modal);
-      return (Array.isArray(tasks) ? tasks : []).map(t => ({
-        id: t && t.id != null ? Number(t.id) : null,
-        positions: Array.isArray(t && t.positions) ? t.positions : [],
-        date_plan: t && t.date_plan ? String(t.date_plan) : '',
-        repeat_count: t && t.repeat_count != null ? Number(t.repeat_count) : 1,
-      }));
-    }
-
-    function _validatePlanTasksPayload(payload) {
-      const items = Array.isArray(payload) ? payload : [];
-      const seen = new Set();
-      for (const t of items) {
-        if (!t.date_plan) return 'Заполни дату во всех строках';
-        if (!Number.isFinite(Number(t.repeat_count)) || Number(t.repeat_count) <= 0) return 'Повторы должны быть >= 1';
-
-        const k = `${String(t.date_plan)}|${_planPositionsKey(Array.isArray(t.positions) ? t.positions : [])}`;
-        if (seen.has(k)) return 'Нельзя сохранять две одинаковые строки (одна дата + одно упражнение)';
-        seen.add(k);
-      }
-      return null;
-    }
-
-    const _planTasksAutosaveTimers = new WeakMap();
-    const _planTasksAutosaveInFlight = new WeakMap();
-
-    async function _reconcilePlanTasksNow(modal, opts) {
-      const silent = Boolean(opts && opts.silent);
-      if (!modal) return;
-
-      const { dictationIdNum, groupIdNum } = _getPlanTasksContext(modal);
-      if (!Number.isFinite(dictationIdNum) || dictationIdNum <= 0) return;
-      if (!Number.isFinite(groupIdNum) || groupIdNum <= 0) return;
-      if (_planTasksAutosaveInFlight.get(modal) === true) return;
-
-      const payload = _buildPlanTasksPayload(modal);
-      const validationError = _validatePlanTasksPayload(payload);
-      if (validationError) {
-        if (!silent) showToast(validationError);
+      if (!store.students.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.style.padding = '12px 10px';
+        td.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
+        td.textContent = t('private_library.assignments.no_students', 'В группе нет учеников');
+        tr.appendChild(td);
+        body.appendChild(tr);
+        if (toggleAll) toggleAll.checked = false;
         return;
       }
 
-      _planTasksAutosaveInFlight.set(modal, true);
-      try {
-        const res = await apiRequest(
-          `/api/plan_tasks/teacher/group/${encodeURIComponent(String(groupIdNum))}/dictation/${encodeURIComponent(String(dictationIdNum))}/reconcile`,
-          { method: 'POST', body: JSON.stringify({ tasks: payload }) }
-        );
-        if (!res || res.success !== true) {
-          if (!silent) {
-            const msg = res && res.error ? String(res.error) : 'Не удалось сохранить планы';
-            showToast(msg, { durationMs: 3500 });
-          }
-          return;
-        }
+      store.students.forEach(s => {
+        const sid = Number(s && s.id);
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
+        tr.dataset.studentId = String(sid);
 
-        const next = (res && Array.isArray(res.tasks)) ? res.tasks : [];
-        _setPlanTasksState(modal, next.map(t => ({
-          id: t && t.id != null ? Number(t.id) : null,
-          positions: Array.isArray(t && t.positions) ? t.positions : [],
-          date_plan: t && t.date_plan ? String(t.date_plan) : '',
-          repeat_count: t && t.repeat_count != null ? Number(t.repeat_count) : 1,
-        })));
-        _setPlanTasksDirty(modal, false);
-        _renderPlanTasksTable(modal);
-      } catch (e) {
-        if (!silent) showToast('Ошибка сохранения планов', { durationMs: 2500 });
-      } finally {
-        _planTasksAutosaveInFlight.set(modal, false);
-        if (_getPlanTasksDirty(modal)) _schedulePlanTasksAutosave(modal);
-      }
-    }
+        const tdCheck = document.createElement('td');
+        tdCheck.style.padding = '6px 10px';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'plan-tasks-student-check';
+        cb.checked = selected.has(sid);
+        cb.addEventListener('change', () => {
+          if (cb.checked) selected.add(sid);
+          else selected.delete(sid);
+          _syncStudentsToggleAll();
+        });
+        tdCheck.appendChild(cb);
 
-    function _schedulePlanTasksAutosave(modal) {
-      if (!modal) return;
-      _setPlanTasksDirty(modal, true);
+        const tdName = document.createElement('td');
+        tdName.style.padding = '10px';
+        tdName.textContent = s && s.username ? String(s.username) : `User #${sid}`;
 
-      const prev = _planTasksAutosaveTimers.get(modal);
-      if (prev) clearTimeout(prev);
-      const t = setTimeout(() => {
-        _planTasksAutosaveTimers.delete(modal);
-        void _reconcilePlanTasksNow(modal, { silent: true });
-      }, 450);
-      _planTasksAutosaveTimers.set(modal, t);
-    }
+        const tdStatus = document.createElement('td');
+        tdStatus.style.padding = '10px';
+        tdStatus.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
+        const a = _findAssignmentForStudent(sid);
+        tdStatus.textContent = a
+          ? (a.state === 'cancelled' ? t('private_library.assignments.state_cancelled', 'Отменено')
+            : a.state === 'done' ? t('private_library.assignments.state_done', 'Выполнено')
+            : String(a.assigned_date || ''))
+          : t('private_library.assignments.no_assignment', 'Нет задания');
 
-    function _ensurePlanTaskEditOverlay() {
-      let el = document.getElementById('plan-task-edit-overlay');
-      if (el) return el;
-      el = document.createElement('div');
-      el.id = 'plan-task-edit-overlay';
-      el.className = 'plan-task-edit-overlay';
-
-      el.innerHTML = `
-        <div class="plan-task-edit-card" role="dialog" aria-modal="true">
-          <div class="plan-task-edit-header">
-            <div class="plan-task-edit-title" id="plan-task-edit-title">${escapeHtml(libT('profile.common.save', null, 'Сохранить'))}</div>
-            <button type="button" id="plan-task-edit-close" class="modal-close" title="${escapeHtml(libT('profile.common.close', null, 'Закрыть'))}">
-              <i data-lucide="x"></i>
-            </button>
-          </div>
-          <div class="plan-task-edit-body">
-            <div class="plan-task-edit-row">
-              <input id="plan-task-edit-date" class="plan-task-edit-input" type="date" />
-              <select id="plan-task-edit-ex" class="plan-task-edit-input"></select>
-              <input id="plan-task-edit-count" class="plan-task-edit-input" type="number" min="1" step="1" />
-            </div>
-            <div class="plan-task-edit-actions">
-              <button type="button" id="plan-task-edit-save" class="plan-task-edit-save-btn">${escapeHtml(libT('profile.common.save', null, 'Сохранить'))}</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      el.addEventListener('click', (e) => {
-        if (e && e.target === el) {
-          try { e.preventDefault(); } catch (e2) { }
-          try { e.stopPropagation(); } catch (e2) { }
-          return;
-        }
+        tr.appendChild(tdCheck);
+        tr.appendChild(tdName);
+        tr.appendChild(tdStatus);
+        body.appendChild(tr);
       });
 
-      document.body.appendChild(el);
+      _syncStudentsToggleAll();
+    }
 
-      try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons({ root: el });
-        }
-      } catch (e) {
+    function _syncStudentsToggleAll() {
+      const toggleAll = document.getElementById('plan-tasks-students-toggle-all');
+      if (!toggleAll) return;
+      const modal = ensurePlanTasksModal();
+      const store = _ensureStore(modal);
+      const total = store.students.length;
+      const checked = store.students.filter(s => store.selectedStudentIds.has(Number(s && s.id))).length;
+      toggleAll.checked = total > 0 && checked === total;
+      toggleAll.indeterminate = checked > 0 && checked < total;
+    }
+
+    function _findAssignmentForStudent(studentId) {
+      const modal = ensurePlanTasksModal();
+      const store = _ensureStore(modal);
+      const sid = Number(studentId);
+      return (Array.isArray(store.assignments) ? store.assignments : []).find(a => Number(a && a.student_user_id) === sid) || null;
+    }
+
+    // ---------------------------------------------------------------------
+    // Assignments list (right panel)
+    // ---------------------------------------------------------------------
+
+    async function _loadAssignments(groupId) {
+      const res = await apiRequest(`/api/assignments/teacher/group/${encodeURIComponent(String(groupId))}`, { method: 'GET' });
+      if (!res || !res.success) return [];
+      return Array.isArray(res.assignments) ? res.assignments : [];
+    }
+
+    function _renderAssignmentsTable(modal, assignments) {
+      const body = document.getElementById('plan-tasks-assignments-body');
+      if (!body) return;
+
+      const store = _ensureStore(modal);
+      store.assignments = Array.isArray(assignments) ? assignments.slice() : [];
+      const selected = store.selectedAssignmentIds;
+      body.innerHTML = '';
+
+      if (!store.assignments.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.style.padding = '12px 10px';
+        td.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
+        td.textContent = t('private_library.assignments.no_assignments', 'Заданий ещё нет');
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
       }
 
-      return el;
+      store.assignments.forEach(a => {
+        const id = Number(a && a.id);
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
+        tr.dataset.assignmentId = String(id);
+
+        const tdCheck = document.createElement('td');
+        tdCheck.style.padding = '6px 10px';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'plan-tasks-assignment-check';
+        cb.checked = selected.has(id);
+        cb.addEventListener('change', () => {
+          if (cb.checked) selected.add(id);
+          else selected.delete(id);
+        });
+        tdCheck.appendChild(cb);
+
+        const tdName = document.createElement('td');
+        tdName.style.padding = '10px';
+        tdName.textContent = a && a.student_username ? String(a.student_username) : '';
+
+        const tdDate = document.createElement('td');
+        tdDate.style.padding = '10px';
+        tdDate.style.whiteSpace = 'nowrap';
+        tdDate.textContent = a && a.assigned_date ? String(a.assigned_date) : '';
+
+        const tdState = document.createElement('td');
+        tdState.style.padding = '10px';
+        tdState.textContent = _assignmentStateLabel(a);
+
+        const tdEdit = document.createElement('td');
+        tdEdit.style.padding = '6px 10px';
+        tdEdit.style.textAlign = 'right';
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'topbar-icon-btn plan-tasks-tool-btn';
+        editBtn.title = t('private_library.assignments.edit_assignment', 'Редактировать');
+        editBtn.innerHTML = '<i data-lucide="pencil"></i>';
+        editBtn.addEventListener('click', () => { _openAssignmentEditor(id); });
+        tdEdit.appendChild(editBtn);
+
+        tr.appendChild(tdCheck);
+        tr.appendChild(tdName);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdState);
+        tr.appendChild(tdEdit);
+        body.appendChild(tr);
+      });
+      renderLucide(body);
     }
 
-    function _closePlanTaskEditor() {
-      const el = document.getElementById('plan-task-edit-overlay');
-      if (el) el.style.display = 'none';
+    function _assignmentStateLabel(a) {
+      const state = a && a.state;
+      if (state === 'cancelled') return t('private_library.assignments.state_cancelled', 'Отменено');
+      if (state === 'done') return t('private_library.assignments.state_done', 'Выполнено');
+      return t('private_library.assignments.state_in_work', 'В работе');
     }
 
-    function _maybeClosePlanTaskEditor() {
+    // ---------------------------------------------------------------------
+    // Single-record editor
+    // ---------------------------------------------------------------------
+
+    async function _openAssignmentEditor(assignmentId) {
       const overlay = document.getElementById('plan-task-edit-overlay');
       if (!overlay) return;
+      const infoEl = document.getElementById('plan-task-edit-info');
+      const dateInput = document.getElementById('plan-task-edit-date');
+      const saveBtn = document.getElementById('plan-task-edit-save');
+      const cancelBtn = document.getElementById('plan-task-edit-cancel');
+      const closeBtn = document.getElementById('plan-task-edit-close');
+
+      overlay.dataset.assignmentId = String(assignmentId);
+
+      if (infoEl) infoEl.textContent = t('private_library.assignments.loading', 'Загрузка…');
+      if (dateInput) dateInput.value = '';
+      overlay.style.display = 'flex';
 
       try {
-        const modeNow = String(overlay.dataset.mode || 'edit');
-        const isDelete = modeNow === 'delete';
-        if (!isDelete) {
-          const dEl = overlay.querySelector('#plan-task-edit-date');
-          const exEl = overlay.querySelector('#plan-task-edit-ex');
-          const cEl = overlay.querySelector('#plan-task-edit-count');
-
-          const curDate = dEl ? String(dEl.value || '').trim() : '';
-          const curEx = exEl ? String(exEl.value || '').trim() : '';
-          const curCount = cEl ? String(cEl.value || '').trim() : '';
-
-          const initDate = String(overlay.dataset.initDate || '');
-          const initEx = String(overlay.dataset.initEx || '');
-          const initCount = String(overlay.dataset.initCount || '');
-
-          const dirty = (curDate !== initDate) || (curEx !== initEx) || (curCount !== initCount);
-          if (dirty) {
-            const ok = confirm('Закрыть без сохранения?');
-            if (!ok) return;
-          }
+        const res = await apiRequest(`/api/assignments/teacher/assignment/${encodeURIComponent(String(assignmentId))}`, { method: 'GET' });
+        const a = res && res.success && res.assignment ? res.assignment : null;
+        if (!a) {
+          showToast(t('private_library.assignments.load_failed', 'Не удалось загрузить задание'), { durationMs: 2500 });
+          overlay.style.display = 'none';
+          return;
         }
+        if (infoEl) infoEl.textContent = `${a.student_username || ''} — ${a.dictation_title || ''}`;
+        if (dateInput) dateInput.value = a.assigned_date || '';
       } catch (e) {
-      }
-
-      _closePlanTaskEditor();
-    }
-
-    function _fillPlanTaskEditorExercises(exSel, exercises, positions) {
-      if (!exSel) return;
-      exSel.innerHTML = '';
-      (Array.isArray(exercises) ? exercises : []).forEach(ex => {
-        const opt = document.createElement('option');
-        opt.value = String(ex && ex.id != null ? ex.id : '');
-        opt.textContent = _planExerciseLabel(ex);
-        exSel.appendChild(opt);
-      });
-
-      const posKey = _planPositionsKey(Array.isArray(positions) ? positions : []);
-      const found = (Array.isArray(exercises) ? exercises : []).find(ex => _planPositionsKey(ex && ex.positions ? ex.positions : []) === posKey);
-      if (found && found.id != null) {
-        exSel.value = String(found.id);
-      } else {
-        const first = (Array.isArray(exercises) ? exercises : [])[0];
-        if (first && first.id != null) exSel.value = String(first.id);
+        showToast(e && e.message ? String(e.message) : t('private_library.assignments.load_failed', 'Не удалось загрузить задание'), { durationMs: 3000 });
+        overlay.style.display = 'none';
       }
     }
 
-    function _openPlanTaskEditor(modal, opts) {
-      const el = _ensurePlanTaskEditOverlay();
-      const dateInput = el.querySelector('#plan-task-edit-date');
-      const exSel = el.querySelector('#plan-task-edit-ex');
-      const countInput = el.querySelector('#plan-task-edit-count');
-      const saveBtn = el.querySelector('#plan-task-edit-save');
-      const closeBtn = el.querySelector('#plan-task-edit-close');
-      const titleEl = el.querySelector('#plan-task-edit-title');
+    function _closeAssignmentEditor() {
+      const overlay = document.getElementById('plan-task-edit-overlay');
+      if (overlay) overlay.style.display = 'none';
+    }
 
-      const mode = opts && opts.mode ? String(opts.mode) : 'edit';
-      const taskId = (opts && opts.id != null) ? Number(opts.id) : null;
-      const idxFallback = Number(opts && opts.idx != null ? opts.idx : -1);
+    async function _saveAssignmentEditor() {
+      const overlay = document.getElementById('plan-task-edit-overlay');
+      if (!overlay) return;
+      const assignmentIdRaw = String(overlay.dataset.assignmentId || '').trim();
+      const assignmentId = Number(assignmentIdRaw);
+      const dateInput = document.getElementById('plan-task-edit-date');
+      const saveBtn = document.getElementById('plan-task-edit-save');
 
-      const tasks = Array.isArray(_getPlanTasksState(modal)) ? _getPlanTasksState(modal) : [];
-      const exercises = Array.isArray(_getPlanTasksExercises(modal)) ? _getPlanTasksExercises(modal) : [];
-      const idx = (taskId != null) ? _findPlanTaskIndexById(tasks, taskId) : idxFallback;
-      const row = (idx >= 0 && idx < tasks.length) ? tasks[idx] : null;
-
-      try { el.dataset.mode = mode; } catch (e) { }
-      try { el.dataset.taskId = (taskId != null ? String(taskId) : ''); } catch (e) { }
-
-      const initDate = (row && row.date_plan) ? String(row.date_plan) : getTodayIsoDate();
-      const initPositions = (row && Array.isArray(row.positions)) ? row.positions : [];
-      const initRepeat = (row && row.repeat_count != null) ? Number(row.repeat_count) : 1;
-
-      if (dateInput) dateInput.value = initDate;
-      if (countInput) countInput.value = String((Number.isFinite(initRepeat) && initRepeat > 0 ? initRepeat : 1) || 1);
-      _fillPlanTaskEditorExercises(exSel, exercises, initPositions);
-
-      try {
-        el.dataset.initDate = dateInput ? String(dateInput.value || '').trim() : '';
-        el.dataset.initEx = exSel ? String(exSel.value || '').trim() : '';
-        el.dataset.initCount = countInput ? String(countInput.value || '').trim() : '';
-      } catch (e) {
+      const assignedDate = dateInput ? String(dateInput.value || '').trim() : '';
+      if (!assignedDate) {
+        showToast(t('private_library.assignments.date_required', 'Укажи дату'), { durationMs: 2200 });
+        return;
       }
+      if (!Number.isFinite(assignmentId) || assignmentId <= 0) return;
 
-      const isDelete = mode === 'delete';
-      if (dateInput) dateInput.disabled = isDelete;
-      if (exSel) exSel.disabled = isDelete;
-      if (countInput) countInput.disabled = isDelete;
-      if (saveBtn) saveBtn.textContent = isDelete ? 'Удалить' : libT('profile.common.save', null, 'Сохранить');
-      if (titleEl) titleEl.textContent = isDelete ? 'Удалить' : libT('profile.common.save', null, 'Сохранить');
-
-      if (!el.dataset.listenersAttached) {
-        el.dataset.listenersAttached = '1';
-        if (closeBtn) closeBtn.addEventListener('click', () => { _maybeClosePlanTaskEditor(); });
-        if (saveBtn) {
-          saveBtn.addEventListener('click', async () => {
-            const overlay = document.getElementById('plan-task-edit-overlay');
-            if (!overlay) return;
-
-            if (saveBtn.disabled) return;
-            saveBtn.disabled = true;
-
-            try {
-              const modeNow = String(overlay.dataset.mode || 'edit');
-              const idNowRaw = String(overlay.dataset.taskId || '').trim();
-              const idNow = idNowRaw ? Number(idNowRaw) : null;
-
-              const dEl = overlay.querySelector('#plan-task-edit-date');
-              const exEl = overlay.querySelector('#plan-task-edit-ex');
-              const cEl = overlay.querySelector('#plan-task-edit-count');
-
-              const datePlan = dEl ? String(dEl.value || '').trim() : '';
-              const exId = exEl ? String(exEl.value || '').trim() : '';
-              const repeatRaw = cEl ? parseInt(String(cEl.value || '1'), 10) : 1;
-              const repeatCount = Number.isFinite(repeatRaw) && repeatRaw > 0 ? repeatRaw : 1;
-
-              if (!datePlan) {
-                showToast('Укажи дату', { durationMs: 2200 });
-                return;
-              }
-
-              const tasksNow = Array.isArray(_getPlanTasksState(modal)) ? _getPlanTasksState(modal) : [];
-              const exercisesNow = Array.isArray(_getPlanTasksExercises(modal)) ? _getPlanTasksExercises(modal) : [];
-              const exObj = exercisesNow.find(x => String(x && x.id != null ? x.id : '') === String(exId));
-              const positions = exObj && Array.isArray(exObj.positions)
-                ? exObj.positions.map(p => Number(p)).filter(p => Number.isFinite(p))
-                : [];
-
-              if (modeNow !== 'delete') {
-                const isDup = tasksNow.some((t) => {
-                  if (modeNow !== 'new' && idNow != null && Number(t && t.id) === Number(idNow)) return false;
-                  const sameDate = String(t && t.date_plan ? t.date_plan : '') === datePlan;
-                  const samePos = _planPositionsKey(t && t.positions ? t.positions : []) === _planPositionsKey(positions);
-                  return sameDate && samePos;
-                });
-                if (isDup) {
-                  showToast('Нельзя сохранять две одинаковые строки (одна дата + одно упражнение)', { durationMs: 3200 });
-                  return;
-                }
-              }
-
-              const next = tasksNow.slice();
-
-              if (modeNow === 'new') {
-                next.push({ id: null, date_plan: datePlan, positions, repeat_count: repeatCount });
-                _setPlanTasksState(modal, next);
-              } else if (modeNow === 'delete') {
-                if (idNow != null) {
-                  const delIdx = _findPlanTaskIndexById(next, idNow);
-                  if (delIdx >= 0) next.splice(delIdx, 1);
-                  _setPlanTasksState(modal, next);
-                }
-              } else {
-                if (idNow != null) {
-                  const editIdx = _findPlanTaskIndexById(next, idNow);
-                  if (editIdx >= 0) next[editIdx] = Object.assign({}, next[editIdx], { date_plan: datePlan, positions, repeat_count: repeatCount });
-                  _setPlanTasksState(modal, next);
-                }
-              }
-
-              await _reconcilePlanTasksNow(modal, { silent: false });
-              _closePlanTaskEditor();
-            } finally {
-              saveBtn.disabled = false;
-            }
-          });
-        }
-      }
-
-      el.style.display = 'flex';
-
+      if (saveBtn) saveBtn.disabled = true;
       try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons({ root: el });
-        }
+        await apiRequest(`/api/assignments/teacher/assignment/${encodeURIComponent(String(assignmentId))}`, {
+          method: 'PUT',
+          body: JSON.stringify({ assigned_date: assignedDate }),
+        });
+        _closeAssignmentEditor();
+        showToast(t('private_library.assignments.saved', 'Сохранено'), { durationMs: 2000 });
+        await _reload();
       } catch (e) {
+        showToast(e && e.message ? String(e.message) : t('private_library.assignments.save_failed', 'Не удалось сохранить'), { durationMs: 3000 });
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
       }
     }
 
-    async function _loadGroupsForPlanTasksModal() {
+    async function _cancelAssignmentEditor() {
+      const overlay = document.getElementById('plan-task-edit-overlay');
+      if (!overlay) return;
+      const assignmentIdRaw = String(overlay.dataset.assignmentId || '').trim();
+      const assignmentId = Number(assignmentIdRaw);
+      const cancelBtn = document.getElementById('plan-task-edit-cancel');
+      if (!Number.isFinite(assignmentId) || assignmentId <= 0) return;
+
+      const ok = window.confirm(t('private_library.assignments.cancel_confirm', 'Отменить это задание?'));
+      if (!ok) return;
+
+      if (cancelBtn) cancelBtn.disabled = true;
+      try {
+        await apiRequest('/api/assignments/teacher/cancel', {
+          method: 'POST',
+          body: JSON.stringify({ ids: [assignmentId] }),
+        });
+        _closeAssignmentEditor();
+        showToast(t('private_library.assignments.cancelled', 'Задание отменено'), { durationMs: 2000 });
+        await _reload();
+      } catch (e) {
+        showToast(e && e.message ? String(e.message) : t('private_library.assignments.cancel_failed', 'Не удалось отменить'), { durationMs: 3000 });
+      } finally {
+        if (cancelBtn) cancelBtn.disabled = false;
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Group select
+    // ---------------------------------------------------------------------
+
+    async function _loadGroups() {
       const res = await apiRequest('/groups/api/my', { method: 'GET' });
       if (!res || !res.success) return [];
       const groups = Array.isArray(res.groups) ? res.groups : [];
-
-      const personal = groups.filter(g => g && g.is_personal === true);
-      const activeTeacher = groups.filter(g => g && !g.archived_at && g.is_personal !== true);
-
-      const out = [];
-      (personal || []).forEach(g => out.push(g));
-      (activeTeacher || []).forEach(g => out.push(g));
-      return out;
+      return groups.filter(g => g && g.is_personal !== true && !g.archived_at);
     }
 
-    function _fillPlanTasksGroupsSelect(groups, preferredGroupId) {
+    function _fillGroupsSelect(groups, preferredGroupId) {
       const sel = document.getElementById('plan-tasks-group');
       if (!sel) return null;
       sel.innerHTML = '';
@@ -562,19 +462,13 @@
       items.forEach(g => {
         const opt = document.createElement('option');
         opt.value = String(g && g.id != null ? g.id : '');
-        const isPersonal = Boolean(g && g.is_personal === true);
-        const title = g && g.title ? String(g.title) : '';
-        opt.textContent = isPersonal ? 'Моя группа' : title;
+        opt.textContent = g && g.title ? String(g.title) : '';
         sel.appendChild(opt);
       });
 
       const pick = (() => {
         const pref = Number(preferredGroupId);
         if (Number.isFinite(pref) && pref > 0 && items.some(g => Number(g && g.id) === pref)) return String(pref);
-        const p = items.find(g => g && g.is_personal === true);
-        if (p && p.id != null) return String(p.id);
-        const a = items.find(g => g && !g.archived_at);
-        if (a && a.id != null) return String(a.id);
         return (items[0] && items[0].id != null) ? String(items[0].id) : '';
       })();
 
@@ -582,191 +476,127 @@
       return pick ? Number(pick) : null;
     }
 
+    // ---------------------------------------------------------------------
+    // Dictation meta
+    // ---------------------------------------------------------------------
+
     async function _loadDictationMeta(dictationId) {
       const id = Number(String(dictationId || '').replace(/^dict_/, '').trim());
       if (!Number.isFinite(id) || id <= 0) return null;
       return apiRequest(`/api/dictation/${encodeURIComponent(id)}`, { method: 'GET' });
     }
 
-    async function _loadPlanTasksForSelectedGroup(modal) {
-      const idInput = document.getElementById('plan-tasks-dictation-id');
-      const dictationIdRaw = idInput ? String(idInput.value || '').trim() : '';
-      const dictationIdNum = Number(dictationIdRaw);
-      const groupSel = document.getElementById('plan-tasks-group');
-      const groupIdNum = groupSel ? Number(groupSel.value) : NaN;
+    // ---------------------------------------------------------------------
+    // Main load / create
+    // ---------------------------------------------------------------------
 
-      if (!Number.isFinite(dictationIdNum) || dictationIdNum <= 0 || !Number.isFinite(groupIdNum) || groupIdNum <= 0) {
-        _setPlanTasksExercises(modal, []);
-        _setPlanTasksState(modal, []);
-        _renderPlanTasksTable(modal);
+    async function _reload() {
+      const modal = ensurePlanTasksModal();
+      if (!modal) return;
+      const groupId = getGroupIdNum();
+      if (!Number.isFinite(groupId) || groupId <= 0) {
+        _ensureStore(modal).students = [];
+        _ensureStore(modal).assignments = [];
+        _renderStudentsTable(modal, []);
+        _renderAssignmentsTable(modal, []);
         return;
       }
 
       try {
-        const exRes = await apiRequest(`/api/dictation/${encodeURIComponent(String(dictationIdNum))}/exercises`, { method: 'GET' });
-        const exercises = (exRes && exRes.success && Array.isArray(exRes.exercises)) ? exRes.exercises : [];
-        _setPlanTasksExercises(modal, exercises);
+        const students = await _loadStudents(groupId);
+        _renderStudentsTable(modal, students);
       } catch (e) {
-        _setPlanTasksExercises(modal, []);
+        _renderStudentsTable(modal, []);
       }
 
       try {
-        const res = await apiRequest(`/api/plan_tasks/teacher/group/${encodeURIComponent(String(groupIdNum))}/dictation/${encodeURIComponent(String(dictationIdNum))}`, { method: 'GET' });
-        const tasks = (res && res.success && Array.isArray(res.tasks)) ? res.tasks : [];
-        _setPlanTasksState(modal, tasks.map(t => ({
-          id: t && t.id != null ? Number(t.id) : null,
-          positions: Array.isArray(t && t.positions) ? t.positions : [],
-          date_plan: t && t.date_plan ? String(t.date_plan) : '',
-          repeat_count: t && t.repeat_count != null ? Number(t.repeat_count) : 1,
-        })));
+        const assignments = await _loadAssignments(groupId);
+        _renderAssignmentsTable(modal, assignments);
       } catch (e) {
-        _setPlanTasksState(modal, []);
+        _renderAssignmentsTable(modal, []);
       }
-
-      _setPlanTasksDirty(modal, false);
-      _renderPlanTasksTable(modal);
     }
 
-    function _renderPlanTasksTable(modal) {
-      const body = document.getElementById('plan-tasks-body');
-      if (!body) return;
-      body.innerHTML = '';
+    async function _createAssignment() {
+      const groupId = getGroupIdNum();
+      const dictationId = getDictationIdNum();
+      const dateInput = document.getElementById('plan-tasks-assign-date');
+      const assignedDate = dateInput ? String(dateInput.value || '').trim() : '';
 
-      const tasks = _getPlanTasksState(modal);
-      const exercises = _getPlanTasksExercises(modal);
-
-      let currentId = _getPlanTasksCurrentId(modal);
-      if (!Array.isArray(tasks) || !tasks.length) {
-        _setPlanTasksCurrentId(modal, null);
-      } else {
-        const hasCurrent = currentId != null && _findPlanTaskIndexById(tasks, currentId) >= 0;
-        if (!hasCurrent) {
-          const firstId = (tasks[0] && tasks[0].id != null) ? Number(tasks[0].id) : null;
-          _setPlanTasksCurrentId(modal, firstId);
-          currentId = firstId;
-        }
+      if (!Number.isFinite(groupId) || groupId <= 0) {
+        showToast(t('private_library.assignments.group_required', 'Выбери группу'), { durationMs: 2200 });
+        return;
       }
-
-      if (!tasks.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 3;
-        td.style.padding = '12px 10px';
-        td.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
-        td.textContent = 'Добавь план кнопкой +';
-        tr.appendChild(td);
-        body.appendChild(tr);
+      if (!Number.isFinite(dictationId) || dictationId <= 0) {
+        showToast(t('private_library.assignments.dictation_required', 'Не выбран диктант'), { durationMs: 2200 });
+        return;
+      }
+      if (!assignedDate) {
+        showToast(t('private_library.assignments.date_required', 'Укажи дату'), { durationMs: 2200 });
         return;
       }
 
-      const setCurrentIdSoft = (nextId) => {
-        _setPlanTasksCurrentId(modal, nextId);
-        try {
-          const rows = Array.from(body.querySelectorAll('tr'));
-          rows.forEach((r) => {
-            const rid = r && r.dataset ? String(r.dataset.taskId || '') : '';
-            r.style.background = (nextId != null && rid && Number(rid) === Number(nextId)) ? 'rgba(236, 72, 153, 0.10)' : '';
-          });
-        } catch (e) {
-        }
-      };
+      const modal = ensurePlanTasksModal();
+      const store = _ensureStore(modal);
+      const studentIds = store.students
+        .map(s => Number(s && s.id))
+        .filter(sid => Number.isFinite(sid) && store.selectedStudentIds.has(sid));
 
-      tasks.forEach((row, idx) => {
-        const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
-        const rowId = (row && row.id != null) ? Number(row.id) : null;
-        try { tr.dataset.taskId = (rowId != null ? String(rowId) : ''); } catch (e) { }
-        if (rowId != null && currentId != null && Number(rowId) === Number(currentId)) {
-          tr.style.background = 'rgba(236, 72, 153, 0.10)';
-        }
+      if (!studentIds.length) {
+        showToast(t('private_library.assignments.select_at_least_one', 'Выбери хотя бы одного ученика'), { durationMs: 2600 });
+        return;
+      }
 
-        let pressTimer = null;
-        let didLongPress = false;
-        const clearPressTimer = () => {
-          if (pressTimer) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
-          }
-        };
-
-        tr.addEventListener('click', () => {
-          if (didLongPress) {
-            didLongPress = false;
-            return;
-          }
-          const nextTasks = _getPlanTasksState(modal);
-          if (!Array.isArray(nextTasks) || !nextTasks.length) return;
-          if (rowId != null) setCurrentIdSoft(rowId);
+      const assignBtn = document.getElementById('plan-tasks-assign');
+      if (assignBtn) assignBtn.disabled = true;
+      try {
+        await apiRequest('/api/assignments/teacher/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            group_id: groupId,
+            dictation_id: dictationId,
+            student_ids: studentIds,
+            assigned_date: assignedDate,
+          }),
         });
-
-        tr.addEventListener('dblclick', () => {
-          const nextTasks = _getPlanTasksState(modal);
-          if (!Array.isArray(nextTasks) || !nextTasks.length) return;
-          if (rowId != null) setCurrentIdSoft(rowId);
-          _openPlanTaskEditor(modal, { mode: 'edit', id: rowId, idx });
-        });
-
-        tr.addEventListener('pointerdown', (e) => {
-          try {
-            if (!e || e.pointerType !== 'touch') return;
-          } catch (err) {
-            return;
-          }
-
-          clearPressTimer();
-          didLongPress = false;
-          pressTimer = setTimeout(() => {
-            pressTimer = null;
-            didLongPress = true;
-
-            const nextTasks = _getPlanTasksState(modal);
-            if (!Array.isArray(nextTasks) || !nextTasks.length) return;
-            if (rowId != null) setCurrentIdSoft(rowId);
-            _openPlanTaskEditor(modal, { mode: 'edit', id: rowId, idx });
-          }, 600);
-        });
-
-        tr.addEventListener('pointerup', () => {
-          clearPressTimer();
-        });
-
-        tr.addEventListener('pointercancel', () => {
-          clearPressTimer();
-        });
-
-        tr.addEventListener('pointermove', () => {
-          clearPressTimer();
-        });
-
-        const tdDate = document.createElement('td');
-        tdDate.style.padding = '10px';
-        tdDate.style.width = '120px';
-        tdDate.style.maxWidth = '120px';
-        tdDate.style.whiteSpace = 'nowrap';
-        tdDate.textContent = row && row.date_plan ? String(row.date_plan) : '';
-
-        const tdEx = document.createElement('td');
-        tdEx.style.padding = '10px';
-        tdEx.style.whiteSpace = 'nowrap';
-        tdEx.style.overflow = 'hidden';
-        tdEx.style.textOverflow = 'ellipsis';
-        const selectedKey = _planPositionsKey(row && row.positions ? row.positions : []);
-        const exObj = (Array.isArray(exercises) ? exercises : []).find(ex => _planPositionsKey(ex && ex.positions ? ex.positions : []) === selectedKey);
-        tdEx.textContent = _planExerciseLabel(exObj || { positions: (row && row.positions) ? row.positions : [] });
-
-        const tdCount = document.createElement('td');
-        tdCount.style.padding = '10px';
-        tdCount.style.width = '56px';
-        tdCount.style.maxWidth = '56px';
-        tdCount.style.whiteSpace = 'nowrap';
-        tdCount.textContent = String((row && row.repeat_count != null ? row.repeat_count : 1) || 1);
-
-        tr.appendChild(tdDate);
-        tr.appendChild(tdEx);
-        tr.appendChild(tdCount);
-        body.appendChild(tr);
-      });
+        showToast(t('private_library.assignments.created', 'Задание выдано'), { durationMs: 2000 });
+        store.selectedStudentIds.clear();
+        await _reload();
+      } catch (e) {
+        showToast(e && e.message ? String(e.message) : t('private_library.assignments.create_failed', 'Не удалось выдать задание'), { durationMs: 3000 });
+      } finally {
+        if (assignBtn) assignBtn.disabled = false;
+      }
     }
+
+    async function _cancelSelectedAssignments() {
+      const modal = ensurePlanTasksModal();
+      const store = _ensureStore(modal);
+      const ids = Array.from(store.selectedAssignmentIds).filter(id => Number.isFinite(Number(id)));
+      if (!ids.length) {
+        showToast(t('private_library.assignments.select_assignment_to_cancel', 'Выбери задания для отмены'), { durationMs: 2200 });
+        return;
+      }
+
+      const ok = window.confirm(t('private_library.assignments.cancel_confirm', 'Отменить выбранные задания?'));
+      if (!ok) return;
+
+      try {
+        await apiRequest('/api/assignments/teacher/cancel', {
+          method: 'POST',
+          body: JSON.stringify({ ids }),
+        });
+        showToast(t('private_library.assignments.cancelled', 'Задания отменены'), { durationMs: 2000 });
+        store.selectedAssignmentIds.clear();
+        await _reload();
+      } catch (e) {
+        showToast(e && e.message ? String(e.message) : t('private_library.assignments.cancel_failed', 'Не удалось отменить'), { durationMs: 3000 });
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Open modal
+    // ---------------------------------------------------------------------
 
     async function openPlanTasksModal(dictationId) {
       const modal = ensurePlanTasksModal();
@@ -775,11 +605,16 @@
       const idNormalized = String(dictationId || '').trim();
       const dictationIdNum = Number(idNormalized.replace(/^dict_/, '').trim());
       const idInput = document.getElementById('plan-tasks-dictation-id');
-      if (idInput) idInput.value = String(dictationIdNum || '');
+      if (idInput) idInput.value = String(Number.isFinite(dictationIdNum) && dictationIdNum > 0 ? dictationIdNum : '');
 
-      _setPlanTasksState(modal, []);
-      _setPlanTasksExercises(modal, []);
-      _renderPlanTasksTable(modal);
+      const dateInput = document.getElementById('plan-tasks-assign-date');
+      if (dateInput && !dateInput.value) dateInput.value = getTodayIsoDate();
+
+      const store = _ensureStore(modal);
+      store.selectedStudentIds.clear();
+      store.selectedAssignmentIds.clear();
+      _renderStudentsTable(modal, []);
+      _renderAssignmentsTable(modal, []);
 
       try {
         const meta = await _loadDictationMeta(dictationIdNum);
@@ -803,96 +638,79 @@
       } catch (e) {
       }
 
-      const closeBtn = document.getElementById('plan-tasks-close');
-      const saveBtn = document.getElementById('plan-tasks-save');
-      const refreshBtn = document.getElementById('plan-tasks-refresh');
-      const addBtn = document.getElementById('plan-tasks-add');
-      const deleteBtn = document.getElementById('plan-tasks-delete');
-      const groupSel = document.getElementById('plan-tasks-group');
-
       try {
-        const groups = await _loadGroupsForPlanTasksModal();
-        _fillPlanTasksGroupsSelect(groups, groupSel ? groupSel.value : null);
+        const groups = await _loadGroups();
+        _fillGroupsSelect(groups, null);
       } catch (e) {
       }
 
-      try {
-        await _loadPlanTasksForSelectedGroup(modal);
-      } catch (e) {
-      }
+      await _reload();
 
       if (!modal.dataset.listenersAttached) {
         modal.dataset.listenersAttached = '1';
+
         modal.addEventListener('click', (e) => {
           try {
-            if (e.target === modal) {
-              return;
-            }
+            if (e.target === modal) modal.style.display = 'none';
           } catch (e2) {
           }
         });
-      }
 
-      if (closeBtn && !closeBtn.dataset.listenerAttached) {
-        closeBtn.dataset.listenerAttached = '1';
-        closeBtn.addEventListener('click', () => {
-          modal.style.display = 'none';
-        });
-      }
-      if (saveBtn && !saveBtn.dataset.listenerAttached) {
-        saveBtn.dataset.listenerAttached = '1';
-        saveBtn.addEventListener('click', async () => {
-          await _reconcilePlanTasksNow(modal, { silent: false });
-        });
-      }
-      if (refreshBtn && !refreshBtn.dataset.listenerAttached) {
-        refreshBtn.dataset.listenerAttached = '1';
-        refreshBtn.addEventListener('click', async () => {
-          await _loadPlanTasksForSelectedGroup(modal);
-        });
-      }
-      if (addBtn && !addBtn.dataset.listenerAttached) {
-        addBtn.dataset.listenerAttached = '1';
-        addBtn.addEventListener('click', () => {
-          _openPlanTaskEditor(modal, { mode: 'new' });
-        });
-      }
-      if (deleteBtn && !deleteBtn.dataset.listenerAttached) {
-        deleteBtn.dataset.listenerAttached = '1';
-        deleteBtn.addEventListener('click', () => {
-          const next = _getPlanTasksState(modal);
-          if (!Array.isArray(next) || !next.length) return;
-          const currentId = _getPlanTasksCurrentId(modal);
-          let idx = (currentId != null) ? _findPlanTaskIndexById(next, currentId) : -1;
-          if (!(idx >= 0 && idx < next.length)) idx = 0;
+        const closeBtn = document.getElementById('plan-tasks-close');
+        if (closeBtn) closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
 
-          const row = next[idx];
-          const rowId = (row && row.id != null) ? Number(row.id) : null;
-          if (rowId != null) _setPlanTasksCurrentId(modal, rowId);
-          _openPlanTaskEditor(modal, { mode: 'delete', id: rowId, idx });
+        const refreshBtn = document.getElementById('plan-tasks-refresh');
+        if (refreshBtn) refreshBtn.addEventListener('click', () => { void _reload(); });
+
+        const assignBtn = document.getElementById('plan-tasks-assign');
+        if (assignBtn) assignBtn.addEventListener('click', () => { void _createAssignment(); });
+
+        const cancelSelBtn = document.getElementById('plan-tasks-cancel-selected');
+        if (cancelSelBtn) cancelSelBtn.addEventListener('click', () => { void _cancelSelectedAssignments(); });
+
+        const groupSel = document.getElementById('plan-tasks-group');
+        if (groupSel) groupSel.addEventListener('change', () => {
+          const store2 = _ensureStore(modal);
+          store2.selectedStudentIds.clear();
+          store2.selectedAssignmentIds.clear();
+          void _reload();
         });
-      }
-      if (groupSel && !groupSel.dataset.listenerAttached) {
-        groupSel.dataset.listenerAttached = '1';
-        groupSel.addEventListener('change', () => { void _loadPlanTasksForSelectedGroup(modal); });
+
+        const toggleAll = document.getElementById('plan-tasks-students-toggle-all');
+        if (toggleAll) {
+          toggleAll.addEventListener('change', () => {
+            const store3 = _ensureStore(modal);
+            if (toggleAll.checked) {
+              store3.students.forEach(s => store3.selectedStudentIds.add(Number(s && s.id)));
+            } else {
+              store3.selectedStudentIds.clear();
+            }
+            _renderStudentsTable(modal, store3.students);
+          });
+        }
+
+        const editOverlay = document.getElementById('plan-task-edit-overlay');
+        if (editOverlay) {
+          editOverlay.addEventListener('click', (e) => {
+            if (e && e.target === editOverlay) _closeAssignmentEditor();
+          });
+          const editClose = document.getElementById('plan-task-edit-close');
+          if (editClose) editClose.addEventListener('click', () => { _closeAssignmentEditor(); });
+          const editSave = document.getElementById('plan-task-edit-save');
+          if (editSave) editSave.addEventListener('click', () => { void _saveAssignmentEditor(); });
+          const editCancel = document.getElementById('plan-task-edit-cancel');
+          if (editCancel) editCancel.addEventListener('click', () => { void _cancelAssignmentEditor(); });
+        }
       }
 
       modal.style.display = 'flex';
-
-      try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons({ root: modal });
-        }
-      } catch (e) {
-      }
+      renderLucide(modal);
     }
 
     window.PlanTasksModal = {
       open: openPlanTasksModal,
       refresh() {
-        const modal = ensurePlanTasksModal();
-        if (!modal) return;
-        void _loadPlanTasksForSelectedGroup(modal);
+        void _reload();
       },
     };
 

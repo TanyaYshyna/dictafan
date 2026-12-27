@@ -532,8 +532,13 @@ def delete_book(book_id: int) -> Dict[str, Any]:
                 (dictation_ids,),
             )
             _delete_if_exists(
-                "plan_tasks",
-                "DELETE FROM plan_tasks WHERE dictation_id = ANY(%s)",
+                "plan_user",
+                "DELETE FROM plan_user WHERE dictation_id = ANY(%s)",
+                (dictation_ids,),
+            )
+            _delete_if_exists(
+                "dictation_work",
+                "DELETE FROM dictation_work WHERE dictation_id = ANY(%s)",
                 (dictation_ids,),
             )
             _delete_if_exists(

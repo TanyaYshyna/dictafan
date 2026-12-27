@@ -1774,6 +1774,45 @@ function toggleStarCountingValue(toggle) {
     updateStarCountingToggleUI(current === 'half' ? 'star' : 'half');
 }
 
+function updateMaxGoalModeToggleUI(value) {
+    const toggle = document.getElementById('maxGoalModeToggle');
+    if (!toggle) return;
+    const isGoal4 = value !== 'goal0';
+    toggle.dataset.value = isGoal4 ? 'goal4' : 'goal0';
+    toggle.setAttribute('aria-checked', isGoal4 ? 'true' : 'false');
+    toggle.classList.toggle('is-on', isGoal4);
+    const icon = toggle.querySelector('[data-lucide]');
+    if (icon) {
+        icon.setAttribute('data-lucide', isGoal4 ? 'brain-circuit' : 'brain-off');
+        try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons({ root: toggle });
+            }
+        } catch (e) { }
+    }
+    const text = toggle.querySelector('.dictation-settings-star-counting-text');
+    if (text) {
+        const label = profileT(isGoal4 ? 'profile.forgetting_curve.goal4' : 'profile.forgetting_curve.goal0', null, '');
+        if (label) text.textContent = label;
+    }
+    const hint = profileT(isGoal4 ? 'profile.forgetting_curve.goal4_hint' : 'profile.forgetting_curve.goal0_hint', null, '');
+    if (hint) {
+        toggle.setAttribute('title', hint);
+        toggle.setAttribute('aria-label', hint);
+    }
+}
+
+function toggleMaxGoalValue(toggle) {
+    const current = (toggle && toggle.dataset && toggle.dataset.value === 'goal0') ? 'goal0' : 'goal4';
+    updateMaxGoalModeToggleUI(current === 'goal4' ? 'goal0' : 'goal4');
+}
+
+function getMaxGoalModeFromDom() {
+    const toggle = document.getElementById('maxGoalModeToggle');
+    if (!toggle) return true;
+    return toggle.dataset && toggle.dataset.value !== 'goal0';
+}
+
 function updateCheckCaseToggleUI(value) {
     const toggle = document.getElementById('caseCheckToggle');
     if (!toggle) return;
@@ -1919,6 +1958,7 @@ function getAudioSettingsFromDom() {
     if (punctuationCheckToggle && punctuationCheckToggle.dataset && punctuationCheckToggle.dataset.value === 'on') {
         check_punctuation = true;
     }
+    const use_forgetting_curve = getMaxGoalModeFromDom();
     return {
         start,
         exercise_mode,
@@ -1927,6 +1967,7 @@ function getAudioSettingsFromDom() {
         star_counting,
         check_case,
         check_punctuation,
+        use_forgetting_curve,
         typo: 'o',
         success: 'ot',
         repeats: 3,
@@ -1953,6 +1994,7 @@ async function initializeAudioSettings() {
         let starCounting = 'star';
         let checkCase = 'off';
         let checkPunctuation = 'off';
+        let maxGoal = (UM.userData && UM.userData.use_forgetting_curve === false) ? 'goal0' : 'goal4';
         if (UM.userData.settings_json) {
             try {
                 const settings = JSON.parse(UM.userData.settings_json);
@@ -2021,6 +2063,10 @@ async function initializeAudioSettings() {
         } catch (e) { }
 
         try {
+            updateMaxGoalModeToggleUI(maxGoal);
+        } catch (e) { }
+
+        try {
             const bindInput = (id) => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -2077,6 +2123,14 @@ async function initializeAudioSettings() {
                 punctuationCheckToggle.dataset.boundPunctToggle = '1';
                 punctuationCheckToggle.addEventListener('click', () => {
                     toggleCheckPunctuationValue(punctuationCheckToggle);
+                    checkForChanges();
+                });
+            }
+            const maxGoalModeToggle = document.getElementById('maxGoalModeToggle');
+            if (maxGoalModeToggle && !maxGoalModeToggle.dataset.boundMaxGoalToggle) {
+                maxGoalModeToggle.dataset.boundMaxGoalToggle = '1';
+                maxGoalModeToggle.addEventListener('click', () => {
+                    toggleMaxGoalValue(maxGoalModeToggle);
                     checkForChanges();
                 });
             }
@@ -2194,6 +2248,7 @@ try { window.checkForChanges = checkForChanges; } catch (e) {}
         star_counting: (currentValues.star_counting || 'star') !== (originalData.star_counting || 'star'),
         check_case: Boolean(currentValues.check_case) !== Boolean(originalData.check_case),
         check_punctuation: Boolean(currentValues.check_punctuation) !== Boolean(originalData.check_punctuation),
+        use_forgetting_curve: Boolean(currentValues.use_forgetting_curve) !== Boolean(originalData.use_forgetting_curve),
         assignment_history_retention_days: currentValues.assignment_history_retention_days !== (originalData.assignment_history_retention_days ?? 7),
         daily_activity_goal: currentValues.daily_activity_goal !== (originalData.daily_activity_goal ?? 100),
         daily_time_plan: currentValues.daily_time_plan !== (originalData.daily_time_plan ?? 10),
@@ -2247,6 +2302,7 @@ function getCurrentFormValues() {
         star_counting: settings.star_counting || 'star',
         check_case: Boolean(settings.check_case),
         check_punctuation: Boolean(settings.check_punctuation),
+        use_forgetting_curve: Boolean(settings.use_forgetting_curve),
     };
     return {
         username: document.getElementById('username').value,
@@ -2267,6 +2323,7 @@ function getCurrentFormValues() {
         star_counting: audioSettings.star_counting,
         check_case: audioSettings.check_case,
         check_punctuation: audioSettings.check_punctuation,
+        use_forgetting_curve: Boolean(audioSettings.use_forgetting_curve),
         assignment_history_retention_days: (() => {
             try {
                 const el = document.getElementById('assignmentHistoryRetentionDays');
@@ -2406,6 +2463,7 @@ function loadUserData() {
         star_counting: initialStarCounting,
         check_case: initialCheckCase,
         check_punctuation: initialCheckPunctuation,
+        use_forgetting_curve: userData.use_forgetting_curve !== false,
         audio_repeats: userData.audio_repeats || 3,
         audio_required_passed_star_half: userData.audio_required_passed_star_half || 3,
         without_entering_text: Boolean(userData.without_entering_text),
@@ -2543,6 +2601,7 @@ async function saveProfile(options = {}) {
         updateData.daily_activity_goal = formValues.daily_activity_goal;
         updateData.daily_time_plan = formValues.daily_time_plan;
         updateData.daily_money_plan = formValues.daily_money_plan;
+        updateData.use_forgetting_curve = Boolean(formValues.use_forgetting_curve);
 
         {
             let merged = {};
@@ -2644,6 +2703,14 @@ async function saveProfile(options = {}) {
                     return !!(s && s.check_punctuation);
                 } catch (e) { return false; }
             })(),
+            use_forgetting_curve: (() => {
+                try {
+                    if (updatedUser && updatedUser.use_forgetting_curve !== undefined) {
+                        return updatedUser.use_forgetting_curve !== false;
+                    }
+                    return originalData.use_forgetting_curve !== false;
+                } catch (e) { return true; }
+            })(),
             audio_typo: audioSettings.audio_typo,
             audio_success: audioSettings.audio_success,
             audio_repeats: audioSettings.audio_repeats,
@@ -2697,6 +2764,7 @@ async function saveProfile(options = {}) {
             if (updatedUser.daily_activity_goal !== undefined && updatedUser.daily_activity_goal !== null) UM.userData.daily_activity_goal = updatedUser.daily_activity_goal;
             if (updatedUser.daily_time_plan !== undefined && updatedUser.daily_time_plan !== null) UM.userData.daily_time_plan = updatedUser.daily_time_plan;
             if (updatedUser.daily_money_plan !== undefined && updatedUser.daily_money_plan !== null) UM.userData.daily_money_plan = updatedUser.daily_money_plan;
+            if (updatedUser.use_forgetting_curve !== undefined && updatedUser.use_forgetting_curve !== null) UM.userData.use_forgetting_curve = updatedUser.use_forgetting_curve !== false;
 
             try {
                 const goalEl = document.getElementById('dailyActivityGoal');

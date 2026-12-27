@@ -746,7 +746,7 @@ _COVER_FILENAME_UNSET = object()
 def update_dictation(dictation_id, title=None, language_code=None, level=None,
                     is_public=None, speakers=None, audio_user_shared=None, title_translations=None, author_materials_url=None, sentences_count=None,
                     audio_order=None, is_first_load=None, cover_filename=_COVER_FILENAME_UNSET,
-                    grammar_description=None):
+                    grammar_description=None, critical_error_count=None, critical_error_author_overridden=None):
     """
     Обновляет диктант в БД
     
@@ -765,6 +765,8 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
         is_first_load: Флаг "Диктант для первой загрузки" (если None - не обновляется)
         cover_filename: Имя версионированного файла обложки (если не _COVER_FILENAME_UNSET - обновляется, None - очистка)
         grammar_description: Описание грамматики (HTML-строка; если None - не обновляется)
+        critical_error_count: Порог критических ошибок кривой забывания (если None - не обновляется)
+        critical_error_author_overridden: Флаг «автор переопределил порог» (если None - не обновляется)
     
     Returns:
         dict: Обновлённые данные диктанта
@@ -803,6 +805,21 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 WHERE table_name='dictations' AND column_name='grammar_description'
             """)
             has_grammar_description = cur.fetchone() is not None
+
+            # Проверяем, существуют ли колонки порога ошибок кривой забывания
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='critical_error_count'
+            """)
+            has_critical_error_count = cur.fetchone() is not None
+
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='critical_error_author_overridden'
+            """)
+            has_critical_error_author_overridden = cur.fetchone() is not None
 
             # Формируем список обновляемых полей
             updates = []
@@ -865,6 +882,16 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 updates.append("grammar_description = %s")
                 values.append(grammar_description)
 
+            # critical_error_count: обновляем только если колонка существует и значение явно передано
+            if has_critical_error_count and critical_error_count is not None:
+                updates.append("critical_error_count = %s")
+                values.append(int(critical_error_count))
+
+            # critical_error_author_overridden: обновляем только если колонка существует и значение явно передано
+            if has_critical_error_author_overridden and critical_error_author_overridden is not None:
+                updates.append("critical_error_author_overridden = %s")
+                values.append(bool(critical_error_author_overridden))
+
             # Всегда обновляем updated_at
             updates.append("updated_at = CURRENT_TIMESTAMP")
             
@@ -886,6 +913,10 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 returning_cols.append("cover_filename")
             if has_grammar_description:
                 returning_cols.append("grammar_description")
+            if has_critical_error_count:
+                returning_cols.append("critical_error_count")
+            if has_critical_error_author_overridden:
+                returning_cols.append("critical_error_author_overridden")
             returning_cols.extend(["created_at", "updated_at"])
             
             query = f"""
@@ -934,6 +965,16 @@ def update_dictation(dictation_id, title=None, language_code=None, level=None,
                 idx += 1
             else:
                 dictation['grammar_description'] = None
+            if has_critical_error_count:
+                dictation['critical_error_count'] = row[idx]
+                idx += 1
+            else:
+                dictation['critical_error_count'] = None
+            if has_critical_error_author_overridden:
+                dictation['critical_error_author_overridden'] = bool(row[idx]) if row[idx] is not None else False
+                idx += 1
+            else:
+                dictation['critical_error_author_overridden'] = False
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             
@@ -990,6 +1031,21 @@ def get_dictation_by_id(dictation_id):
             """)
             has_grammar_description = cur.fetchone() is not None
 
+            # Проверяем, существуют ли колонки порога ошибок кривой забывания
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='critical_error_count'
+            """)
+            has_critical_error_count = cur.fetchone() is not None
+
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_name='dictations' AND column_name='critical_error_author_overridden'
+            """)
+            has_critical_error_author_overridden = cur.fetchone() is not None
+
             select_cols = [
                 "id", "title", "language_code", "level", "owner_id", "is_public",
                 "speakers_json", "audio_user_shared", "title_translations_json",
@@ -1002,6 +1058,10 @@ def get_dictation_by_id(dictation_id):
                 select_cols.append("cover_filename")
             if has_grammar_description:
                 select_cols.append("grammar_description")
+            if has_critical_error_count:
+                select_cols.append("critical_error_count")
+            if has_critical_error_author_overridden:
+                select_cols.append("critical_error_author_overridden")
             select_cols.extend(["created_at", "updated_at"])
             
             cur.execute(
@@ -1050,6 +1110,16 @@ def get_dictation_by_id(dictation_id):
                 idx += 1
             else:
                 dictation['grammar_description'] = None
+            if has_critical_error_count:
+                dictation['critical_error_count'] = row[idx]
+                idx += 1
+            else:
+                dictation['critical_error_count'] = None
+            if has_critical_error_author_overridden:
+                dictation['critical_error_author_overridden'] = bool(row[idx]) if row[idx] is not None else False
+                idx += 1
+            else:
+                dictation['critical_error_author_overridden'] = False
             dictation['created_at'] = row[idx].isoformat() if row[idx] else None
             dictation['updated_at'] = row[idx + 1].isoformat() if row[idx + 1] else None
             

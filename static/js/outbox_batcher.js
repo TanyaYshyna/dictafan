@@ -438,6 +438,38 @@
     }
   }
 
+  /**
+   * Поставить в очередь событие «старт неполного задания» (упражнение/подмножество).
+   * На сервере это переводит запись кривой в `failed` + сбрасывает цели (§7.3/§8).
+   */
+  async function enqueueCurvePartial(dictationId) {
+    try {
+      const userId = _getUserId();
+      if (!userId || !dictationId) {
+        return false;
+      }
+
+      const dictationIdStr = String(dictationId).trim();
+      const key = `curve_partial:${userId}:${dictationIdStr}`;
+
+      await window.IdbManager.idbPut('outbox', {
+        key,
+        type: 'curve_partial',
+        userId,
+        dictation_id: dictationIdStr,
+        createdAt: Date.now(),
+        synced: false,
+      });
+
+      state.pendingCount += 1;
+      _scheduleFlush();
+      return true;
+    } catch (e) {
+      console.warn(TAG, '[enqueueCurvePartial] ошибка:', e);
+      return false;
+    }
+  }
+
   // ======================== ТАЙМЕР ========================
 
   /** Запланировать отправку outbox — только по таймеру (раз в 30 минут) */
@@ -478,14 +510,18 @@
       // Отправляем ДЕЛЬТУ: (текущее_значение - synced_значение).
       // После отправки обновляем synced_* поля (запись НЕ удаляется).
       // dictation_record отправляется отдельно.
+      // curve_partial (старт неполного задания) — отдельная одноразовая запись.
       const hbdRows = [];
       const recordRows = [];
+      const curvePartialRows = [];
 
       for (const row of rows) {
         if (row.type === 'hbd') {
           hbdRows.push(row);
         } else if (row.type === 'dictation_record') {
           recordRows.push(row);
+        } else if (row.type === 'curve_partial') {
+          curvePartialRows.push(row);
         }
       }
 
@@ -536,6 +572,11 @@
             lead_time_ms: leadTimeDelta,
             lead_time_ms_total: Number(currentRow.lead_time_ms_total) || 0,
             money_earned_total: Number(currentRow.money_earned) || 0,
+            // Полное количество ошибок за сессию (для порога кривой забывания).
+            // mistake_count выше — ДЕЛЬТА (то, что ещё не отправлено), а порог
+            // должен сравниваться с ИТОГОМ, иначе при отправке в несколько
+            // флешей решение «ошибок >= порога» будет неверным.
+            completion_mistake_count: Number(currentRow.mistake_count) || 0,
             selected_sentence_positions: currentRow.selected_sentence_positions || undefined,
             date_start: currentRow.date_start || undefined,
             plan_date: currentRow.date_plan || undefined,
@@ -628,6 +669,33 @@
                 synced: true,
               });
             }
+          } else if (response.status === 401) {
+            allOk = false;
+            break;
+          } else {
+            allOk = false;
+            break;
+          }
+        } catch (e) {
+          allOk = false;
+          break;
+        }
+      }
+
+      // 3. Отправляем curve_partial (старт неполного задания).
+      for (const row of curvePartialRows) {
+        try {
+          const response = await fetch('/api/memory_curve/' + encodeURIComponent(String(row.dictation_id)) + '/partial', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({}),
+          });
+
+          if (response.ok) {
+            await window.IdbManager.idbDelete('outbox', row.key);
           } else if (response.status === 401) {
             allOk = false;
             break;
@@ -865,6 +933,7 @@
   // Экспортируем в глобальную область
   window.OutboxBatcher = {
     enqueueActivity,
+    enqueueCurvePartial,
     flushAll,
     notifySwToSync,
     getQueueInfo,
@@ -899,6 +968,8 @@
             delta += Math.max(0, (Number(r.successes) || 0) - (Number(r.synced_successes) || 0));
             if (delta > 0) pending += 1;
           } else if (r.type === 'dictation_record' && !r.synced) {
+            pending += 1;
+          } else if (r.type === 'curve_partial' && !r.synced) {
             pending += 1;
           }
         }

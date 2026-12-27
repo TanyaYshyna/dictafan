@@ -745,6 +745,9 @@ def api_update_profile():
 
         if 'daily_money_plan' in updates:
             db_updates['daily_money_plan'] = updates['daily_money_plan']
+
+        if 'use_forgetting_curve' in updates:
+            db_updates['use_forgetting_curve'] = bool(updates['use_forgetting_curve'])
         
         # Обновляем данные в БД
         if db_updates:
@@ -831,7 +834,10 @@ def api_update_profile():
 
         if 'assignment_history_retention_days' in updated_user:
             user_response['assignment_history_retention_days'] = updated_user.get('assignment_history_retention_days')
-        
+
+        if 'use_forgetting_curve' in updated_user:
+            user_response['use_forgetting_curve'] = bool(updated_user.get('use_forgetting_curve'))
+
         return jsonify({
             'message': 'Profile updated successfully',
             'user': user_response
@@ -900,6 +906,9 @@ def api_get_profile():
 
     if 'assignment_history_retention_days' in user_db:
         user_response['assignment_history_retention_days'] = user_db.get('assignment_history_retention_days')
+
+    if 'use_forgetting_curve' in user_db:
+        user_response['use_forgetting_curve'] = bool(user_db.get('use_forgetting_curve'))
 
     return jsonify({'user': user_response})
 

@@ -366,3 +366,50 @@
 html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
   direction: ltr;
 }
+
+/* ---- Блок кружков кривой забывания (цели 0–4) ---- */
+.short-memory-curve {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.short-memory-curve .mc-circle {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+.short-memory-curve .mc-done-zero {
+  color: var(--color-success, #22c55e);
+}
+
+.short-memory-curve .mc-done-errors {
+  color: var(--color-success, #22c55e);
+}
+
+.short-memory-curve .mc-due {
+  color: var(--color-danger, #ef4444);
+}
+
+.short-memory-curve .mc-later {
+  color: var(--color-button-gray, #94a3b8);
+}
+
+.short-memory-curve .mc-pause {
+  color: var(--color-button-gray, #94a3b8);
+}
+
+.short-memory-curve .mc-crown {
+  color: var(--color-gold, #f59e0b);
+}
+
+.short-memory-curve .mc-date {
+  margin-left: 2px;
+  font-size: 10px;
+  color: var(--color-button-gray, #94a3b8);
+  white-space: nowrap;
+}

@@ -453,7 +453,8 @@ def get_user_by_email(email: str) -> Optional[dict]:
                 'telegram_chat_id',
                 'telegram_link_code',
                 'telegram_self_reports_enabled',
-                'avatar_filename'
+                'avatar_filename',
+                'use_forgetting_curve'
             )
         """)
         # RealDictCursor возвращает словари, поэтому используем 'column_name' как ключ
@@ -469,6 +470,7 @@ def get_user_by_email(email: str) -> Optional[dict]:
         has_telegram_link_code = 'telegram_link_code' in columns
         has_telegram_self_reports_enabled = 'telegram_self_reports_enabled' in columns
         has_avatar_filename = 'avatar_filename' in columns
+        has_use_forgetting_curve = 'use_forgetting_curve' in columns
 
         # tr_* flags (learning languages)
         cur.execute("""
@@ -506,6 +508,8 @@ def get_user_by_email(email: str) -> Optional[dict]:
             select_fields.append("u.telegram_self_reports_enabled")
         if has_avatar_filename:
             select_fields.append("u.avatar_filename")
+        if has_use_forgetting_curve:
+            select_fields.append("u.use_forgetting_curve")
 
         for c in tr_columns:
             select_fields.append(f"u.{c}")
@@ -575,6 +579,9 @@ def get_user_by_email(email: str) -> Optional[dict]:
             result["telegram_self_reports_enabled"] = bool(row.get("telegram_self_reports_enabled"))
         if has_avatar_filename:
             result["avatar_filename"] = row.get("avatar_filename")
+
+        if has_use_forgetting_curve and "use_forgetting_curve" in row:
+            result["use_forgetting_curve"] = bool(row.get("use_forgetting_curve"))
 
         try:
             for c in tr_columns:
@@ -679,7 +686,8 @@ def update_user(email: str, updates: dict) -> Optional[dict]:
                 'daily_activity_goal',
                 'daily_time_plan',
                 'daily_money_plan',
-                'telegram_self_reports_enabled'
+                'telegram_self_reports_enabled',
+                'use_forgetting_curve'
             )
         """)
         # RealDictCursor возвращает словари, поэтому используем 'column_name' как ключ
@@ -692,6 +700,7 @@ def update_user(email: str, updates: dict) -> Optional[dict]:
         has_daily_time_plan = 'daily_time_plan' in columns
         has_daily_money_plan = 'daily_money_plan' in columns
         has_telegram_self_reports_enabled = 'telegram_self_reports_enabled' in columns
+        has_use_forgetting_curve = 'use_forgetting_curve' in columns
 
         tr_columns = []
         try:
@@ -807,6 +816,16 @@ def update_user(email: str, updates: dict) -> Optional[dict]:
                 raise RuntimeError(
                     "DB schema mismatch: column users.telegram_self_reports_enabled is missing. "
                     "Apply migrations/add_personal_groups_and_self_telegram_reports.sql"
+                )
+
+        if 'use_forgetting_curve' in updates:
+            if has_use_forgetting_curve:
+                update_fields.append("use_forgetting_curve = %s")
+                update_values.append(bool(updates['use_forgetting_curve']))
+            else:
+                raise RuntimeError(
+                    "DB schema mismatch: column users.use_forgetting_curve is missing. "
+                    "Apply migrations/add_memory_curve_tables.sql"
                 )
         
         # Обновляем updated_at
@@ -1217,7 +1236,8 @@ def delete_user_with_transfer(
             #    чтобы не нарушить FK, у которых нет ON DELETE CASCADE.
             for _table, _sql in [
                 ("history_by_day", "DELETE FROM history_by_day WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
-                ("plan_tasks", "DELETE FROM plan_tasks WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
+                ("plan_user", "DELETE FROM plan_user WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
+                ("dictation_work", "DELETE FROM dictation_work WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("history_current", "DELETE FROM history_current WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("desk_items", "DELETE FROM desk_items WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("dictation_sentences", "DELETE FROM dictation_sentences WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
@@ -1226,7 +1246,6 @@ def delete_user_with_transfer(
                 ("history_successes", "DELETE FROM history_successes WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("dictation_records", "DELETE FROM dictation_records WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("dictation_votes", "DELETE FROM dictation_votes WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
-                ("assignments", "DELETE FROM assignments WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
                 ("book_dictations", "DELETE FROM book_dictations WHERE dictation_id IN (SELECT id FROM dictations WHERE owner_id = %s)"),
             ]:
                 _delete_if_exists(_table, _sql, (user_id,))

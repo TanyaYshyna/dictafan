@@ -1,4 +1,4 @@
-// Extracted Student Plan Panel controller
+// Extracted Student Plan Panel controller (v2: план ученика под новую модель заданий)
 
 function _studentPlanGetToken() {
   try {
@@ -212,114 +212,105 @@ function _setAssignmentLaunchContext(ctx) {
   } catch (e) {}
 }
 
-function _renderStudentPlanGrouped(list, dateIso, rows) {
-  const buildSubsetLabel = (selectedPositions, totalCount) => {
-    try {
-      const total = Number(totalCount || 0) || 0;
-      const pos = Array.isArray(selectedPositions)
-        ? selectedPositions.map(x => Number(x)).filter(x => Number.isFinite(x))
-        : [];
-      const uniq = Array.from(new Set(pos));
-      uniq.sort((a, b) => a - b);
-      const cnt = uniq.length;
-      const minP = cnt ? uniq[0] : null;
-      const maxP = cnt ? uniq[cnt - 1] : null;
-      if (!cnt) return total ? `${total}/${total}` : '';
-      const base = `${cnt}/${total || 0}`;
-      return (minP != null && maxP != null) ? `${base} (${minP}-${maxP})` : base;
-    } catch (e) {
-      return '';
-    }
-  };
+// ---------------------------------------------------------------------------
+// Новые хелперы для отображения кривой забывания (dictation_work)
+// ---------------------------------------------------------------------------
 
-  const byDictation = new Map();
-  for (const a of rows) {
-    const dictationId = a && a.dictation_id ? Number(a.dictation_id) : null;
-    const key = dictationId != null ? String(dictationId) : `no_dict_${Math.random()}`;
-    if (!byDictation.has(key)) byDictation.set(key, []);
-    byDictation.get(key).push(a);
+function _goalShortLabel(goal) {
+  const g = String(goal || '');
+  switch (g) {
+    case 'training': return libT('private_library.student_plan.goal_training', null, 'тренировка');
+    case 'goal0': return libT('private_library.student_plan.goal_0', null, 'цель 0');
+    case 'goal1': return libT('private_library.student_plan.goal_1', null, 'цель 1');
+    case 'goal2': return libT('private_library.student_plan.goal_2', null, 'цель 2');
+    case 'goal3': return libT('private_library.student_plan.goal_3', null, 'цель 3');
+    case 'goal4': return libT('private_library.student_plan.goal_4', null, 'цель 4');
+    default: return g;
   }
+}
+
+function _curveStateMeta(state) {
+  const s = String(state || '');
+  switch (s) {
+    case 'closed':
+      return { icon: 'crown', label: libT('private_library.student_plan.state_closed', null, 'выполнено'), color: 'var(--color-cesh-text, #1e6f50)', bg: 'var(--color-cesh, #e6f4ee)' };
+    case 'paused':
+      return { icon: 'circle-pause', label: libT('private_library.student_plan.state_paused', null, 'пауза'), color: 'var(--text-muted, rgba(0,0,0,0.55))', bg: 'rgba(0,0,0,0.06)' };
+    case 'failed':
+      return { icon: 'rotate-ccw', label: libT('private_library.student_plan.state_failed', null, 'сорвалась'), color: 'var(--text-error, #b91c1c)', bg: 'var(--bg-error, rgba(239,68,68,0.12))' };
+    case 'in_progress':
+    default:
+      return { icon: 'circle-dot', label: libT('private_library.student_plan.state_in_progress', null, 'в работе'), color: 'var(--text-primary, #111827)', bg: 'rgba(0,0,0,0.06)' };
+  }
+}
+
+function _renderStudentPlanGrouped(list, dateIso, rows) {
+  if (!list) return;
 
   const blocks = [];
-  for (const dictItems of byDictation.values()) {
-    const first = dictItems[0] || {};
-    const dictationTitle = String(first && first.dictation_title
-      ? first.dictation_title
-      : libT('private_library.student_plan.dictation_fallback_title', { id: first.dictation_id }));
-    const level = first && first.dictation_level ? String(first.dictation_level) : '—';
-    let coverUrl = String(first && first.dictation_cover_url ? first.dictation_cover_url : '');
+  for (const a of rows) {
+    const dictationId = a && a.dictation_id != null ? Number(a.dictation_id) : null;
+    const langCode = a && a.dictation_language_code ? String(a.dictation_language_code) : 'en';
+    const title = a && a.dictation_title ? String(a.dictation_title) : libT('private_library.student_plan.dictation_fallback_title', { id: a.dictation_id });
+    const level = a && a.dictation_level ? String(a.dictation_level) : '—';
+    const groupTitle = a && (a.group_title || a.group_id)
+      ? (a.group_title || libT('private_library.student_plan.group_fallback_title', { id: a.group_id }))
+      : libT('private_library.student_plan.group_generic_title', null, 'Группа');
+    const groupId = a && a.group_id != null ? Number(a.group_id) : null;
+    const assignmentId = a && a.id != null ? Number(a.id) : null;
+
+    let coverUrl = String(a && a.dictation_cover_url ? a.dictation_cover_url : '');
     try {
       if (window.ImageManager && typeof window.ImageManager.getCoverUrl === 'function') {
-        const did = first && first.dictation_id != null ? first.dictation_id : null;
-        const lang = first && first.dictation_language_code ? first.dictation_language_code : null;
-        const u = window.ImageManager.getCoverUrl(did, lang);
+        const u = window.ImageManager.getCoverUrl(dictationId, langCode);
         if (u) coverUrl = String(u);
       }
     } catch (e) {
     }
-
-    const isCached = !!(first && first.__cached);
-    const range = dateIso ? String(dateIso) : '—';
     const coverStyle = coverUrl ? `background-image:url(${escapeHtml(coverUrl)}); background-size:cover; background-position:center;` : '';
-    const cacheCoverBorder = isCached ? 'border: 1px solid var(--color-cesh-text);' : '';
-    const cardBg = isCached ? 'background: var(--color-cesh);' : 'background: var(--bg-surface, #fff);';
+
+    const isCached = !!(a && a.__cached);
     const cacheBadge = isCached
-      ? `<div title="${escapeHtml(libT('private_library.student_plan.cached_title'))}" style="display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:var(--color-cesh); color:var(--color-cesh-text); font-weight:800; font-size:12px;"><i data-lucide="download"></i><span>${escapeHtml(libT('private_library.student_plan.cached_badge'))}</span></div>`
+      ? `<div title="${escapeHtml(libT('private_library.student_plan.cached_title', null, 'В кеше'))}" style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:var(--color-cesh); color:var(--color-cesh-text); font-weight:800; font-size:12px;"><i data-lucide="download" style="width:13px; height:13px;"></i><span>${escapeHtml(libT('private_library.student_plan.cached_badge', null, 'в кеше'))}</span></div>`
       : '';
 
-    const rowsHtml = dictItems.map(a => {
-      const groupTitle = String(a && (a.group_title || a.group_id)
-        ? (a.group_title || libT('private_library.student_plan.group_fallback_title', { id: a.group_id }))
-        : libT('private_library.student_plan.group_generic_title'));
-      const groupId = a && a.group_id ? Number(a.group_id) : null;
-      const dictationId = a && a.dictation_id ? Number(a.dictation_id) : null;
-      const langCode = a && a.dictation_language_code ? String(a.dictation_language_code) : 'en';
-      const assignmentId = a && a.id ? Number(a.id) : null;
-      const req = Number(a && a.required_completions ? a.required_completions : 1);
-      const done = Number(a && typeof a.done !== 'undefined' ? a.done : 0);
-      const overdue = !!(a && a.overdue);
-      const badgeBg = overdue ? 'var(--bg-error, rgba(239,68,68,0.12))' : 'rgba(0,0,0,0.06)';
-      const badgeColor = overdue ? 'var(--text-error, #b91c1c)' : 'var(--text-primary, #111827)';
-      const selectedPositions = Array.isArray(a && a.selected_sentence_positions)
-        ? a.selected_sentence_positions.map(x => Number(x)).filter(x => Number.isFinite(x))
-        : null;
-      const selectedPositionsAttr = Array.isArray(selectedPositions) ? selectedPositions.join(',') : '';
-      const subsetLabel = buildSubsetLabel(selectedPositions, a && a.dictation_sentences_count);
+    const stateMeta = _curveStateMeta(a && a.curve_state);
+    const assignedDate = a && a.assigned_date ? String(a.assigned_date) : '';
+    const curveDate = a && a.curve_date ? String(a.curve_date) : '';
+    const currentGoal = _goalShortLabel(a && a.current_goal);
+    const maxGoalLabel = String(a && a.max_goal) === 'goal0'
+      ? libT('private_library.student_plan.max_goal_single', null, 'цель: 1-е усвоение')
+      : libT('private_library.student_plan.max_goal_full', null, 'цель: полный цикл');
+    const threshold = (a && a.critical_error_count != null)
+      ? libT('private_library.student_plan.error_threshold', { n: Number(a.critical_error_count) }, `порог: ${Number(a.critical_error_count)} ошибок`)
+      : '';
 
-      return `
-        <tr>
-          <td style="padding:4px 6px 4px 0; font-weight:800; font-size:12px; color: var(--text-secondary, rgba(0,0,0,0.72)); text-align:right; white-space:nowrap; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">${escapeHtml(String(groupTitle))}</td>
-          <td style="padding:4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
-            <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background:${badgeBg}; color:${badgeColor}; font-weight:900; font-size:12px; line-height:1;">${done}/${req}</div>
-          </td>
-          <td style="padding:4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
-            <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background: var(--bg-hover, rgba(0,0,0,0.06)); color:var(--text-primary, #111827); font-weight:900; font-size:12px; line-height:1;">${escapeHtml(String(subsetLabel || ''))}</div>
-          </td>
-          <td style="padding:4px 0 4px 6px; width:1%; white-space:nowrap; text-align:right; border:none !important; outline:none !important; box-shadow:none !important; background:transparent !important;">
-            <button type="button" class="button-color-yellow" data-action="student-plan-open" data-assignment-id="${escapeHtml(String(assignmentId || ''))}" data-source-group-id="${escapeHtml(String(groupId || ''))}" data-source-group-title="${escapeHtml(String(groupTitle || ''))}" data-selected-positions="${escapeHtml(String(selectedPositionsAttr || ''))}" data-required-completions="${escapeHtml(String(req || 1))}" data-dictation-id="${escapeHtml(String(dictationId || ''))}" data-dictation-lang="${escapeHtml(String(langCode || 'en'))}" data-plan-date="${escapeHtml(String(range || ''))}" data-dictation-title="${escapeHtml(String(dictationTitle || ''))}" data-dictation-cover-url="${escapeHtml(String(coverUrl || ''))}" style="height:34px; padding:0 10px;">${escapeHtml(libT('private_library.student_plan_launch.start'))}</button>
-          </td>
-        </tr>
-      `;
-    }).join('');
+    const done = Number(a && a.done) === 1;
+
+    const metaLine = [
+      assignedDate ? libT('private_library.student_plan.assigned_on', { date: assignedDate }, `выдано: ${assignedDate}`) : '',
+      curveDate,
+      threshold,
+    ].filter(Boolean).join(' · ');
 
     blocks.push(`
-      <div style="border:1px solid var(--border, rgba(0,0,0,0.08)); border-radius:14px; padding:10px 10px 8px 10px; margin-top:10px; ${cardBg}">
-        <div style="display:flex; align-items:flex-start; gap:12px;">
-          <div style="width:96px; height:96px; border-radius:16px; background: var(--bg-subtle, #eee); flex-shrink:0; ${coverStyle} ${cacheCoverBorder}"></div>
-          <div style="min-width:0; flex:1; display:flex; flex-direction:column; align-items:flex-end;">
-            <div style="width:100%; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
-              <div style="min-width:0; text-align:right;">
-                <div style="font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(dictationTitle)}</div>
-                <div style="margin-top:2px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55));">${escapeHtml(range)} · уровень ${escapeHtml(level)}</div>
+      <div style="border:1px solid var(--border, rgba(0,0,0,0.08)); border-radius:14px; padding:12px; margin-top:10px; background: var(--bg-surface, #fff); display:flex; align-items:flex-start; gap:12px;">
+        <div style="width:72px; height:72px; border-radius:14px; background: var(--bg-subtle, #eee); flex-shrink:0; ${coverStyle} ${isCached ? 'border:1px solid var(--color-cesh-text);' : ''}"></div>
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+            <div style="min-width:0;">
+              <div style="font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(title)}</div>
+              <div style="margin-top:2px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55));">${escapeHtml(groupTitle)} · уровень ${escapeHtml(level)}</div>
+              <div style="margin-top:4px; display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:${stateMeta.bg}; color:${stateMeta.color}; font-weight:800; font-size:12px; line-height:1.2;"><i data-lucide="${escapeHtml(stateMeta.icon)}" style="width:12px; height:12px;"></i><span>${escapeHtml(stateMeta.label)}</span></span>
+                <span style="display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:rgba(0,0,0,0.06); color:var(--text-primary, #111827); font-weight:800; font-size:12px; line-height:1.2;">${escapeHtml(currentGoal)}</span>
+                <span style="display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:rgba(0,0,0,0.06); color:var(--text-secondary, rgba(0,0,0,0.72)); font-weight:700; font-size:12px; line-height:1.2;">${escapeHtml(maxGoalLabel)}</span>
               </div>
-              <div style="flex-shrink:0;">${cacheBadge}</div>
+              ${metaLine ? `<div style="margin-top:6px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55));">${escapeHtml(metaLine)}</div>` : ''}
             </div>
-            <div style="margin-top:6px; width:auto; margin-left:auto;">
-              <table style="width:auto; border:none !important; border-collapse:separate; border-spacing:0 4px; margin-left:auto; background:transparent !important;">
-                <tbody>
-                  ${rowsHtml}
-                </tbody>
-              </table>
+            <div style="flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+              ${cacheBadge}
+              <button type="button" class="button-color-yellow" data-action="student-plan-open" data-assignment-id="${escapeHtml(String(assignmentId || ''))}" data-source-group-id="${escapeHtml(String(groupId || ''))}" data-source-group-title="${escapeHtml(String(groupTitle || ''))}" data-dictation-id="${escapeHtml(String(dictationId || ''))}" data-dictation-lang="${escapeHtml(String(langCode || 'en'))}" data-plan-date="${escapeHtml(String(dateIso || ''))}" data-dictation-title="${escapeHtml(String(title || ''))}" data-dictation-cover-url="${escapeHtml(String(coverUrl || ''))}" style="height:34px; padding:0 10px;">${escapeHtml(libT('private_library.student_plan_launch.start', null, 'Запустить'))}</button>
             </div>
           </div>
         </div>
@@ -338,15 +329,9 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
       const assignmentId = btn.getAttribute('data-assignment-id');
       const sourceGroupId = btn.getAttribute('data-source-group-id');
       const sourceGroupTitle = btn.getAttribute('data-source-group-title');
-      const selectedPositionsStr = btn.getAttribute('data-selected-positions');
-      const requiredCompletions = btn.getAttribute('data-required-completions');
       const planDate = btn.getAttribute('data-plan-date');
       const dictTitle = btn.getAttribute('data-dictation-title');
       const coverUrl = btn.getAttribute('data-dictation-cover-url');
-      const positions = String(selectedPositionsStr || '')
-        .split(',')
-        .map(x => Number(String(x || '').trim()))
-        .filter(x => Number.isFinite(x));
 
       const ctx = {
         assignment_id: assignmentId ? Number(assignmentId) : null,
@@ -357,8 +342,6 @@ function _renderStudentPlanGrouped(list, dateIso, rows) {
         plan_date: planDate != null ? String(planDate) : null,
         source_group_id: sourceGroupId ? Number(sourceGroupId) : null,
         source_group_title: sourceGroupTitle != null ? String(sourceGroupTitle) : null,
-        selected_sentence_positions: positions.length ? positions : null,
-        required_completions: Number(requiredCompletions || 0) || 0,
       };
 
       try {
@@ -434,87 +417,4 @@ function renderStudentPlan(dateIso, items) {
   }
 
   _renderStudentPlanGrouped(list, dateIso, rows);
-  return;
-
-  list.innerHTML = rows.map((a) => {
-    const dictId = a && a.dictation_id != null ? String(a.dictation_id) : '';
-    const lang = a && a.dictation_language_code ? String(a.dictation_language_code) : 'en';
-    const title = a && a.dictation_title ? String(a.dictation_title) : '';
-    const coverUrl = a && a.dictation_cover_url ? String(a.dictation_cover_url) : '';
-    const group = a && (a.group_title || a.group_id) ? String(a.group_title || a.group_id) : '';
-    const req = Number(a && a.required_completions ? a.required_completions : 1);
-    const done = Number(a && typeof a.done !== 'undefined' ? a.done : 0);
-    const assignmentId = a && a.id != null ? String(a.id) : '';
-    const groupId = a && a.group_id != null ? String(a.group_id) : '';
-    const selectedPositions = Array.isArray(a && a.selected_sentence_positions)
-      ? a.selected_sentence_positions.map(x => Number(x)).filter(x => Number.isFinite(x))
-      : [];
-    const selectedPositionsAttr = selectedPositions.length ? selectedPositions.join(',') : '';
-    return `<div style="border:1px solid var(--border, rgba(0,0,0,0.08)); border-radius:14px; padding:12px; margin-top:10px; background: var(--bg-surface, #fff);">
-      <div style="display:flex; justify-content:space-between; gap:12px;">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <div style="width:42px; height:42px; border-radius:12px; background: var(--bg-subtle, #e9eef5); flex:0 0 auto; background-size:cover; background-position:center; ${coverUrl ? `background-image:url(${escapeHtml(coverUrl)});` : ''}"></div>
-          <div style="min-width:0;">
-            <div style="font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(title)}</div>
-            <div style="margin-top:3px; font-size:12px; color: var(--text-muted, rgba(0,0,0,0.55)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(group)}</div>
-          </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div style="display:inline-flex; padding:4px 8px; border-radius:999px; background: var(--bg-hover, rgba(0,0,0,0.06)); font-weight:900; font-size:12px;">${done}/${req}</div>
-          <button type="button" class="button-color-yellow" data-action="student-plan-open" data-assignment-id="${escapeHtml(assignmentId)}" data-source-group-id="${escapeHtml(groupId)}" data-source-group-title="${escapeHtml(group)}" data-selected-positions="${escapeHtml(selectedPositionsAttr)}" data-required-completions="${escapeHtml(String(req || 1))}" data-dictation-id="${escapeHtml(dictId)}" data-dictation-lang="${escapeHtml(lang)}" data-plan-date="${escapeHtml(String(dateIso || ''))}" data-dictation-title="${escapeHtml(String(title || ''))}" data-dictation-cover-url="${escapeHtml(String(coverUrl || ''))}" style="height:34px; padding:0 10px;">${escapeHtml(libT('private_library.student_plan_launch.start'))}</button>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-  list.querySelectorAll('[data-action="student-plan-open"]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const dictId = btn.getAttribute('data-dictation-id');
-      const lang = btn.getAttribute('data-dictation-lang');
-      const assignmentId = btn.getAttribute('data-assignment-id');
-      const sourceGroupId = btn.getAttribute('data-source-group-id');
-      const sourceGroupTitle = btn.getAttribute('data-source-group-title');
-      const selectedPositionsStr = btn.getAttribute('data-selected-positions');
-      const requiredCompletions = btn.getAttribute('data-required-completions');
-      const planDate = btn.getAttribute('data-plan-date');
-      const dictTitle = btn.getAttribute('data-dictation-title');
-      const coverUrl = btn.getAttribute('data-dictation-cover-url');
-      const positions = String(selectedPositionsStr || '')
-        .split(',')
-        .map(x => Number(String(x || '').trim()))
-        .filter(x => Number.isFinite(x));
-
-      const ctx = {
-        assignment_id: assignmentId ? Number(assignmentId) : null,
-        dictation_id: dictId ? Number(dictId) : null,
-        dictation_language_code: lang,
-        dictation_title: String(dictTitle || ''),
-        dictation_cover_url: String(coverUrl || ''),
-        plan_date: planDate != null ? String(planDate) : null,
-        source_group_id: sourceGroupId ? Number(sourceGroupId) : null,
-        source_group_title: sourceGroupTitle != null ? String(sourceGroupTitle) : null,
-        selected_sentence_positions: positions.length ? positions : null,
-        required_completions: Number(requiredCompletions || 0) || 0,
-      };
-
-      try {
-        console.log('[student_plan] launch_click', ctx);
-      } catch (e2) {
-      }
-
-      try {
-        if (typeof openStudentPlanLaunchConfirmModal === 'function') {
-          openStudentPlanLaunchConfirmModal(ctx);
-          return;
-        }
-      } catch (e2) {
-      }
-
-      _setAssignmentLaunchContext(ctx);
-      _studentPlanOpenDictation(dictId, lang);
-    });
-  });
-  try {
-    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons({ root: list });
-  } catch (e) {}
 }

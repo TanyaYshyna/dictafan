@@ -7344,6 +7344,7 @@
       const starCountingToggle = document.getElementById('modal-starCountingToggle');
       const caseCheckToggle = document.getElementById('modal-caseCheckToggle');
       const punctuationCheckToggle = document.getElementById('modal-punctuationCheckToggle');
+      const maxGoalToggle = document.getElementById('modal-maxGoalToggle');
       const star = document.getElementById('audioSettingsDirtyStar');
       const saveBtn = document.getElementById('saveAudioSettingsModalBtn');
 
@@ -7420,6 +7421,51 @@
         // Подсказка (title/aria-label) — расширенный текст с пояснением
         // «(легкий режим)» / «(максимальное навантаження)».
         const hintKey = 'profile.star_counting.' + (isHalf ? 'half_hint' : 'star_hint');
+        let hint = '';
+        try {
+          if (window.I18n && typeof window.I18n.t === 'function') {
+            const translated = window.I18n.t(hintKey);
+            if (translated && translated !== hintKey) hint = translated;
+          }
+        } catch (e) {
+        }
+        if (hint) {
+          toggle.setAttribute('title', hint);
+          toggle.setAttribute('aria-label', hint);
+        }
+      };
+
+      const updateModalMaxGoalToggleUI = (value) => {
+        const toggle = maxGoalToggle;
+        if (!toggle) return;
+        const isGoal4 = value !== 'goal0';
+        toggle.dataset.value = isGoal4 ? 'goal4' : 'goal0';
+        toggle.setAttribute('aria-checked', isGoal4 ? 'true' : 'false');
+        toggle.classList.toggle('is-on', isGoal4);
+        const icon = toggle.querySelector('[data-lucide]');
+        if (icon) {
+          icon.setAttribute('data-lucide', isGoal4 ? 'brain-circuit' : 'brain-off');
+          try {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons({ root: toggle });
+            }
+          } catch (e) {
+          }
+        }
+        const text = toggle.querySelector('.dictation-settings-star-counting-text');
+        if (text) {
+          const key = 'profile.forgetting_curve.' + (isGoal4 ? 'goal4' : 'goal0');
+          let label = '';
+          try {
+            if (window.I18n && typeof window.I18n.t === 'function') {
+              const translated = window.I18n.t(key);
+              if (translated && translated !== key) label = translated;
+            }
+          } catch (e) {
+          }
+          if (label) text.textContent = label;
+        }
+        const hintKey = 'profile.forgetting_curve.' + (isGoal4 ? 'goal4_hint' : 'goal0_hint');
         let hint = '';
         try {
           if (window.I18n && typeof window.I18n.t === 'function') {
@@ -7600,6 +7646,50 @@
           return defaults.star_counting;
         }
       };
+
+      const getSelectedMaxGoal = () => {
+        try {
+          const v = maxGoalToggle && maxGoalToggle.dataset ? String(maxGoalToggle.dataset.value || '') : '';
+          return v === 'goal0' ? 'goal0' : 'goal4';
+        } catch (e) {
+          return 'goal4';
+        }
+      };
+
+      const loadModalMaxGoal = async () => {
+        try {
+          let value = null;
+          const dictationId = getCurrentDictationIdForDb();
+          if (dictationId) {
+            const token = window.UM?.token || localStorage.getItem('jwt_token');
+            if (token) {
+              const resp = await fetch('/api/memory_curve/' + encodeURIComponent(String(dictationId)), {
+                method: 'GET',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token,
+                },
+              });
+              if (resp && resp.ok) {
+                const data = await resp.json().catch(() => null);
+                const st = data && data.state ? data.state : null;
+                if (st && (st.max_goal === 'goal0' || st.max_goal === 'goal4')) {
+                  value = st.max_goal;
+                }
+              }
+            }
+          }
+          if (!value) {
+            const um = window.UM;
+            const flag = um && um.userData ? um.userData.use_forgetting_curve : null;
+            value = flag === false ? 'goal0' : 'goal4';
+          }
+          updateModalMaxGoalToggleUI(value);
+        } catch (e) {
+        }
+      };
+
+      window.__dictafanRefreshModalMaxGoal = loadModalMaxGoal;
 
       const getSelectedCheckCase = () => {
         try {
@@ -7821,6 +7911,11 @@
       applyToRuntime();
       setDirty(false);
 
+      try {
+        await loadModalMaxGoal();
+      } catch (e) {
+      }
+
       const filterSeq = (v) => {
         try {
           const value = String(v || '').toLowerCase();
@@ -7950,6 +8045,42 @@
       }
 
       try {
+        if (maxGoalToggle && !maxGoalToggle.dataset.boundDictafanMaxGoalToggle) {
+          maxGoalToggle.dataset.boundDictafanMaxGoalToggle = '1';
+          maxGoalToggle.addEventListener('click', async () => {
+            let current = getSelectedMaxGoal();
+            try {
+              const next = current === 'goal4' ? 'goal0' : 'goal4';
+              const dictationId = getCurrentDictationIdForDb();
+              if (!dictationId) {
+                showDictationToast('Нет активного диктанта', 3000);
+                return;
+              }
+              const token = window.UM?.token || localStorage.getItem('jwt_token');
+              if (!token) return;
+              updateModalMaxGoalToggleUI(next);
+              const resp = await fetch('/api/memory_curve/' + encodeURIComponent(String(dictationId)) + '/max_goal', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token,
+                },
+                body: JSON.stringify({ max_goal: next }),
+              });
+              if (!resp || !resp.ok) {
+                updateModalMaxGoalToggleUI(current);
+                showDictationToast('Не удалось сохранить настройку', 3000);
+              }
+            } catch (e) {
+              updateModalMaxGoalToggleUI(current);
+              showDictationToast('Не удалось сохранить настройку', 3000);
+            }
+          });
+        }
+      } catch (e) {
+      }
+
+      try {
         if (caseCheckToggle && !caseCheckToggle.dataset.boundDictafanCaseToggle) {
           caseCheckToggle.dataset.boundDictafanCaseToggle = '1';
           caseCheckToggle.addEventListener('click', () => {
@@ -8024,6 +8155,13 @@
     try {
       if (typeof window.initAudioSettingsModal === 'function') {
         await window.initAudioSettingsModal();
+      }
+    } catch (e) {
+    }
+
+    try {
+      if (typeof window.__dictafanRefreshModalMaxGoal === 'function') {
+        await window.__dictafanRefreshModalMaxGoal();
       }
     } catch (e) {
     }
@@ -9106,6 +9244,22 @@
        try {
         const subsetPositions = opts && Array.isArray(opts.subsetPositions) ? opts.subsetPositions : null;
         const session = (parsed && contentLoaded) ? getOrCreateDefaultSessionFromParsed(parsed, subsetPositions, launchCtx) : null;
+
+        // Старт неполного задания (упражнение/подмножество предложений) —
+        // по модели (§7.3) это срыв полного цикла: кривая переводится в failed.
+        // Отправляем через outbox, чтобы работало и офлайн.
+        if (session && subsetPositions && subsetPositions.length > 0) {
+          try {
+            const ob = window.OutboxBatcher;
+            const rawId = session && session.dictationId ? session.dictationId : null;
+            const dictationId = rawId ? parseInt(String(rawId).replace(/^dict_/, ''), 10) : null;
+            if (ob && typeof ob.enqueueCurvePartial === 'function' && Number.isFinite(dictationId)) {
+              ob.enqueueCurvePartial(dictationId);
+            }
+          } catch (ePartial) {
+            console.error('[DM:open] ошибка enqueueCurvePartial:', ePartial);
+          }
+        }
         
         if (session) {
           // Если сессия помечена как завершённая (например, страницу закрыли до очистки кеша),

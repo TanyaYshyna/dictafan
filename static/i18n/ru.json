@@ -149,6 +149,13 @@
       "punctuation_hint_on": "учитывать знаки препинания при проверке",
       "punctuation_hint_off": "не учитывать знаки препинания при проверке"
     },
+    "forgetting_curve": {
+      "label": "Повторение по кривой",
+      "goal4": "кривая включена",
+      "goal0": "кривая выключена",
+      "goal4_hint": "кривая включена: доводим до цели 4 (полный цикл повторений)",
+      "goal0_hint": "кривая выключена: доводим до цели 0 (одно усвоение без ошибок)"
+    },
     "assignment_history": {
       "retention": {
         "label": "Хранить историю заданий",
@@ -558,7 +565,29 @@
       "no_sentences": "Нет предложений",
       "toggle_all_select": "Выбрать все",
       "toggle_all_deselect": "Снять выделение",
-      "select_sentence": "Выбрать предложение"
+      "select_sentence": "Выбрать предложение",
+      "auth_required": "Требуется авторизация",
+      "no_students": "В группе нет учеников",
+      "no_assignment": "Нет задания",
+      "state_cancelled": "Отменено",
+      "state_done": "Выполнено",
+      "state_in_work": "В работе",
+      "no_assignments": "Заданий ещё нет",
+      "edit_assignment": "Редактировать",
+      "loading": "Загрузка…",
+      "load_failed": "Не удалось загрузить задание",
+      "date_required": "Укажи дату",
+      "saved": "Сохранено",
+      "save_failed": "Не удалось сохранить",
+      "cancel_confirm": "Отменить это задание?",
+      "cancelled": "Задание отменено",
+      "cancel_failed": "Не удалось отменить",
+      "group_required": "Выбери группу",
+      "dictation_required": "Не выбран диктант",
+      "select_at_least_one": "Выбери хотя бы одного ученика",
+      "created": "Задание выдано",
+      "create_failed": "Не удалось выдать задание",
+      "select_assignment_to_cancel": "Выбери задания для отмены"
     },
     "reports": {
       "rating_unavailable": "Рейтинг недоступен",
@@ -579,7 +608,21 @@
       "cached_title": "В кеше",
       "cached_badge": "в кеше",
       "group_fallback_title": "Группа {id}",
-      "group_generic_title": "Группа"
+      "group_generic_title": "Группа",
+      "goal_training": "тренировка",
+      "goal_0": "цель 0",
+      "goal_1": "цель 1",
+      "goal_2": "цель 2",
+      "goal_3": "цель 3",
+      "goal_4": "цель 4",
+      "state_closed": "выполнено",
+      "state_paused": "пауза",
+      "state_failed": "сорвалась",
+      "state_in_progress": "в работе",
+      "max_goal_single": "цель: 1-е усвоение",
+      "max_goal_full": "цель: полный цикл",
+      "error_threshold": "порог: {n} ошибок",
+      "assigned_on": "выдано: {date}"
     },
     "translation_pick": {
       "only_available": "Перевода на «{lang}» нет — открыт единственный доступный перевод.",
