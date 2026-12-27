@@ -151,10 +151,10 @@
     },
     "forgetting_curve": {
       "label": "Aralıklı tekrar eğrisi",
-      "goal4": "eğri açık",
-      "goal0": "eğri kapalı",
-      "goal4_hint": "eğri açık: hedef 4'e kadar götür (tam tekrar döngüsü)",
-      "goal0_hint": "eğri kapalı: hedef 0'a kadar götür (tek hatasız öğrenme)"
+      "goal4": "Ebbinghaus unutma eğrisi yöntemini uygula",
+      "goal0": "çalışma kontrolü olmadan",
+      "goal4_hint": "Ebbinghaus unutma eğrisi yöntemini uygula (hedef 4'e kadar götür — tam tekrar döngüsü)",
+      "goal0_hint": "çalışma kontrolü olmadan (hedef 0'a kadar götür — tek hatasız öğrenme)"
     },
     "assignment_history": {
       "retention": {

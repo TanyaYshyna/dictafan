@@ -151,10 +151,10 @@
     },
     "forgetting_curve": {
       "label": "Spaced repetition curve",
-      "goal4": "curve on",
-      "goal0": "curve off",
-      "goal4_hint": "curve on: work up to goal 4 (full repetition cycle)",
-      "goal0_hint": "curve off: work up to goal 0 (single error-free mastery)"
+      "goal4": "apply the Ebbinghaus forgetting-curve method",
+      "goal0": "without study control",
+      "goal4_hint": "apply the Ebbinghaus forgetting-curve method (work up to goal 4 — full repetition cycle)",
+      "goal0_hint": "without study control (work up to goal 0 — single error-free mastery)"
     },
     "assignment_history": {
       "retention": {
