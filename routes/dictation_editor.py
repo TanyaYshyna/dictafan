@@ -188,6 +188,84 @@ def _strip_quotes_for_tts(text):
     return text
 
 
+# Диапазоны арабских огласовок и «мелких» коранических знаков, которые
+# Google TTS озвучивает по их названиям («фатха», «хамза», «тануин»...),
+# из-за чего половина аятов в усманической орфографии читается по буквам.
+_ARABIC_DIACRITIC_RANGES = (
+    (0x0610, 0x061A),  # коранические знаки-аннотации
+    (0x064B, 0x065F),  # харакаты: фатха, дамма, касра, танвин, шадда, хамза...
+    (0x0670, 0x0670),  # надстрочный алиф (dagger alif)
+    (0x06D6, 0x06ED),  # мелкие высокие/низкие коранические знаки
+    (0x08D3, 0x08FF),  # расширенные арабские знаки (Quranic)
+)
+
+
+def _is_arabic_diacritic(ch: str) -> bool:
+    cp = ord(ch)
+    return any(lo <= cp <= hi for lo, hi in _ARABIC_DIACRITIC_RANGES)
+
+
+def _normalize_arabic_for_tts(text):
+    """Приводит арабский текст (усманическая орфография Корана) к современной
+    орфографии перед синтезом речи.
+
+    Google TTS произносит огласовки и специальные коранические знаки по их
+    названиям («алиф фатха», «хамза», «тануин»...). Поэтому:
+    - татвиль (ـ, U+0640) — удаляем;
+    - алиф васла (ٱ, U+0671) — заменяем на обычный алиф (ا, U+0627);
+    - комбинируемая хамза (ٔ/ٕ, U+0654/U+0655) — сливаем с носителем в букву
+      آ / ؤ / ئ, иначе удаляем;
+    - надстрочный алиф (ٰ, U+0670) и прочие огласовки/знаки — удаляем.
+
+    После очистки текст становится обычным неогласованным арабским,
+    который Google TTS читает словами, а не по буквам.
+    """
+    if not text:
+        return text
+
+    text = str(text)
+
+    # 1) Татвиль (удлинитель линии между буквами).
+    text = text.replace('\u0640', '')
+
+    # 2) Алиф васла → обычный алиф.
+    text = text.replace('\u0671', '\u0627')
+
+    # 3) Комбинируемая хамза выше/ниже → слитная буква с носителем.
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch in ('\u0654', '\u0655'):
+            # Ищем следующую базовую букву, пропуская огласовки между ними.
+            j = i + 1
+            while j < n and _is_arabic_diacritic(text[j]) and text[j] not in ('\u0654', '\u0655'):
+                j += 1
+            if j < n:
+                nxt = text[j]
+                if nxt == '\u0627':            # ا → آ
+                    out.append('\u0622')
+                elif nxt == '\u0648':          # و → ؤ
+                    out.append('\u0624')
+                elif nxt in ('\u064A', '\u0649'):  # ي / ى → ئ
+                    out.append('\u0626')
+                else:
+                    out.append(nxt)
+                i = j + 1
+                continue
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    text = ''.join(out)
+
+    # 4) Убираем оставшиеся огласовки и специальные знаки.
+    text = ''.join(c for c in text if not _is_arabic_diacritic(c))
+
+    return text
+
+
 # Языки, для которых НЕ нужно приводить текст к нижнему регистру перед TTS.
 # Арабский: в языке нет понятия регистра (заглавных букв не существует),
 # поэтому операцию пропускаем. (Python .lower() для арабского фактически
@@ -264,6 +342,12 @@ def generate_audio():
         # Приводим текст к нижнему регистру (кроме арабского), чтобы gTTS
         # не читал заглавные буквы по буквам (например, "Is" -> "Ай из")
         text = _lowercase_for_tts(text, lang)
+
+        # Для арабского убираем огласовки/коранические знаки, которые
+        # Google TTS произносит по названиям («алиф фатха», «хамза»...).
+        lang_code = (lang or '').strip().lower()
+        if lang_code == 'ar':
+            text = _normalize_arabic_for_tts(text)
 
         # Генерируем аудио с обработкой ошибок
         try:
@@ -1119,6 +1203,14 @@ def save_dictation_final():
             if s.get('language_code') == payload_original_lang:
                 computed_sentences_count += 1
 
+        # Порог критических ошибок кривой забывания: если автор явно не задал
+        # значение (поле пустое или 0), заполняем его по умолчанию при сохранении —
+        # половина строк, минимум 1. Это гарантирует, что у диктанта всегда есть
+        # валидный порог и даты целей в dictation_work заполняются при успехе.
+        if not critical_error_author_overridden and (critical_error_count is None or int(critical_error_count) <= 0):
+            critical_error_count = max(1, int(computed_sentences_count) // 2) if int(computed_sentences_count) > 0 else 0
+            critical_error_author_overridden = False
+
         added_count = 0
         updated_count = 0
         deleted_count = 0
@@ -1256,7 +1348,12 @@ def save_dictation_final():
         )
 
         try:
-            final_update = update_dictation(dictation_id=int(db_id), sentences_count=int(computed_sentences_count))
+            final_update = update_dictation(
+                dictation_id=int(db_id),
+                sentences_count=int(computed_sentences_count),
+                critical_error_count=critical_error_count,
+                critical_error_author_overridden=critical_error_author_overridden,
+            )
             # ВАЖНО: это ВТОРОЙ UPDATE диктанта за один запрос (первый — выше, с title/level/audio_order).
             # Каждый UPDATE ставит updated_at = CURRENT_TIMESTAMP, поэтому updated_at, снятый после
             # первого UPDATE (saved_updated_at), УСТАРЕВАЕТ на один шаг. Из-за этого клиент получал

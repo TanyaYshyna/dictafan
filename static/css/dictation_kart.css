@@ -209,10 +209,51 @@
   align-items: flex-end;
 }
 
+.dictation-kart--book-row .dictation-kart-book-row__side-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .dictation-kart--book-row .dictation-kart-book-row__side-bottom {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Номер диктанта в правом верхнем углу карточки книги:
+   иконка «стопка бумаг» + номер, ниже — количество предложений. */
+.dictation-kart--book-row .short-dikt-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted, #9ca3af);
+}
+
+.dictation-kart--book-row .short-dikt-block i {
+  width: 14px;
+  height: 14px;
+}
+
+.dictation-kart--book-row .short-dikt-number {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary, #52606d);
+  white-space: nowrap;
+}
+
+.dictation-kart--book-row .short-sentences-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted, #9ca3af);
+  white-space: nowrap;
+}
+
+.dictation-kart--book-row .short-sentences-count i {
+  width: 14px;
+  height: 14px;
 }
 
 .dictation-kart--book-row .short-title {
@@ -367,14 +408,39 @@ html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
   direction: ltr;
 }
 
-/* ---- Блок кружков кривой забывания (цели 0–4) ---- */
+/* ---- Блок кружков кривой забывания (цели 1–5) ----
+   Два ряда: сверху номера "1 2 3 4 5", снизу кружки.
+   Первый кружок — зелёный потолще, следующий (ещё не пройденный) —
+   жёлтый/красный пунктир, остальные — серый пунктир. */
 .short-memory-curve {
   display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   font-size: 12px;
   line-height: 1;
+}
+
+.short-memory-curve .mc-nums {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.short-memory-curve .mc-num {
+  width: 13px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-muted, #9ca3af);
+  line-height: 1;
+}
+
+.short-memory-curve .mc-circles {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
 .short-memory-curve .mc-circle {
@@ -383,33 +449,41 @@ html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
   flex: 0 0 auto;
 }
 
-.short-memory-curve .mc-done-zero {
+.short-memory-curve .mc-done {
   color: var(--color-success, #22c55e);
 }
 
-.short-memory-curve .mc-done-errors {
-  color: var(--color-success, #22c55e);
+.short-memory-curve .mc-first {
+  stroke-width: 2.6;
 }
 
 .short-memory-curve .mc-due {
-  color: var(--color-danger, #ef4444);
+  color: var(--text-error, #ef4444);
+}
+
+.short-memory-curve .mc-next {
+  color: #f59e0b;
 }
 
 .short-memory-curve .mc-later {
-  color: var(--color-button-gray, #94a3b8);
+  color: var(--text-muted, #9ca3af);
 }
 
 .short-memory-curve .mc-pause {
-  color: var(--color-button-gray, #94a3b8);
+  color: var(--text-muted, #9ca3af);
+}
+
+.short-memory-curve .mc-failed {
+  color: var(--text-error, #ef4444);
 }
 
 .short-memory-curve .mc-crown {
-  color: var(--color-gold, #f59e0b);
+  color: #f59e0b;
 }
 
 .short-memory-curve .mc-date {
   margin-left: 2px;
   font-size: 10px;
-  color: var(--color-button-gray, #94a3b8);
+  color: var(--text-muted, #9ca3af);
   white-space: nowrap;
 }

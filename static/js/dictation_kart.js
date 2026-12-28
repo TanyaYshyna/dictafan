@@ -2042,30 +2042,36 @@ window.DictationKart = window.DictationKart || {
 
     return `
       <div class="short-card dictation-kart dictation-kart--book-row ${isOnDesk ? 'short-card--on-desk' : 'short-card--off-desk'}" data-dictation-id="${dbId}" data-action="toggle-desk" data-edit-url="${editUrl}" data-lang-original="${langOriginal}" data-available-translations="${window.escapeHtml(JSON.stringify(availableTranslations))}" data-author-materials-url="${window.escapeHtml(String(d.author_materials_url || ''))}" data-cover-url="${window.escapeHtml(String(coverUrl || ''))}">
-        <div class="short-thumb">
-          <img src="${coverUrl}" alt="${d.title || 'Обложка диктанта'}" loading="lazy" onerror="this.src='/static/data/covers/cover_en.webp'">
-        </div>
-        <h3 class="short-title">${d.title || 'Без названия'}</h3>
-
-        <div class="short-meta short-meta--row">
-          <div class="short-meta-left">
-            <span class="short-lang-flags">${langPair}</span>
-            <span class="short-level">${d.level || '—'}</span>
+        <div class="dictation-kart-book-row__main">
+          <div class="short-thumb">
+            <img src="${coverUrl}" alt="${d.title || 'Обложка диктанта'}" loading="lazy" onerror="this.src='/static/data/covers/cover_en.webp'">
           </div>
-          <div class="short-meta-right">
-            <div class="short-sentences-count" title="Количество предложений">
-              <i data-lucide="layers"></i><span>${sentencesCount}</span>
+          <div class="dictation-kart-book-row__content">
+            <div class="dictation-kart-book-row__text">
+              <h3 class="short-title">${d.title || 'Без названия'}</h3>
+              <div class="dictation-kart-book-row__meta">
+                <span class="short-lang-flags">${langPair}</span>
+                <span class="short-level">${d.level || '—'}</span>
+              </div>
+              <div class="short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
+            </div>
+            <div class="dictation-kart-book-row__side">
+              <div class="dictation-kart-book-row__side-top">
+                <div class="short-dikt-block">
+                  <i data-lucide="file-stack"></i><span class="short-dikt-number">${dictationId}</span>
+                </div>
+                <div class="short-sentences-count" title="Количество предложений">
+                  <i data-lucide="layers"></i><span>${sentencesCount}</span>
+                </div>
+              </div>
+              <div class="dictation-kart-book-row__side-bottom">
+                <button class="short-action-btn short-action-btn--kebab short-desk-toggle-btn" data-action="toggle-desk-explicit" data-dictation-id="${dbId}" title="" aria-label="">
+                  <i data-lucide="${isOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i>
+                </button>
+                ${menu}
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="short-footer">
-          <button class="short-action-btn short-action-btn--kebab short-desk-toggle-btn" data-action="toggle-desk-explicit" data-dictation-id="${dbId}" title="" aria-label="">
-            <i data-lucide="${isOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i>
-          </button>
-          <div class="short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
-          <div class="short-dikt-number">${dictationId}</div>
-          ${menu}
         </div>
       </div>
     `;
@@ -2588,13 +2594,13 @@ window.DictationKart = window.DictationKart || {
   _computeCurveDisplay(state) {
     if (!state) return null;
     if (state.state === 'paused' || state.state === 'not_tracking') {
-      return { icons: [{ icon: 'circle-pause', cls: 'mc-pause', title: 'Контроль призупинено' }], date: null };
+      return { icons: [{ icon: 'circle-pause', cls: 'mc-pause', title: 'Контроль призупинено' }], date: null, numbered: false };
     }
     if (state.state === 'failed') {
-      return { icons: [{ icon: 'circle-dashed', cls: 'mc-failed', title: 'Сорвалось: начни заново' }], date: null };
+      return { icons: [{ icon: 'circle-dashed', cls: 'mc-failed', title: 'Сорвалось: начни заново' }], date: null, numbered: false };
     }
     if (state.state === 'closed') {
-      return { icons: [{ icon: 'crown', cls: 'mc-crown', title: 'Всі цілі виконані' }], date: null };
+      return { icons: [{ icon: 'crown', cls: 'mc-crown', title: 'Всі цілі виконані' }], date: null, numbered: false };
     }
 
     const offsets = this._memoryCurveOffsets();
@@ -2617,29 +2623,30 @@ window.DictationKart = window.DictationKart || {
       const g = goals[i];
       const done = !!(g && g.result_datetime != null);
       if (done) {
-        const r = Number(g.result);
-        icons.push(
-          r === 0
-            ? { icon: 'circle-dot', cls: 'mc-done-zero', title: 'Ціль ' + i + ': без помилок' }
-            : { icon: 'circle', cls: 'mc-done-errors', title: 'Ціль ' + i + ': з помилками' }
-        );
+        // Первая цель (0) — зелёный кружок потолще, остальные выполненные — обычные зелёные.
+        if (i === 0) {
+          icons.push({ icon: 'circle-dot', cls: 'mc-done mc-first', stroke: 2.6, title: 'Ціль 1: виконана' });
+        } else {
+          icons.push({ icon: 'circle', cls: 'mc-done', title: 'Ціль ' + (i + 1) + ': виконана' });
+        }
         continue;
       }
 
-      let cls = 'mc-later';
-      let title = 'Ціль ' + i + ': ще не час';
       if (i === firstUnachieved && startDate && !isNaN(startDate.getTime())) {
         const plan = startDate.getTime() + offsets[i] * 86400000;
-        if (now >= plan) {
-          cls = 'mc-due';
-          title = 'Ціль ' + i + ': час пройти';
-        }
         nextDate = new Date(plan);
+        if (now >= plan) {
+          icons.push({ icon: 'circle-dashed', cls: 'mc-due', title: 'Ціль ' + (i + 1) + ': час пройти' });
+        } else {
+          icons.push({ icon: 'circle-dashed', cls: 'mc-next', title: 'Ціль ' + (i + 1) + ': наступна' });
+        }
+        continue;
       }
-      icons.push({ icon: 'circle-dashed', cls, title });
+
+      icons.push({ icon: 'circle-dashed', cls: 'mc-later', title: 'Ціль ' + (i + 1) + ': ще не час' });
     }
 
-    return { icons, date: nextDate };
+    return { icons, date: nextDate, numbered: true };
   },
 
   _formatCurveDate(date) {
@@ -2653,10 +2660,19 @@ window.DictationKart = window.DictationKart || {
     const d = this._computeCurveDisplay(state);
     if (!d) return '';
     const icons = d.icons
-      .map((c) => '<i data-lucide="' + c.icon + '" class="mc-circle ' + c.cls + '" title="' + _escapeHtml(c.title) + '"></i>')
+      .map((c) => {
+        const stroke = c.stroke ? ' stroke-width="' + c.stroke + '"' : '';
+        return '<i data-lucide="' + c.icon + '" class="mc-circle ' + c.cls + '" title="' + _escapeHtml(c.title) + '"' + stroke + '></i>';
+      })
       .join('');
     const date = d.date ? '<span class="mc-date">' + this._formatCurveDate(d.date) + '</span>' : '';
-    return icons + date;
+    if (!d.numbered) return icons + date;
+
+    const nums = '<span class="mc-nums">' +
+      [1, 2, 3, 4, 5].map((n) => '<span class="mc-num">' + n + '</span>').join('') +
+      '</span>';
+    const circles = '<span class="mc-circles">' + icons + date + '</span>';
+    return nums + circles;
   },
 
   _refreshMemoryToggleButton(cardEl, state) {

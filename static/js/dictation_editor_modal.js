@@ -3706,27 +3706,38 @@ function _toggleFirstLoadFlag() {
 
 /**
  * Порог критических ошибок кривой забывания.
- * Поле ввода (число) + чекбокс «авторское значение».
+ * Поле ввода (число) + кнопка-переключатель «авторское значение»
+ * (кружок lucide: пустой circle / с большой галочкой circle-check-big).
  */
+function _renderCriticalOverrideToggle() {
+  var btn = document.getElementById('dictationEditorModalCriticalErrorOverride');
+  if (!btn) return;
+
+  var checked = !!(state.config && state.config.criticalErrorAuthorOverridden);
+  btn.dataset.checked = checked ? '1' : '0';
+  btn.setAttribute('aria-pressed', checked ? 'true' : 'false');
+  var label = btn.getAttribute('data-label') || 'авторське';
+  btn.innerHTML = '<i data-lucide="' + (checked ? 'circle-check-big' : 'circle') + '"></i><span>' + label + '</span>';
+  try {
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
+  } catch (e) { }
+}
+
 function _renderCriticalErrorField() {
   var input = document.getElementById('dictationEditorModalCriticalErrorCount');
-  var override = document.getElementById('dictationEditorModalCriticalErrorOverride');
   if (!input) return;
 
   var count = state.config ? state.config.criticalErrorCount : null;
-  var authorOverridden = !!(state.config && state.config.criticalErrorAuthorOverridden);
 
   // ВАЖНО: всегда присваиваем (в том числе пустую строку), чтобы значение
   // предыдущего диктанта не «протекало» в следующий.
   input.value = (count === null || count === undefined || isNaN(Number(count))) ? '' : String(Number(count));
-  if (override) {
-    override.checked = authorOverridden;
-  }
+  _renderCriticalOverrideToggle();
 }
 
 function _bindCriticalErrorField() {
   var input = document.getElementById('dictationEditorModalCriticalErrorCount');
-  var override = document.getElementById('dictationEditorModalCriticalErrorOverride');
+  var toggle = document.getElementById('dictationEditorModalCriticalErrorOverride');
 
   if (input && !input.getAttribute('data-critical-count-handler')) {
     input.setAttribute('data-critical-count-handler', '1');
@@ -3749,12 +3760,14 @@ function _bindCriticalErrorField() {
     });
   }
 
-  if (override && !override.getAttribute('data-critical-override-handler')) {
-    override.setAttribute('data-critical-override-handler', '1');
-    override.addEventListener('change', function () {
+  if (toggle && !toggle.getAttribute('data-critical-override-handler')) {
+    toggle.setAttribute('data-critical-override-handler', '1');
+    toggle.addEventListener('click', function () {
+      var next = this.dataset.checked !== '1';
       if (state.config) {
-        state.config.criticalErrorAuthorOverridden = !!this.checked;
+        state.config.criticalErrorAuthorOverridden = next;
       }
+      _renderCriticalOverrideToggle();
       _setDirtyFlags({ db: true });
     });
   }

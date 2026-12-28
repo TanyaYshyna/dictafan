@@ -102,16 +102,12 @@
                     </div>
                   </div>
                   <div class="dictation-editor-modal__form-group-line dictation-editor-modal__form-group-line--critical-errors">
-                    <div class="dictation-editor-modal__author-url-header">
-                      <label for="dictationEditorModalCriticalErrorCount">Поріг критичних помилок</label>
-                    </div>
-                    <div class="dictation-editor-modal__author-url-row">
-                      <input type="number" id="dictationEditorModalCriticalErrorCount" class="text-input" min="0" step="1" placeholder="авто (половина речень)" />
-                      <label class="dictation-editor-modal__critical-override" title="Авторське значення порога">
-                        <input type="checkbox" id="dictationEditorModalCriticalErrorOverride" />
-                        <span>авторське</span>
-                      </label>
-                    </div>
+                    <label for="dictationEditorModalCriticalErrorCount">Поріг критичних помилок</label>
+                    <input type="number" id="dictationEditorModalCriticalErrorCount" class="text-input" min="0" max="999" step="1" placeholder="авто (половина речень)" />
+                    <button type="button" id="dictationEditorModalCriticalErrorOverride" class="dictation-editor-modal__critical-override" title="Авторське значення порога" aria-pressed="false" data-checked="0" data-label="авторське">
+                      <i data-lucide="circle"></i>
+                      <span>авторське</span>
+                    </button>
                   </div>
                   <div class="dictation-editor-modal__voice-mode-group">
                     <span class="dictation-editor-modal__voice-mode-label">Режим озвучки оригинала:</span>

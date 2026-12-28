@@ -429,34 +429,66 @@
   gap: 8px;
   width: 100%;
 }
+/* Порог критических ошибок — одна строка как у названия (label + input + переключатель) */
 .dictation-editor-modal__form-group-line--critical-errors {
-  flex-direction: column;
-  align-items: stretch;
+  flex-direction: row;
+  align-items: center;
 }
 .dictation-editor-modal__critical-override {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary, #52606d);
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
+  box-shadow: none;
+  outline: none;
 }
-.dictation-editor-modal__critical-override input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  cursor: pointer;
+.dictation-editor-modal__critical-override:focus {
+  outline: none;
+  box-shadow: none;
 }
-.dictation-editor-modal__form-group-line--critical-errors .text-input {
-  width: 100%;
+.dictation-editor-modal__critical-override svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.dictation-editor-modal__form-group-line.dictation-editor-modal__form-group-line--critical-errors .text-input {
+  width: 72px;
+  flex: 0 0 72px;
   box-sizing: border-box;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 .dictation-editor-modal__author-url-row .text-input {
   flex: 1;
   min-width: 0;
+}
+
+/* Подсказки (placeholder) в полях редактора — светлее, чтобы не путались с введённым текстом */
+.dictation-editor-modal__form-group-line .text-input::placeholder {
+  color: var(--text-muted, #9ca3af);
+  opacity: 1;
+  font-weight: 500;
+}
+.dictation-editor-modal__form-group-line .text-input::-webkit-input-placeholder {
+  color: var(--text-muted, #9ca3af);
+  opacity: 1;
+  font-weight: 500;
+}
+.dictation-editor-modal__form-group-line .text-input::-moz-placeholder {
+  color: var(--text-muted, #9ca3af);
+  opacity: 1;
+  font-weight: 500;
 }
 .dictation-editor-modal__author-url-check {
   width: 38px;
