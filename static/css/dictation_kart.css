@@ -9,6 +9,9 @@
   text-overflow: ellipsis;
   max-width: 100%;
   display: block;
+  margin-block-start: 7px;
+  margin-block-end: 0;
+  line-height: 1.15;
 }
 
 .dictation-kart--book-row {
@@ -216,8 +219,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
+}
+
+.dictation-kart--book-row .dictation-kart-book-row__text .short-title {
+  margin-bottom: auto;
 }
 
 .dictation-kart--book-row .dictation-kart-book-row__meta {
@@ -291,6 +298,12 @@
   -webkit-box-orient: vertical;
   margin-block-start: 0;
   margin-block-end: 0;
+  line-height: 1.2;
+}
+
+.dictation-kart--book-row .short-lang-flags,
+.dictation-kart--book-row .short-level {
+  color: var(--text-muted, #9ca3af);
 }
 
 /* Медалька с достижениями пользователя — в левом верхнем углу карточки */
