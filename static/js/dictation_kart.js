@@ -2589,14 +2589,16 @@ window.DictationKart = window.DictationKart || {
   // ---------------------------------------------------------------------------
   // Блок кубиков кривой забывания (цели 0–4) на карточке.
   // Визуал: скруглённые прямоугольники ~5мм x 2.5мм с номером внутри (0–4).
-  // Состояния (корпоративные цвета табло итогов):
+  // Состояния (корпоративные цвета табло итогов) — всегда 5 кубиков, текст не выводим,
+  // пояснение живёт только в tooltip (атрибут title):
   //   мятный закрашенный      — цель выполнена идеально (0 ошибок);
   //   светло-зелёный закраш.  — цель выполнена (есть 1+ ошибок);
   //   жёлтый закрашенный      — можно идти делать цель N (время забывания пришло);
   //   розовый закрашенный     — время по кривой забывания ещё не пришло;
-  //   серый закрашенный       — эти этапы ещё впереди.
+  //   серый закрашенный       — эти этапы ещё впереди;
+  //   серый (все 5)           — контроль приостановлен (paused/not_tracking);
+  //   розовый (все 5)         — кривая сорвалась (failed).
   // Число внутри — цветом фона (эффект «дырки»).
-  // not_tracking/paused → текст-статус; failed → текст-статус; closed → текст-статус.
   // ---------------------------------------------------------------------------
 
   _memoryCurveOffsets() {
@@ -2605,18 +2607,36 @@ window.DictationKart = window.DictationKart || {
 
   _computeCurveDisplay(state) {
     if (!state) return null;
-    if (state.state === 'paused' || state.state === 'not_tracking') {
-      return { cubes: [], status: { cls: 'mc-status', text: 'Контроль призупинено' }, date: null };
-    }
-    if (state.state === 'failed') {
-      return { cubes: [], status: { cls: 'mc-status mc-failed', text: 'Сорвалось: начни заново' }, date: null };
-    }
-    if (state.state === 'closed') {
-      return { cubes: [], status: { cls: 'mc-status mc-crown', text: 'Всі цілі виконані' }, date: null };
-    }
 
     const offsets = this._memoryCurveOffsets();
     const goals = Array.isArray(state.goals) ? state.goals : [];
+
+    // Контроль приостановлен: 5 серых кубиков, пояснение — только в тултипе.
+    if (state.state === 'paused' || state.state === 'not_tracking') {
+      const cubes = [];
+      for (let i = 0; i < 5; i++) {
+        cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-paused', title: 'Контроль призупинено' });
+      }
+      return { cubes, status: null, date: null };
+    }
+
+    // Кривая сорвалась: 5 серых закрашенных кубиков.
+    // Текущая цель (0) акцентируется, остальные (1–4) — обычный серый;
+    // в тёмной теме акцент и фон меняются местами (см. CSS .mc-failed / .mc-failed-rest).
+    if (state.state === 'failed') {
+      const cubes = [];
+      for (let i = 0; i < 5; i++) {
+        cubes.push({
+          num: i,
+          cls: i === 0 ? 'mc-cube mc-cube-filled mc-failed' : 'mc-cube mc-cube-filled mc-failed-rest',
+          title: i === 0 ? 'Сорвалось: начни заново' : 'Ціль ' + (i + 1) + ': скинута'
+        });
+      }
+      return { cubes, status: null, date: null };
+    }
+
+    // closed / in_progress: рисуем кубики по фактическим целям.
+    // closed — все цели выполнены, поэтому кубики выйдут мятными/светло-зелёными.
     const startDate = state.start_date ? new Date(state.start_date) : null;
     const now = Date.now();
 

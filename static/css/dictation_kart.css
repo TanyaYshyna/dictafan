@@ -411,7 +411,8 @@ html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
 /* ---- Блок кубиков кривой забывания (цели 0–4) ----
    Скруглённые прямоугольники ~5мм x 2.5мм (~19px x 9.5px) с номером внутри.
    Кубики закрашены корпоративными цветами табло итогов; номер — цветом фона
-   карточки (эффект «дырки»). */
+   карточки (эффект «дырки»). Текст в блок не выводим — пояснения только в
+   атрибуте title у каждого кубика. */
 .short-memory-curve {
   --mc-hole: var(--bg-panel, #fff);
   display: inline-flex;
@@ -475,18 +476,34 @@ html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
   border: 1px solid var(--color-button-gray, #eeede8);
 }
 
-.short-memory-curve .mc-status {
-  font-size: 10px;
-  color: var(--text-muted, #9ca3af);
-  white-space: nowrap;
+/* Серый закрашенный — контроль приостановлен (paused/not_tracking) */
+.short-memory-curve .mc-cube-filled.mc-paused {
+  background: var(--color-button-gray, #eeede8);
+  border: 1px solid var(--color-button-gray, #eeede8);
 }
 
-.short-memory-curve .mc-status.mc-failed {
-  color: var(--color-button-text-pink, #802c35);
+/* Серая закрашенная группа — кривая сорвалась (failed).
+   Текущая цель (0) темнее, остальные (1–4) светлее;
+   в тёмной теме инверсия (см. переопределение ниже). */
+.short-memory-curve .mc-cube-filled.mc-failed {
+  background: var(--text-muted, #999999);
+  border: 1px solid var(--text-muted, #999999);
 }
 
-.short-memory-curve .mc-status.mc-crown {
-  color: var(--color-button-text-yellow, rgb(255, 198, 9));
+.short-memory-curve .mc-cube-filled.mc-failed-rest {
+  background: var(--color-button-gray, #eeede8);
+  border: 1px solid var(--color-button-gray, #eeede8);
+}
+
+/* Тёмная тема: для failed кубик 0 — светлее (ярче), кубики 1–4 — темнее */
+:root[data-theme="dark"] .short-memory-curve .mc-cube-filled.mc-failed {
+  background: var(--text-secondary, #a6adb5);
+  border: 1px solid var(--text-secondary, #a6adb5);
+}
+
+:root[data-theme="dark"] .short-memory-curve .mc-cube-filled.mc-failed-rest {
+  background: var(--bg-subtle, #20252a);
+  border: 1px solid var(--bg-subtle, #20252a);
 }
 
 .short-memory-curve .mc-date {
