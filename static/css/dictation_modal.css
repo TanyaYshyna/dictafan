@@ -495,6 +495,20 @@ html[dir="rtl"] #dictationModal .sentence-nav-bottom-inner {
   color: var(--color-button-text-gray);
 }
 
+/* Компактный кубик: жук и значение «ошибки / порог» должны помещаться в узкую колонку.
+   Уменьшаем зазор и отступы, чтобы «0 / 3» не обрезалось. */
+#dictationModal .table-progress .pp-bug-goal {
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 18px;
+}
+
+#dictationModal .table-progress .pp-bug-goal [data-lucide] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+}
+
 #dictationModal .table-progress .pp-perfect {
   background: var(--color-button-mint);
   color: var(--color-button-text-mint);

@@ -909,6 +909,7 @@ def api_get_dictation_meta(dictation_id):
             'updated_at': str(updated_at) if updated_at is not None else None,
             'cover_filename': dictation_data.get('cover_filename'),
             'grammar_description': dictation_data.get('grammar_description'),
+            'critical_error_count': dictation_data.get('critical_error_count'),
         })
     except Exception as e:
         current_app.logger.error(f"Ошибка при получении метаданных диктанта {dictation_id}: {e}", exc_info=True)

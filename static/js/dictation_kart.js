@@ -529,6 +529,9 @@ window.DictationKart = window.DictationKart || {
             grammar_description: grammarDescription,
             title,
             updated_at: serverUpdatedAt,
+            critical_error_count: (sentencesResp.critical_error_count !== undefined && sentencesResp.critical_error_count !== null)
+              ? Number(sentencesResp.critical_error_count)
+              : null,
             updatedAt,
           });
         }
@@ -604,6 +607,9 @@ window.DictationKart = window.DictationKart || {
               grammar_description: grammarDescription,
               title,
               updated_at: serverUpdatedAt,
+              critical_error_count: (sentencesResp.critical_error_count !== undefined && sentencesResp.critical_error_count !== null)
+                ? Number(sentencesResp.critical_error_count)
+                : null,
               updatedAt,
             });
           }

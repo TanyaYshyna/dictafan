@@ -5950,6 +5950,15 @@
           const meta = await metaResp.json();
           const serverUpdatedAt = meta && meta.success ? String(meta.updated_at || '') : '';
           const cachedUpdatedAt = cachedMeta && cachedMeta.updated_at ? String(cachedMeta.updated_at) : '';
+
+          // Порог критических ошибок берём из свежего /meta ответа всегда,
+          // даже если кеш предложений ещё актуален. Это покрывает старый кеш
+          // (записанный до появления critical_error_count в IDB) и prefetch-кеш
+          // из dictation_kart, где порог не сохранялся.
+          if (meta && meta.success && meta.critical_error_count !== undefined && meta.critical_error_count !== null) {
+            dictationModalState.criticalErrorCount = Number(meta.critical_error_count);
+          }
+
           if (serverUpdatedAt && cachedUpdatedAt !== serverUpdatedAt) {
             
             await fetchSentencesFromServerAndCache({ dictationId });
