@@ -2064,7 +2064,7 @@ window.DictationKart = window.DictationKart || {
             <div class="dictation-kart-book-row__side">
               <div class="dictation-kart-book-row__side-top">
                 <div class="short-dikt-block">
-                  <i data-lucide="file-stack"></i><span class="short-dikt-number">${dictationId}</span>
+                  <span class="short-dikt-number">${dictationId}</span>
                 </div>
                 <div class="short-sentences-count" title="Количество предложений">
                   <i data-lucide="layers"></i><span>${sentencesCount}</span>
