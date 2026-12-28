@@ -89,16 +89,42 @@
 
 .page-index .desk-card .short-meta-right {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   flex: 0 0 auto;
+}
+
+.page-index .desk-card .short-dikt-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted, #9ca3af);
+}
+
+.page-index .desk-card .short-dikt-number {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #9ca3af);
+  white-space: nowrap;
 }
 
 .page-index .desk-card .short-sentences-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  color: var(--text-muted, #9ca3af);
   white-space: nowrap;
+}
+
+.page-index .desk-card .short-sentences-count i {
+  width: 14px;
+  height: 14px;
+}
+
+.page-index .desk-card .short-lang-flags,
+.page-index .desk-card .short-level {
+  color: var(--text-muted, #9ca3af);
 }
 
 .page-index .desk-card .short-footer {

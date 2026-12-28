@@ -1982,6 +1982,9 @@ window.DictationKart = window.DictationKart || {
             <span class="short-level">${item.level || '—'}</span>
           </div>
           <div class="short-meta-right">
+            <div class="short-dikt-block">
+              <span class="short-dikt-number">${dictationIdFormatted}</span>
+            </div>
             <div class="short-sentences-count" title="Количество предложений">
               <i data-lucide="layers"></i><span>${sentencesCount}</span>
             </div>
@@ -1995,7 +1998,6 @@ window.DictationKart = window.DictationKart || {
         <div class="short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
 
         <div class="short-footer">
-          <div class="short-dikt-number">${dictationIdFormatted}</div>
           ${menu}
         </div>
       </div>
@@ -2605,6 +2607,31 @@ window.DictationKart = window.DictationKart || {
     return [0, 1, 3, 10, 40];
   },
 
+  // Плановая дата цели i от startDate в миллисекундах.
+  // Зеркалит логику бэкенда _plan_datetime:
+  //   цель 0 — момент усвоения;
+  //   цель 1 — следующий день, но не раньше +12 часов;
+  //   цели 2–4 — начало соответствующего дня (00:00).
+  _planCurveMs(startDate, i, offsets) {
+    if (i === 0) return startDate.getTime();
+    if (i === 1) {
+      const plus12h = startDate.getTime() + 12 * 3600000;
+      const nextDayStart = new Date(
+        startDate.getFullYear(),
+        startDate.getMonth(),
+        startDate.getDate() + 1,
+        0, 0, 0, 0
+      ).getTime();
+      return Math.max(nextDayStart, plus12h);
+    }
+    return new Date(
+      startDate.getFullYear(),
+      startDate.getMonth(),
+      startDate.getDate() + offsets[i],
+      0, 0, 0, 0
+    ).getTime();
+  },
+
   _computeCurveDisplay(state) {
     if (!state) return null;
 
@@ -2617,7 +2644,7 @@ window.DictationKart = window.DictationKart || {
       for (let i = 0; i < 5; i++) {
         cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-paused', title: 'Контроль призупинено' });
       }
-      return { cubes, status: null, date: null };
+      return { cubes, status: null, date: null, firstUnachieved: -1 };
     }
 
     // Кривая сорвалась: 5 серых закрашенных кубиков.
@@ -2632,7 +2659,7 @@ window.DictationKart = window.DictationKart || {
           title: i === 0 ? 'Сорвалось: начни заново' : 'Ціль ' + (i + 1) + ': скинута'
         });
       }
-      return { cubes, status: null, date: null };
+      return { cubes, status: null, date: null, firstUnachieved: -1 };
     }
 
     // closed / in_progress: рисуем кубики по фактическим целям.
@@ -2666,7 +2693,7 @@ window.DictationKart = window.DictationKart || {
       }
 
       if (i === firstUnachieved && startDate && !isNaN(startDate.getTime())) {
-        const plan = startDate.getTime() + offsets[i] * 86400000;
+        const plan = this._planCurveMs(startDate, i, offsets);
         nextDate = new Date(plan);
         if (now >= plan) {
           cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-due', title: 'Ціль ' + (i + 1) + ': час пройти' });
@@ -2679,30 +2706,41 @@ window.DictationKart = window.DictationKart || {
       cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-ahead', title: 'Ціль ' + (i + 1) + ': ще попереду' });
     }
 
-    return { cubes, status: null, date: nextDate };
+    return { cubes, status: null, date: nextDate, firstUnachieved };
   },
 
-  _formatCurveDate(date) {
+  _formatCurveDate(date, withTime = true) {
     if (!date) return '';
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
+    const base = dd + '.' + mm + '.' + date.getFullYear();
+    if (withTime === false) return base;
     const hh = String(date.getHours()).padStart(2, '0');
     const mi = String(date.getMinutes()).padStart(2, '0');
-    // Европейский формат: 29.12.2026 12-00
-    return dd + '.' + mm + '.' + date.getFullYear() + ' ' + hh + '-' + mi;
+    // Европейский формат со временем: 29.12.2026 12-00 (без времени: 29.12.2026)
+    return base + ' ' + hh + '-' + mi;
   },
 
-  _renderMemoryCurveHtml(state) {
+  _renderMemoryCurveHtml(state, opts) {
     const d = this._computeCurveDisplay(state);
     if (!d) return '';
-    const date = d.date ? '<span class="mc-date">' + this._formatCurveDate(d.date) + '</span>' : '';
+    const compact = !!(opts && opts.mode === 'compact');
+    // Время показываем только для цели 1 (розовой/жёлтой); цели 2–4 — начало дня.
+    const withTime = d.firstUnachieved === 1;
     if (d.status) {
-      return '<span class="' + d.status.cls + '" title="' + _escapeHtml(d.status.text) + '">' + _escapeHtml(d.status.text) + '</span>' + date;
+      return '<span class="' + d.status.cls + '" title="' + _escapeHtml(d.status.text) + '">' + _escapeHtml(d.status.text) + '</span>';
     }
-    const cubes = d.cubes
+    let cubes = d.cubes;
+    // Компактный режим (карточка диктанта на столе): для цели 1 оставляем только
+    // два кубика (0 и 1), чтобы дата со временем поместилась в карточку.
+    if (compact && d.firstUnachieved === 1 && cubes.length > 2) {
+      cubes = cubes.slice(0, 2);
+    }
+    const date = d.date ? '<span class="mc-date">' + this._formatCurveDate(d.date, withTime) + '</span>' : '';
+    const cubesHtml = cubes
       .map((c) => '<span class="' + c.cls + '" title="' + _escapeHtml(c.title) + '">' + c.num + '</span>')
       .join('');
-    return '<span class="mc-cubes">' + cubes + '</span>' + date;
+    return '<span class="mc-cubes">' + cubesHtml + '</span>' + date;
   },
 
   _refreshMemoryToggleButton(cardEl, state) {
@@ -2721,7 +2759,9 @@ window.DictationKart = window.DictationKart || {
     if (!cardEl) return;
     const slot = cardEl.querySelector('[data-slot="memoryCurve"]');
     if (!slot) return;
-    const html = this._renderMemoryCurveHtml(state);
+    // Карточка стола узкая → компактный режим; карточка книги широкая → полный.
+    const compact = !!(cardEl.classList && cardEl.classList.contains('desk-card'));
+    const html = this._renderMemoryCurveHtml(state, { mode: compact ? 'compact' : 'full' });
     if (html) {
       slot.innerHTML = html;
       slot.style.display = '';
@@ -2847,9 +2887,17 @@ try {
       const dictationId = detail.dictationId ? Number(detail.dictationId) : null;
       const directCount = (detail.isFull && detail.count != null) ? Number(detail.count) : null;
 
-      // Быстрый путь: count уже посчитан — обновляем только медальку, без сети.
+      // Быстрый путь: count уже посчитан — медальку обновляем мгновенно (без сети),
+      // но кубики кривой всё равно перезапрашиваем с сервера (иначе устареют).
       if (dictationId && directCount != null && directCount >= 0 && typeof window.DictationKart.updateCardMedal === 'function') {
         window.DictationKart.updateCardMedal(dictationId, directCount);
+        setTimeout(() => {
+          try {
+            if (typeof window.DictationKart.refreshCardMemoryCurve === 'function') {
+              window.DictationKart.refreshCardMemoryCurve(dictationId);
+            }
+          } catch (e) {}
+        }, 600);
         return;
       }
 

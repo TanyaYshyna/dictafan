@@ -216,8 +216,22 @@ def list_states_for_user(user_id: int) -> list[dict]:
 
 
 def _plan_datetime(start_date: datetime, goal: int) -> datetime:
-    """Плановая дата цели goal от start_date (без проверки ≥12ч)."""
-    return start_date + timedelta(days=CUMULATIVE_OFFSETS[goal])
+    """Плановая дата цели goal от start_date.
+
+    Цель 0 — момент усвоения (start_date).
+    Цель 1 — следующий день, но не раньше чем +12 часов от цели 0.
+    Цели 2–4 — начало соответствующего дня (время всегда 00:00).
+    """
+    if goal == 0:
+        return start_date
+    if goal == 1:
+        next_day_start = (start_date + timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        plus_12h = start_date + timedelta(hours=12)
+        return max(next_day_start, plus_12h)
+    day = start_date + timedelta(days=CUMULATIVE_OFFSETS[goal])
+    return day.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _next_goal_index(row: dict) -> int:
