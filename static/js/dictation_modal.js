@@ -242,6 +242,65 @@
       .replaceAll("'", '&#39;');
   }
 
+  // ---------------------------------------------------------------------------
+  // Менеджер блока кубиков кривой забывания в табло модалки диктанта.
+  // Использует общий рендер из window.DictationKart (_renderMemoryCurveHtml),
+  // чтобы визуал был идентичен карточкам на столе / в списке книги / плане.
+  // ---------------------------------------------------------------------------
+
+  function getModalMemoryCurveSlot() {
+    return document.getElementById('dictationMemoryCurve');
+  }
+
+  function renderModalMemoryCurve(state) {
+    const slot = getModalMemoryCurveSlot();
+    if (!slot) return;
+    const kart = window.DictationKart;
+    let html = '';
+    if (kart && typeof kart._renderMemoryCurveHtml === 'function') {
+      html = kart._renderMemoryCurveHtml(state);
+    } else if (state) {
+      // Фолбэк без DictationKart: просто показываем пустой контейнер.
+      html = '';
+    }
+    if (html) {
+      slot.innerHTML = html;
+      slot.style.display = '';
+      if (kart && typeof kart._renderLucide === 'function') {
+        try { kart._renderLucide(slot); } catch (e) {}
+      }
+    } else {
+      slot.innerHTML = '';
+      slot.style.display = 'none';
+    }
+  }
+
+  async function loadModalMemoryCurve() {
+    const slot = getModalMemoryCurveSlot();
+    if (slot) {
+      slot.innerHTML = '';
+      slot.style.display = 'none';
+    }
+    const dictationId = getCurrentDictationIdForDb();
+    if (!dictationId) return;
+    try {
+      const token = window.UM?.token || localStorage.getItem('jwt_token');
+      if (!token) return;
+      const resp = await fetch('/api/memory_curve/' + encodeURIComponent(String(dictationId)), {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+        },
+      });
+      if (resp && resp.ok) {
+        const data = await resp.json().catch(() => null);
+        renderModalMemoryCurve(data && data.state ? data.state : null);
+      }
+    } catch (e) {
+    }
+  }
+
   function dictationT(key, fallback, params) {
     try {
       if (!window.I18n || typeof window.I18n.t !== 'function') return fallback;
@@ -9437,6 +9496,13 @@
             console.error('[DM:open] ошибка в loadCompletionCount:', eCc);
           }
 
+          // Загружаем и рендерим кубики кривой забывания над бегунком
+          try {
+            await loadModalMemoryCurve();
+          } catch (eMc) {
+            console.error('[DM:open] ошибка в loadModalMemoryCurve:', eMc);
+          }
+
           // Предзагружаем мультфильм будущей победы параллельным процессом.
           // Номер будущей победы уже известен: текущий completionCount + 1
           // (showCompletionModal инкрементит счётчик перед показом окна).
@@ -9889,6 +9955,21 @@
     bindUserAudioButtons();
     bindDictationVolumeControl();
     updateUserAudioButtonsFromState();
+
+    // После завершения диктанта сервер обрабатывает полное завершение
+    // (process_full_completion) чуть позже outbox-флеша — обновляем кубики
+    // кривой забывания в табло с небольшой задержкой.
+    try {
+      if (!window.__dictationModalMemoryCurveBound) {
+        window.__dictationModalMemoryCurveBound = true;
+        document.addEventListener('dictation-completed', () => {
+          setTimeout(() => {
+            try { loadModalMemoryCurve(); } catch (e) {}
+          }, 600);
+        });
+      }
+    } catch (e) {
+    }
   }
 
   try {

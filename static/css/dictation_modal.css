@@ -193,6 +193,13 @@
   }
 }
 
+/* Кубики кривой забывания над бегунком: фон модалки белый (bg-surface),
+   а не бежевый (bg-panel) как у карточек — перенастраиваем «дырку» под цвет
+   фона модалки, чтобы номер внутри кубика сливался с фоном. */
+#dictationModal .dictation-memory-curve.short-memory-curve {
+  --mc-hole: var(--bg-surface, #ffffff);
+}
+
 /* Прогресс-бар выполнения заданий диктанта */
 #dictationModal .dictation-task-progress {
   display: flex;

@@ -2587,10 +2587,16 @@ window.DictationKart = window.DictationKart || {
   },
 
   // ---------------------------------------------------------------------------
-  // Блок кружков кривой забывания (цели 0–4) на карточке.
-  // Состояния: done(0 ошибок) → circle-dot; done(ошибки<порога) → circle;
-  // наступила цель → circle-dashed (красная); ещё не время → circle-dashed (серая);
-  // not_tracking → circle-pause; все цели → crown.
+  // Блок кубиков кривой забывания (цели 0–4) на карточке.
+  // Визуал: скруглённые прямоугольники ~5мм x 2.5мм с номером внутри (0–4).
+  // Состояния (корпоративные цвета табло итогов):
+  //   мятный закрашенный      — цель выполнена идеально (0 ошибок);
+  //   светло-зелёный закраш.  — цель выполнена (есть 1+ ошибок);
+  //   жёлтый закрашенный      — можно идти делать цель N (время забывания пришло);
+  //   розовый закрашенный     — время по кривой забывания ещё не пришло;
+  //   серый закрашенный       — эти этапы ещё впереди.
+  // Число внутри — цветом фона (эффект «дырки»).
+  // not_tracking/paused → текст-статус; failed → текст-статус; closed → текст-статус.
   // ---------------------------------------------------------------------------
 
   _memoryCurveOffsets() {
@@ -2600,13 +2606,13 @@ window.DictationKart = window.DictationKart || {
   _computeCurveDisplay(state) {
     if (!state) return null;
     if (state.state === 'paused' || state.state === 'not_tracking') {
-      return { icons: [{ icon: 'circle-pause', cls: 'mc-pause', title: 'Контроль призупинено' }], date: null, numbered: false };
+      return { cubes: [], status: { cls: 'mc-status', text: 'Контроль призупинено' }, date: null };
     }
     if (state.state === 'failed') {
-      return { icons: [{ icon: 'circle-dashed', cls: 'mc-failed', title: 'Сорвалось: начни заново' }], date: null, numbered: false };
+      return { cubes: [], status: { cls: 'mc-status mc-failed', text: 'Сорвалось: начни заново' }, date: null };
     }
     if (state.state === 'closed') {
-      return { icons: [{ icon: 'crown', cls: 'mc-crown', title: 'Всі цілі виконані' }], date: null, numbered: false };
+      return { cubes: [], status: { cls: 'mc-status mc-crown', text: 'Всі цілі виконані' }, date: null };
     }
 
     const offsets = this._memoryCurveOffsets();
@@ -2623,18 +2629,19 @@ window.DictationKart = window.DictationKart || {
       }
     }
 
-    const icons = [];
+    const cubes = [];
     let nextDate = null;
     for (let i = 0; i < 5; i++) {
       const g = goals[i];
       const done = !!(g && g.result_datetime != null);
       if (done) {
-        // Первая цель (0) — зелёный кружок потолще, остальные выполненные — обычные зелёные.
-        if (i === 0) {
-          icons.push({ icon: 'circle-dot', cls: 'mc-done mc-first', stroke: 2.6, title: 'Ціль 1: виконана' });
-        } else {
-          icons.push({ icon: 'circle', cls: 'mc-done', title: 'Ціль ' + (i + 1) + ': виконана' });
-        }
+        // Цель выполнена: 0 ошибок — мятный закрашенный, иначе светло-зелёный закрашенный.
+        const perfect = Number(g && g.result) === 0;
+        cubes.push({
+          num: i,
+          cls: perfect ? 'mc-cube mc-cube-filled mc-done-perfect' : 'mc-cube mc-cube-filled mc-done-errors',
+          title: perfect ? 'Ціль ' + (i + 1) + ': виконана ідеально' : 'Ціль ' + (i + 1) + ': виконана з помилками'
+        });
         continue;
       }
 
@@ -2642,17 +2649,17 @@ window.DictationKart = window.DictationKart || {
         const plan = startDate.getTime() + offsets[i] * 86400000;
         nextDate = new Date(plan);
         if (now >= plan) {
-          icons.push({ icon: 'circle-dashed', cls: 'mc-due', title: 'Ціль ' + (i + 1) + ': час пройти' });
+          cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-due', title: 'Ціль ' + (i + 1) + ': час пройти' });
         } else {
-          icons.push({ icon: 'circle-dashed', cls: 'mc-next', title: 'Ціль ' + (i + 1) + ': наступна' });
+          cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-wait', title: 'Ціль ' + (i + 1) + ': ще не час' });
         }
         continue;
       }
 
-      icons.push({ icon: 'circle-dashed', cls: 'mc-later', title: 'Ціль ' + (i + 1) + ': ще не час' });
+      cubes.push({ num: i, cls: 'mc-cube mc-cube-filled mc-ahead', title: 'Ціль ' + (i + 1) + ': ще попереду' });
     }
 
-    return { icons, date: nextDate, numbered: true };
+    return { cubes, status: null, date: nextDate };
   },
 
   _formatCurveDate(date) {
@@ -2665,20 +2672,14 @@ window.DictationKart = window.DictationKart || {
   _renderMemoryCurveHtml(state) {
     const d = this._computeCurveDisplay(state);
     if (!d) return '';
-    const icons = d.icons
-      .map((c) => {
-        const stroke = c.stroke ? ' stroke-width="' + c.stroke + '"' : '';
-        return '<i data-lucide="' + c.icon + '" class="mc-circle ' + c.cls + '" title="' + _escapeHtml(c.title) + '"' + stroke + '></i>';
-      })
-      .join('');
     const date = d.date ? '<span class="mc-date">' + this._formatCurveDate(d.date) + '</span>' : '';
-    if (!d.numbered) return icons + date;
-
-    const nums = '<span class="mc-nums">' +
-      [1, 2, 3, 4, 5].map((n) => '<span class="mc-num">' + n + '</span>').join('') +
-      '</span>';
-    const circles = '<span class="mc-circles">' + icons + date + '</span>';
-    return nums + circles;
+    if (d.status) {
+      return '<span class="' + d.status.cls + '" title="' + _escapeHtml(d.status.text) + '">' + _escapeHtml(d.status.text) + '</span>' + date;
+    }
+    const cubes = d.cubes
+      .map((c) => '<span class="' + c.cls + '" title="' + _escapeHtml(c.title) + '">' + c.num + '</span>')
+      .join('');
+    return '<span class="mc-cubes">' + cubes + '</span>' + date;
   },
 
   _refreshMemoryToggleButton(cardEl, state) {
@@ -2840,7 +2841,7 @@ try {
           }
         } catch (e) {}
         try {
-          // Обновляем блок кружков кривой запоминания для этого диктанта.
+          // Обновляем блок кубиков кривой запоминания для этого диктанта.
           if (typeof window.DictationKart.refreshCardMemoryCurve === 'function') {
             if (dictationId) {
               window.DictationKart.refreshCardMemoryCurve(dictationId);

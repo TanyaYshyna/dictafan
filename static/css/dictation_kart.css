@@ -408,77 +408,85 @@ html[dir="rtl"] .page-index .short-card.dictation-kart.desk-card {
   direction: ltr;
 }
 
-/* ---- Блок кружков кривой забывания (цели 1–5) ----
-   Два ряда: сверху номера "1 2 3 4 5", снизу кружки.
-   Первый кружок — зелёный потолще, следующий (ещё не пройденный) —
-   жёлтый/красный пунктир, остальные — серый пунктир. */
+/* ---- Блок кубиков кривой забывания (цели 0–4) ----
+   Скруглённые прямоугольники ~5мм x 2.5мм (~19px x 9.5px) с номером внутри.
+   Кубики закрашены корпоративными цветами табло итогов; номер — цветом фона
+   карточки (эффект «дырки»). */
 .short-memory-curve {
+  --mc-hole: var(--bg-panel, #fff);
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
   font-size: 12px;
   line-height: 1;
-}
-
-.short-memory-curve .mc-nums {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.short-memory-curve .mc-num {
-  width: 13px;
-  text-align: center;
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--text-muted, #9ca3af);
-  line-height: 1;
-}
-
-.short-memory-curve .mc-circles {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   flex-wrap: nowrap;
 }
 
-.short-memory-curve .mc-circle {
-  width: 13px;
-  height: 13px;
+.short-memory-curve .mc-cubes {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.short-memory-curve .mc-cube {
+  width: 19px;
+  height: 9.5px;
   flex: 0 0 auto;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--mc-hole);
+  box-sizing: border-box;
 }
 
-.short-memory-curve .mc-done {
-  color: var(--color-success, #22c55e);
+/* Мятный закрашенный — цель выполнена идеально (0 ошибок) */
+.short-memory-curve .mc-cube-filled.mc-done-perfect {
+  background: var(--color-button-mint, #aae7e4);
+  border: 1px solid var(--color-button-mint, #aae7e4);
 }
 
-.short-memory-curve .mc-first {
-  stroke-width: 2.6;
+/* Светло-зелёный закрашенный — цель выполнена (1+ ошибок) */
+.short-memory-curve .mc-cube-filled.mc-done-errors {
+  background: var(--color-button-lightgreen, #bbf1ca);
+  border: 1px solid var(--color-button-lightgreen, #bbf1ca);
 }
 
-.short-memory-curve .mc-due {
-  color: var(--text-error, #ef4444);
+/* Жёлтый закрашенный — можно идти делать цель (время забывания пришло) */
+.short-memory-curve .mc-cube-filled.mc-due {
+  background: var(--color-button-yellow, rgb(252, 235, 163));
+  border: 1px solid var(--color-button-yellow, rgb(252, 235, 163));
 }
 
-.short-memory-curve .mc-next {
-  color: #f59e0b;
+/* Розовый закрашенный — время по кривой ещё не пришло */
+.short-memory-curve .mc-cube-filled.mc-wait {
+  background: var(--color-button-pink, #f5c0ca);
+  border: 1px solid var(--color-button-pink, #f5c0ca);
 }
 
-.short-memory-curve .mc-later {
+/* Серый закрашенный — этапы ещё впереди */
+.short-memory-curve .mc-cube-filled.mc-ahead {
+  background: var(--color-button-gray, #eeede8);
+  border: 1px solid var(--color-button-gray, #eeede8);
+}
+
+.short-memory-curve .mc-status {
+  font-size: 10px;
   color: var(--text-muted, #9ca3af);
+  white-space: nowrap;
 }
 
-.short-memory-curve .mc-pause {
-  color: var(--text-muted, #9ca3af);
+.short-memory-curve .mc-status.mc-failed {
+  color: var(--color-button-text-pink, #802c35);
 }
 
-.short-memory-curve .mc-failed {
-  color: var(--text-error, #ef4444);
-}
-
-.short-memory-curve .mc-crown {
-  color: #f59e0b;
+.short-memory-curve .mc-status.mc-crown {
+  color: var(--color-button-text-yellow, rgb(255, 198, 9));
 }
 
 .short-memory-curve .mc-date {
