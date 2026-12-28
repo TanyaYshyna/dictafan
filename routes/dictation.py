@@ -856,6 +856,7 @@ def api_get_dictation_sentences_simple(dictation_id):
         author_materials_url = None
         grammar_description = None
         updated_at = None
+        critical_error_count = None
         try:
             dictation_data = get_dictation_by_id(dictation_id)
             if dictation_data:
@@ -867,6 +868,8 @@ def api_get_dictation_sentences_simple(dictation_id):
                 updated_at = dictation_data.get('updated_at')
                 if updated_at is not None:
                     updated_at = str(updated_at)
+                # Порог критических ошибок кривой забывания (None — колонка отсутствует / не задана)
+                critical_error_count = dictation_data.get('critical_error_count')
         except Exception:
             pass
         
@@ -879,6 +882,7 @@ def api_get_dictation_sentences_simple(dictation_id):
             'author_materials_url': author_materials_url,
             'grammar_description': grammar_description,
             'updated_at': updated_at,
+            'critical_error_count': critical_error_count,
         })
         
     except Exception as e:

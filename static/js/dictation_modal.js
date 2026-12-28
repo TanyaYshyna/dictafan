@@ -50,6 +50,8 @@
     coverUrl: '',
     // Описание грамматики (HTML с whitelist b/i/u/span), из кеша/сервера
     grammarDescription: '',
+    // Критический порог ошибок (critical_error_count) — из кеша/сервера
+    criticalErrorCount: null,
     // Инстанс languageSelector для флагов в шапке
     _headerLangPairSelector: null,
     // Начальный язык перевода, вычисленный в renderModalLangPair (применяется к сессии после её создания)
@@ -4009,6 +4011,9 @@
         const p = getProgressPanelInstance();
         if (p && typeof p.update === 'function') {
           const acc = charsTotal > 0 ? Math.max(0, Math.min(100, (1 - (mistakesTotal / charsTotal)) * 100)) : 100;
+          const criticalErrors = (dictationModalState && typeof dictationModalState.criticalErrorCount === 'number' && Number.isFinite(dictationModalState.criticalErrorCount))
+            ? dictationModalState.criticalErrorCount
+            : (Number(dictationModalState && dictationModalState.criticalErrorCount) || 0);
           p.update({
             perfect,
             corrected,
@@ -4016,6 +4021,7 @@
             errors: mistakesTotal,
             chars: charsTotal,
             accuracyPct: acc,
+            criticalErrors,
             moneyEarned,
           });
         }
@@ -5781,6 +5787,9 @@
         grammar_description: cached && cached.grammar_description ? String(cached.grammar_description) : null,
         title: cached && cached.title ? String(cached.title) : null,
         updated_at: cached && cached.updated_at ? String(cached.updated_at) : null,
+        critical_error_count: cached && cached.critical_error_count !== undefined && cached.critical_error_count !== null
+          ? Number(cached.critical_error_count)
+          : null,
       };
     } catch (e) {
       return null;
@@ -5843,6 +5852,9 @@
         grammar_description: (data && data.grammar_description) ? String(data.grammar_description) : null,
         title: (data && data.title) ? String(data.title) : null,
         updated_at: (data && data.updated_at) ? String(data.updated_at) : null,
+        critical_error_count: (data && data.critical_error_count !== undefined && data.critical_error_count !== null)
+          ? Number(data.critical_error_count)
+          : null,
         updatedAt: Date.now(),
       });
     }
@@ -5901,6 +5913,9 @@
     // чтобы диктант открывался офлайн с теми же метаданными, что и онлайн.
     try {
       if (cachedMeta) {
+        if (cachedMeta.critical_error_count !== undefined && cachedMeta.critical_error_count !== null) {
+          dictationModalState.criticalErrorCount = Number(cachedMeta.critical_error_count);
+        }
         if (cachedMeta.grammar_description && !dictationModalState.grammarDescription) {
           _applyGrammarDescription(String(cachedMeta.grammar_description));
         }
@@ -5941,6 +5956,9 @@
             const freshMeta = await loadSentencesFromIndexedDb({ dictationId });
             sentences = freshMeta && Array.isArray(freshMeta.sentences) ? freshMeta.sentences : sentences;
             if (freshMeta) {
+              if (freshMeta.critical_error_count !== undefined && freshMeta.critical_error_count !== null) {
+                dictationModalState.criticalErrorCount = Number(freshMeta.critical_error_count);
+              }
               if (freshMeta.grammar_description) {
                 _applyGrammarDescription(String(freshMeta.grammar_description));
               }
@@ -6016,6 +6034,12 @@
 
       const freshMeta = await loadSentencesFromIndexedDb({ dictationId });
       sentences = freshMeta && Array.isArray(freshMeta.sentences) ? freshMeta.sentences : null;
+      try {
+        if (freshMeta && freshMeta.critical_error_count !== undefined && freshMeta.critical_error_count !== null) {
+          dictationModalState.criticalErrorCount = Number(freshMeta.critical_error_count);
+        }
+      } catch (eCrit) {
+      }
       try {
         if (window.DesktopLoadingModal && typeof window.DesktopLoadingModal.hide === 'function') {
           window.DesktopLoadingModal.hide();
@@ -6670,6 +6694,7 @@
 
       // Сбрасываем описание грамматики, чтобы оно не «протекало» между диктантами.
       // Актуальное значение придёт из кеша/сервера в ensureDictationContentLoadedToRuntime.
+      dictationModalState.criticalErrorCount = null;
       try {
         dictationModalState.grammarDescription = '';
         const gBtn = document.getElementById('dictationGrammarInfoBtn');

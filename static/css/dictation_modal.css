@@ -483,6 +483,18 @@ html[dir="rtl"] #dictationModal .sentence-nav-bottom-inner {
   color: var(--color-button-text-gray);
 }
 
+/* Кубик «Ошибки / Критический порог ошибок» — желтый, пока есть шанс на победу */
+#dictationModal .table-progress .pp-bug-goal {
+  background: var(--color-button-yellow);
+  color: var(--color-button-text-yellow);
+}
+
+/* Порог превышен — проигрыш, кубик серый */
+#dictationModal .table-progress .pp-bug-goal.is-failed {
+  background: var(--color-button-gray);
+  color: var(--color-button-text-gray);
+}
+
 #dictationModal .table-progress .pp-perfect {
   background: var(--color-button-mint);
   color: var(--color-button-text-mint);

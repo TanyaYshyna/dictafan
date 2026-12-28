@@ -37,6 +37,7 @@ class ProgressPanel {
             errors: 0,
             chars: 0,
             accuracyPct: 100,
+            criticalErrors: 0, // критический порог ошибок для достижения цели
             moneyEarned: 0,
             moneySpent: 0,
             perfect: 0,
@@ -115,9 +116,9 @@ class ProgressPanel {
                         </button>
                     </td>
                     <td>
-                        <button id="btn-${prefix}count-accuracy" class="pp-total" disabled title="Точность набора">
+                        <button id="btn-${prefix}count-accuracy" class="pp-bug-goal" disabled title="Ошибки / Критический порог ошибок">
                             <i data-lucide="bug"></i>
-                            <span id="${prefix}count-accuracy">100.00%</span>
+                            <span id="${prefix}count-accuracy">0 / 0</span>
                         </button>
                     </td>
                     <td>
@@ -666,9 +667,9 @@ class ProgressPanel {
             this.elements.errors.textContent = `${e} / ${c}`;
         }
         if (this.elements.accuracy) {
-            const pct = Number(this.stats.accuracyPct);
-            const v = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
-            this.elements.accuracy.textContent = (v === 100 ? '100%' : `${v.toFixed(2)}%`);
+            const e = safe(this.stats.errors);
+            const crit = safe(this.stats.criticalErrors);
+            this.elements.accuracy.textContent = `${e} / ${crit}`;
         }
         if (this.elements.money) {
             const earned = safe(this.stats.moneyEarned);
@@ -691,9 +692,9 @@ class ProgressPanel {
             this.elements.modalErrors.textContent = `${e} / ${c}`;
         }
         if (this.elements.modalAccuracy) {
-            const pct = Number(this.stats.accuracyPct);
-            const v = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
-            this.elements.modalAccuracy.textContent = (v === 100 ? '100%' : `${v.toFixed(2)}%`);
+            const e = safe(this.stats.errors);
+            const crit = safe(this.stats.criticalErrors);
+            this.elements.modalAccuracy.textContent = `${e} / ${crit}`;
         }
         if (this.elements.modalMoney) {
             const earned = safe(this.stats.moneyEarned);
@@ -703,6 +704,9 @@ class ProgressPanel {
         // Обновляем иконку микрофона в панели прогресса
         // Если stats.audio > 0 — mic, иначе mic-off
         this._updateAudioIcon();
+
+        // Обновляем цвет кубика «Ошибки / Критический порог ошибок»
+        this._updateBugGoalColor();
 
         // Обновляем таймер
         this.updateTimer();
@@ -747,6 +751,29 @@ class ProgressPanel {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();
             }
+        } catch (e) {
+        }
+    }
+
+    /**
+     * Обновить цвет кубика «Ошибки / Критический порог ошибок».
+     * Пока errors <= criticalErrors — есть шанс победить (желтый), иначе — проигрыш (серый).
+     */
+    _updateBugGoalColor() {
+        try {
+            const errors = Number(this.stats.errors) || 0;
+            const critical = Number(this.stats.criticalErrors) || 0;
+            // Если критический порог не задан (0) — считаем, что цель недостижима,
+            // поэтому кубик серый (is-failed). При 0 ошибок и пороге 0 — тоже серый.
+            const failed = critical <= 0 || errors > critical;
+
+            const btnIds = ['btn-count-accuracy', 'btn-modal-count-accuracy'];
+            btnIds.forEach((btnId) => {
+                const btn = document.getElementById(btnId);
+                if (btn) {
+                    btn.classList.toggle('is-failed', failed);
+                }
+            });
         } catch (e) {
         }
     }
