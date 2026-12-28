@@ -95,7 +95,7 @@
             </div>
             <div class="dictation-top-progress-wrap">
               <!-- Кубики кривой забывания (цели 0–4) над бегунком -->
-              <div id="dictationMemoryCurve" class="dictation-memory-curve short-memory-curve" data-slot="memoryCurve" style="display:none;"></div>
+              <div id="dictationMemoryCurve" class="dictation-memory-curve short-memory-curve" data-slot="memoryCurve" data-memory-curve-slot="1" style="display:none;"></div>
               <!-- Контейнер для рендера прогресс-панели (страница) -->
               <div id="progressPanelContainer" class="progress-panel-modal-r"></div>
               <div id="dictationTaskProgress" class="dictation-task-progress" aria-hidden="true">
@@ -292,6 +292,8 @@
               </button>
             </div>
           </div>
+          <!-- Кубики кривой забывания (цели 0–4) над панелью итогов в окне выбора предложений -->
+          <div id="startModalMemoryCurve" class="dictation-memory-curve short-memory-curve" data-memory-curve-slot="1" style="display:none;"></div>
           <div id="progressPanelModalContainer" class="progress-panel-modal-r"></div>
         </div>
       </div>
@@ -551,6 +553,8 @@
           <h2 id="completionTitle">{{ t('dictation.completion_modal.title') }}</h2>
         </div>
         <p id="completionMessage" class="completion-message">{{ t('dictation.completion_modal.message') }}</p>
+        <!-- Кубики кривой забывания: где юзер на прямой Эббингауза после завершения -->
+        <div id="completionMemoryCurve" class="dictation-memory-curve short-memory-curve" data-memory-curve-slot="1" style="display:none;"></div>
         <div class="completion-buttons">
           <button id="completionResultsBtn" class="completion-transparent-btn" title="{{ t('dictation.completion_modal.results') }}">
             <i data-lucide="list-check"></i>

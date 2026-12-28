@@ -200,6 +200,17 @@
   --mc-hole: var(--bg-surface, #ffffff);
 }
 
+/* Кубики кривой в окне выбора предложений: отделяем от панели итогов снизу. */
+#dictationModal #startModalMemoryCurve.dictation-memory-curve {
+  margin-bottom: 10px;
+  justify-content: flex-start;
+}
+
+/* Кубики кривой в окне победы: центрируем под сообщением. */
+#dictationModal #completionMemoryCurve.dictation-memory-curve {
+  justify-content: center;
+}
+
 /* Прогресс-бар выполнения заданий диктанта */
 #dictationModal .dictation-task-progress {
   display: flex;

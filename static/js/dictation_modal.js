@@ -248,39 +248,40 @@
   // чтобы визуал был идентичен карточкам на столе / в списке книги / плане.
   // ---------------------------------------------------------------------------
 
-  function getModalMemoryCurveSlot() {
-    return document.getElementById('dictationMemoryCurve');
+  function getModalMemoryCurveSlots() {
+    const root = document.getElementById('dictationModal');
+    if (!root) return [];
+    return Array.prototype.slice.call(root.querySelectorAll('[data-memory-curve-slot]'));
   }
 
   function renderModalMemoryCurve(state) {
-    const slot = getModalMemoryCurveSlot();
-    if (!slot) return;
+    const slots = getModalMemoryCurveSlots();
+    if (!slots.length) return;
     const kart = window.DictationKart;
     let html = '';
     if (kart && typeof kart._renderMemoryCurveHtml === 'function') {
       html = kart._renderMemoryCurveHtml(state);
-    } else if (state) {
-      // Фолбэк без DictationKart: просто показываем пустой контейнер.
-      html = '';
     }
-    if (html) {
-      slot.innerHTML = html;
-      slot.style.display = '';
-      if (kart && typeof kart._renderLucide === 'function') {
-        try { kart._renderLucide(slot); } catch (e) {}
+    slots.forEach(function (slot) {
+      if (html) {
+        slot.innerHTML = html;
+        slot.style.display = '';
+        if (kart && typeof kart._renderLucide === 'function') {
+          try { kart._renderLucide(slot); } catch (e) {}
+        }
+      } else {
+        slot.innerHTML = '';
+        slot.style.display = 'none';
       }
-    } else {
-      slot.innerHTML = '';
-      slot.style.display = 'none';
-    }
+    });
   }
 
   async function loadModalMemoryCurve() {
-    const slot = getModalMemoryCurveSlot();
-    if (slot) {
+    const slots = getModalMemoryCurveSlots();
+    slots.forEach(function (slot) {
       slot.innerHTML = '';
       slot.style.display = 'none';
-    }
+    });
     const dictationId = getCurrentDictationIdForDb();
     if (!dictationId) return;
     try {
@@ -1315,6 +1316,9 @@
       renderLucide(completionModal);
     } catch (e4) {
     }
+
+    // Кубики кривой забывания: показываем пользователю, где он на прямой Эббингауза
+    loadModalMemoryCurve();
 
     try {
       const resultsBtn = document.getElementById('completionResultsBtn');
@@ -6933,6 +6937,9 @@
       startModal.style.display = 'flex';
       
       renderLucide(startModal);
+
+      // Кубики кривой забывания над панелью итогов в окне выбора предложений
+      loadModalMemoryCurve();
 
       // Останавливаем плеер (в т.ч. цепочку из нескольких файлов), если он что-то играет
       try {

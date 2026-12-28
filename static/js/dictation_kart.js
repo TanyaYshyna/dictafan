@@ -2686,7 +2686,10 @@ window.DictationKart = window.DictationKart || {
     if (!date) return '';
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
-    return date.getFullYear() + '-' + mm + '-' + dd;
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mi = String(date.getMinutes()).padStart(2, '0');
+    // Европейский формат: 29.12.2026 12-00
+    return dd + '.' + mm + '.' + date.getFullYear() + ' ' + hh + '-' + mi;
   },
 
   _renderMemoryCurveHtml(state) {
