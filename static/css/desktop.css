@@ -104,10 +104,6 @@
   gap: 1px;
 }
 
-.desktop-lang-group .desktop-lang-selector {
-  /* Селектор продолжает позиционировать свой dropdown сам */
-}
-
 /* Вторая строка: число диктантов на рабочем столе для языка оригинала */
 .desktop-lang-counter {
   font-size: 10px;

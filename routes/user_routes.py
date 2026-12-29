@@ -7,7 +7,7 @@ import json
 import shutil
 from datetime import datetime
 import uuid
-from flask import Blueprint, Response, jsonify, render_template, request, redirect, make_response, send_file
+from flask import Blueprint, Response, jsonify, render_template, request, redirect, make_response, send_file, url_for
 from flask_jwt_extended import (
     create_access_token,
     jwt_required,
