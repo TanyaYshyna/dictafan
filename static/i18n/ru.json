@@ -529,6 +529,8 @@
       "visibility": "Видимость",
       "visibility_private": "Вижу только я",
       "visibility_public": "Видна всем (публичная книга)",
+      "visibility_private_short": "Приватная",
+      "visibility_public_short": "Публичная",
       "description": "Описание"
     },
     "section_edit": {

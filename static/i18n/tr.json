@@ -529,6 +529,8 @@
       "visibility": "Görünürlük",
       "visibility_private": "Sadece bana görünür",
       "visibility_public": "Herkese görünür (herkese açık kitap)",
+      "visibility_private_short": "Özel",
+      "visibility_public_short": "Herkese açık",
       "description": "Açıklama"
     },
     "section_edit": {

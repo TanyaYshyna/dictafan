@@ -279,10 +279,12 @@
           const btn = document.getElementById('section-edit-save');
           if (btn) {
             const label = (window.I18n && typeof window.I18n.t === 'function')
-              ? window.I18n.t('common.save')
+              ? window.I18n.t('private_library.common.save')
               : 'Сохранить';
-            btn.title = String(label || 'Сохранить');
-            btn.setAttribute('aria-label', String(label || 'Сохранить'));
+            const text = String(label || 'Сохранить');
+            if (!(btn.textContent || '').trim()) btn.textContent = text;
+            btn.title = text;
+            btn.setAttribute('aria-label', text);
           }
         } catch (e) {
         }
@@ -348,9 +350,13 @@
         if (bookIdInput) bookIdInput.value = bookId != null ? String(bookId) : '';
         titleInput.value = '';
         if (parentInfo) {
-          parentInfo.textContent = parentId != null
-            ? 'Дочерний раздел (родитель выбран)'
-            : 'Раздел верхнего уровня оглавления';
+          if (parentId != null && state.activeTocId != null && String(parentId) === String(state.activeTocId)) {
+            parentInfo.textContent = 'Раздел оглавления';
+          } else if (parentId != null) {
+            parentInfo.textContent = 'Дочерний раздел (родитель выбран)';
+          } else {
+            parentInfo.textContent = 'Раздел верхнего уровня оглавления';
+          }
         }
       }
 
@@ -970,7 +976,13 @@
     }
 
     function handleTocSectionAdd() {
-      const parentId = state.selectedTocSectionId != null ? state.selectedTocSectionId : null;
+      // Новый раздел должен создаваться внутри текущего оглавления (activeTocId),
+      // а не в корне книги. parent_id = activeTocId делает его разделом верхнего
+      // уровня выбранного оглавления. Если выделен конкретный раздел — создаём
+      // дочерний раздел под ним.
+      const parentId = state.selectedTocSectionId != null
+        ? state.selectedTocSectionId
+        : (state.activeTocId != null ? state.activeTocId : null);
       openSectionModal(null, parentId);
     }
 
@@ -1322,10 +1334,32 @@
       const hidden = document.getElementById('book-visibility-input');
       if (!btn) return;
       const isPublic = hidden && hidden.value === 'public';
+
+      const t = (key, fallback) => {
+        try {
+          if (window.I18n && typeof window.I18n.t === 'function') {
+            const v = window.I18n.t(key);
+            if (v && v !== key) return String(v);
+          }
+        } catch (e) {
+        }
+        return fallback;
+      };
+
+      const shortLabel = isPublic
+        ? t('private_library.book_edit.visibility_public_short', 'Публичная')
+        : t('private_library.book_edit.visibility_private_short', 'Приватная');
+      const fullLabel = isPublic
+        ? t('private_library.book_edit.visibility_public', 'Публичная')
+        : t('private_library.book_edit.visibility_private', 'Приватная');
+
+      const labelEl = document.getElementById('book-visibility-label');
+      if (labelEl) labelEl.textContent = shortLabel;
+
       btn.dataset.checked = isPublic ? '1' : '0';
       btn.setAttribute('aria-pressed', isPublic ? 'true' : 'false');
-      btn.title = isPublic ? 'Публичная' : 'Приватная';
-      btn.setAttribute('aria-label', isPublic ? 'Публичная' : 'Приватная');
+      btn.title = fullLabel;
+      btn.setAttribute('aria-label', fullLabel);
       btn.innerHTML = '<i data-lucide="' + (isPublic ? 'circle-check-big' : 'circle') + '"></i>';
       try {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -2582,6 +2616,22 @@
       if (form && form.dataset.bound !== '1') {
         form.dataset.bound = '1';
         form.addEventListener('submit', handleSaveBook);
+
+        // Делегированный слушатель изменений на уровне формы — гарантирует
+        // регистрацию «грязного» состояния (звезда + диалог при закрытии),
+        // даже если отдельные поля не были привязаны в openBookModal.
+        form.addEventListener('input', (e) => {
+          const tgt = e && e.target;
+          if (tgt && tgt.id && tgt.id !== 'book-language-selector') {
+            setBookEditDirty(true);
+          }
+        });
+        form.addEventListener('change', (e) => {
+          const tgt = e && e.target;
+          if (tgt && tgt.id && tgt.id !== 'book-language-selector') {
+            setBookEditDirty(true);
+          }
+        });
       }
 
       const visibilityToggle = document.getElementById('book-visibility-toggle');

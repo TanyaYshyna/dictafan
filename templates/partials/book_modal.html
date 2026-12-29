@@ -63,6 +63,7 @@
                         <label for="book-author-text-input"></label>
                         <input type="text" id="book-author-text-input">
                         <input type="hidden" id="book-visibility-input" value="private">
+                        <span class="book-visibility-label" id="book-visibility-label">Приватная</span>
                         <button type="button" id="book-visibility-toggle" class="book-visibility-toggle" title="Приватная" aria-pressed="false" data-checked="0">
                             <i data-lucide="circle"></i>
                         </button>
@@ -101,16 +102,16 @@
                     </div>
                     <div class="book-edit-tab-content" id="book-edit-tab-toc">
                         <div class="book-edit-toc-root-row">
-                            <label for="book-edit-toc-root-title">Оглавление</label>
-                            <input type="text" id="book-edit-toc-root-title" placeholder="Оглавление">
-                        </div>
-                        <div class="book-edit-toc-table-toolbar">
-                            <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
-                                <i data-lucide="plus"></i>
-                            </button>
-                            <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
-                                <i data-lucide="trash-2"></i>
-                            </button>
+                            <label for="book-edit-toc-root-title">Заголовок оглавления</label>
+                            <input type="text" id="book-edit-toc-root-title" placeholder="Заголовок оглавления">
+                            <div class="book-edit-toc-root-actions">
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
+                                    <i data-lucide="plus"></i>
+                                </button>
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="book-edit-toc-table" id="book-edit-toc-table"></div>
                     </div>

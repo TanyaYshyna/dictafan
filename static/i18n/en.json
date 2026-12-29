@@ -529,6 +529,8 @@
       "visibility": "Visibility",
       "visibility_private": "Visible only to me",
       "visibility_public": "Visible to everyone (public book)",
+      "visibility_private_short": "Private",
+      "visibility_public_short": "Public",
       "description": "Description"
     },
     "section_edit": {

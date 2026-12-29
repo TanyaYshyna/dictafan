@@ -524,6 +524,8 @@
       "visibility": "إمكانية العرض",
       "visibility_private": "مرئي لي فقط",
       "visibility_public": "مرئي للجميع (كتاب عام)",
+      "visibility_private_short": "خاص",
+      "visibility_public_short": "عام",
       "description": "الوصف"
     },
     "section_edit": {

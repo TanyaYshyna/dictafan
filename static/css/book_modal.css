@@ -187,14 +187,14 @@
  }
 
  #book-edit-modal .form-row {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   display: flex;
   align-items: center;
   gap: 12px;
  }
 
  #book-edit-modal .form-row label {
-  flex: 0 0 110px;
+  flex: 0 0 72px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary, #1f2933);
@@ -246,13 +246,15 @@
  }
 
  #book-edit-modal #book-language-selector .custom-select-wrapper {
-  width: 76px;
+  width: auto;
  }
 
  #book-edit-modal #book-language-selector .custom-select-trigger {
-  padding: 9px 12px;
+  padding: 9px 10px;
   justify-content: center;
   border-radius: 8px;
+  border: 1px solid transparent;
+  gap: 6px;
  }
 
  /* В компактном «флаг + погон» скрываем текстовую подпись языка */
@@ -260,19 +262,38 @@
   display: none;
  }
 
- #book-edit-modal #book-language-selector .custom-select-trigger i[data-lucide] {
+ #book-edit-modal #book-language-selector .custom-select-trigger .language-flag {
+  flex: 0 0 auto;
+ }
+
+ /* Погон (chevron) — после замены <i> на <svg> люсидой */
+ #book-edit-modal #book-language-selector .custom-select-trigger svg {
   width: 14px;
   height: 14px;
+  flex: 0 0 auto;
+ }
+
+ #book-edit-modal #book-language-selector .custom-select-options {
+  right: auto;
+  min-width: 200px;
+ }
+
+ /* Строка «Автор»: лейбл + поле + подпись + кружок приватная/публичная */
+ .book-visibility-label {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #6b7280);
+  white-space: nowrap;
   margin-left: 2px;
  }
 
- /* Строка «Автор»: лейбл + поле + кружок приватная/публичная */
  .book-visibility-toggle {
   flex: 0 0 auto;
   width: 40px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--border, #dee2e6);
+  border: 1px solid transparent;
   border-radius: 8px;
   background: var(--bg-panel, #fff);
   color: var(--text-primary, #1f2933);
@@ -281,6 +302,10 @@
   justify-content: center;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
+ }
+
+ .book-visibility-toggle:focus {
+  outline: none;
  }
 
  .book-visibility-toggle:hover {
@@ -305,7 +330,7 @@
   gap: 8px;
  }
 
- .form-row.form-row-author-url label {
+ #book-edit-modal .form-row.form-row-author-url label {
   flex: none;
   width: 100%;
  }
@@ -562,13 +587,13 @@
  #section-edit-modal .section-edit-modal-header {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
  }
 
  #section-edit-modal #section-edit-title {
   flex: 1;
-  text-align: right;
+  text-align: left;
  }
 
  #section-edit-modal .section-edit-modal-save {
@@ -1001,7 +1026,7 @@
 }
 
 #section-edit-form .section-edit-form-row label {
-  flex: 0 0 140px;
+  flex: 0 0 auto;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary, #1f2933);
@@ -1452,12 +1477,17 @@
  display: inline-flex;
  align-items: center;
  justify-content: center;
- border: 1px solid var(--border, #dee2e6);
+ border: 1px solid transparent;
  border-radius: 6px;
  background-color: var(--bg-panel, #fff);
  color: var(--text-primary, #1f2933);
  cursor: pointer;
  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.toc-tab-action-btn:focus,
+.toc-table-action-btn:focus {
+ outline: none;
 }
 
 .toc-tab-action-btn:disabled,
@@ -1542,7 +1572,7 @@
 }
 
 .book-edit-toc-root-row input {
-  flex: 1;
+  flex: 0 1 320px;
   min-width: 0;
   padding: 10px 14px;
   font-size: 15px;
@@ -1559,11 +1589,11 @@
   border-color: var(--color-button-text-yellow, #f9c609);
 }
 
-.book-edit-toc-table-toolbar {
+.book-edit-toc-root-actions {
+  margin-left: auto;
   display: flex;
-  justify-content: flex-end;
   gap: 8px;
-  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .book-edit-toc-table {
@@ -1619,16 +1649,25 @@
   padding: 10px 22px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary, #1f2933);
-  background-color: var(--color-button-text-yellow, #f9c609);
-  border: 1px solid var(--color-button-text-yellow, #f9c609);
+  color: var(--color-button-text-yellow, #f9c609);
+  background-color: var(--color-button-yellow, rgb(252, 235, 163));
+  border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
-  transition: filter 0.2s ease, background-color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
 }
 
 .section-edit-save-btn:hover {
-  filter: brightness(0.96);
+  border: 1px solid var(--color-button-shadow-yellow, #f8cd46);
+  box-shadow: 0 3px 0 0 var(--color-button-shadow-yellow, #f8cd46);
+}
+
+.section-edit-save-btn:active {
+  border: 1px solid var(--color-button-shadow-yellow, #f8cd46);
 }
 
 .move-dictation-toc-header {

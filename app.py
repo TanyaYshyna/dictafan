@@ -69,6 +69,15 @@ def get_app_cache_revision() -> str:
             os.path.join('static', 'js', 'language_selector.js'),
             os.path.join('static', 'js', 'language_manager.js'),
             os.path.join('static', 'js', 'user_manager.js'),
+            # Файлы модалки редактирования книги и зависимые от неё модули. Раньше
+            # их не было в хеше ревизии, поэтому после правок JS/CSS браузер (через
+            # service worker networkFirstAppShell) продолжал отдавать старую версию
+            # из кеша — из-за этого не срабатывали регистрация изменений и диалог
+            # сохранения при закрытии.
+            os.path.join('static', 'js', 'book_modal.js'),
+            os.path.join('static', 'css', 'book_modal.css'),
+            os.path.join('static', 'js', 'unsaved_stars.js'),
+            os.path.join('static', 'js', 'desktop_confirm_modal.js'),
             # os.path.join('static', 'css', 'style_dictation.css'),
             # Файлы редактора/диктанта и их рантайм-зависимостей. Раньше их не было
             # в хеше ревизии, поэтому после правок JS браузер (через service worker
