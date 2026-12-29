@@ -3,7 +3,6 @@
 book_dictations, user_books, desk_items).
 """
 
-import re
 from typing import List, Optional, Dict, Any, Tuple
 
 from .db import get_db_cursor
@@ -211,48 +210,6 @@ def move_dictation_to_book(dictation_id: int, book_id: int, order_index: int = 0
         conn.close()
 
 
-def get_book_sections_tree(root_book_id: int) -> List[Dict[str, Any]]:
-    """
-    Возвращает плоский список всех разделов (books) внутри книги root_book_id
-    (включая подразделы любого уровня).
-
-    Возвращаемые элементы совместимы с UI-деревом: нужны id/title/parent_id/order_index.
-    """
-    conn, cur = get_db_cursor()
-    try:
-        query = """
-            SELECT
-                id,
-                title,
-                parent_id,
-                order_index,
-                created_at,
-                updated_at
-            FROM books
-            WHERE root_book_id = %s
-              AND id <> %s
-            ORDER BY
-                COALESCE(parent_id, 0) ASC,
-                COALESCE(order_index, 0) ASC,
-                id ASC
-        """
-
-        cur.execute(query, (int(root_book_id), int(root_book_id)))
-        rows = cur.fetchall()
-        return [
-            {
-                "id": row["id"],
-                "title": row["title"],
-                "parent_id": row["parent_id"],
-                "order_index": row["order_index"],
-                "created_at": row["created_at"].isoformat() if row.get("created_at") else None,
-                "updated_at": row["updated_at"].isoformat() if row.get("updated_at") else None,
-            }
-            for row in rows
-        ]
-    finally:
-        cur.close()
-        conn.close()
 
 
 def add_dictation_to_group_desks(
@@ -464,57 +421,35 @@ def add_book_to_user_shelf(
 
 def delete_book(book_id: int) -> Dict[str, Any]:
     """
-    Полное удаление книги (или раздела) вместе со всем её деревом.
+    Полное удаление книги вместе с её разделами (books_sections) и
+    привязанными диктантами.
+
+    books_sections и dictations_section чистятся через ON DELETE CASCADE
+    (books_sections.book_id → books.id, dictations_section.section_id → books_sections.id).
 
     Возвращает словарь с ключами:
       deleted: bool
-      book_ids: list[int]      — id всех удалённых книг/разделов
-      dictation_ids: list[int] — id диктантов, привязанных к этим книгам
+      book_ids: list[int]      — id удалённых книг
+      dictation_ids: list[int] — id диктантов, привязанных к книге
     """
     conn, cur = get_db_cursor()
     try:
-        # 1. Определяем корень книги.
-        cur.execute(
-            "SELECT id, parent_id, root_book_id FROM books WHERE id = %s",
-            (book_id,),
-        )
+        cur.execute("SELECT id FROM books WHERE id = %s", (book_id,))
         row = cur.fetchone()
         if not row:
             conn.commit()
             return {"deleted": False, "book_ids": [], "dictation_ids": []}
 
-        root_id = row.get("root_book_id")
-        if root_id is None:
-            root_id = int(row["id"])
-        else:
-            root_id = int(root_id)
+        book_ids = [int(row["id"])]
 
-        # 2. Собираем все книги дерева (корень + разделы).
+        # Диктанты, привязанные к книге.
         cur.execute(
-            "SELECT id, parent_id FROM books WHERE id = %s OR root_book_id = %s",
-            (root_id, root_id),
+            "SELECT DISTINCT dictation_id FROM book_dictations WHERE book_id = %s",
+            (book_id,),
         )
-        rows = cur.fetchall()
-        book_ids = sorted({int(r["id"]) for r in rows})
-        if int(book_id) not in book_ids:
-            book_ids.append(int(book_id))
-            book_ids = sorted(set(book_ids))
+        dictation_ids = sorted({int(r["dictation_id"]) for r in cur.fetchall()})
 
-        parent_map: Dict[int, Optional[int]] = {}
-        for r in rows:
-            pid = r.get("parent_id")
-            parent_map[int(r["id"])] = int(pid) if pid is not None else None
-
-        # 3. Собираем id диктантов, привязанных к этим книгам.
-        dictation_ids: List[int] = []
-        if book_ids:
-            cur.execute(
-                "SELECT DISTINCT dictation_id FROM book_dictations WHERE book_id = ANY(%s)",
-                (book_ids,),
-            )
-            dictation_ids = sorted({int(r["dictation_id"]) for r in cur.fetchall()})
-
-        # 4. Удаляем ссылки и диктанты (только для существующих таблиц).
+        # Удаляем ссылки и диктанты (только для существующих таблиц).
         cur.execute(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
         )
@@ -577,38 +512,19 @@ def delete_book(book_id: int) -> Dict[str, Any]:
                 (dictation_ids,),
             )
 
-        if book_ids:
-            _delete_if_exists(
-                "book_dictations",
-                "DELETE FROM book_dictations WHERE book_id = ANY(%s)",
-                (book_ids,),
-            )
-            _delete_if_exists(
-                "user_books",
-                "DELETE FROM user_books WHERE book_id = ANY(%s)",
-                (book_ids,),
-            )
+        _delete_if_exists(
+            "book_dictations",
+            "DELETE FROM book_dictations WHERE book_id = ANY(%s)",
+            (book_ids,),
+        )
+        _delete_if_exists(
+            "user_books",
+            "DELETE FROM user_books WHERE book_id = ANY(%s)",
+            (book_ids,),
+        )
 
-        # 5. Удаляем книги от листьев к корню
-        #    (FK books_root_book_id_fk создан без ON DELETE CASCADE).
-        remaining = set(book_ids)
-        while remaining:
-            progressed = False
-            for bid in sorted(remaining):
-                parent_id = parent_map.get(bid)
-                if parent_id is not None and parent_id in remaining:
-                    continue
-                cur.execute("DELETE FROM books WHERE id = %s", (bid,))
-                remaining.discard(bid)
-                progressed = True
-            if not progressed:
-                # Защита от циклов в parent_id: удаляем остатки в произвольном порядке.
-                for bid in sorted(remaining):
-                    try:
-                        cur.execute("DELETE FROM books WHERE id = %s", (bid,))
-                    except Exception:
-                        pass
-                remaining.clear()
+        # books_sections и dictations_section удалятся каскадом.
+        cur.execute("DELETE FROM books WHERE id = %s", (book_id,))
 
         conn.commit()
         return {
@@ -755,7 +671,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
     """
     conn, cur = get_db_cursor()
     try:
-        # Свои книги: creator_user_id = user_id (только книги верхнего уровня, не разделы)
+        # Свои книги: creator_user_id = user_id
         cur.execute(
             """
             SELECT
@@ -769,7 +685,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.theme,
                 b.cover_filename,
                 b.is_workbook,
-                b.parent_id,
                 b.order_index,
                 b.created_at,
                 b.updated_at,
@@ -778,7 +693,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
             FROM books b
             LEFT JOIN users u ON u.id = b.creator_user_id
             LEFT JOIN book_dictations bd ON bd.book_id = b.id
-            WHERE b.creator_user_id = %s AND b.parent_id IS NULL
+            WHERE b.creator_user_id = %s
               AND b.title IS NOT NULL AND b.title <> ''
             GROUP BY
                 b.id,
@@ -791,7 +706,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.theme,
                 b.cover_filename,
                 b.is_workbook,
-                b.parent_id,
                 b.order_index,
                 b.created_at,
                 b.updated_at,
@@ -817,7 +731,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                         "visibility": row["visibility"],
                         "theme": row["theme"],
                         "is_workbook": bool(row.get("is_workbook")),
-                        "parent_id": row.get("parent_id"),
                         "order_index": row.get("order_index", 0),
                         "created_at": row["created_at"].isoformat()
                         if row["created_at"]
@@ -833,7 +746,7 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
 
         own_books = _rows_to_books(own_rows)
 
-        # Книги других авторов на полке пользователя (через user_books, только верхнего уровня)
+        # Книги других авторов на полке пользователя (через user_books)
         cur.execute(
             """
             SELECT
@@ -847,7 +760,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.theme,
                 b.cover_filename,
                 b.is_workbook,
-                b.parent_id,
                 b.order_index,
                 b.created_at,
                 b.updated_at,
@@ -861,7 +773,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
             LEFT JOIN users u_creator ON u_creator.id = b.creator_user_id
             LEFT JOIN book_dictations bd ON bd.book_id = b.id
             WHERE ub.user_id = %s
-              AND b.parent_id IS NULL
               AND COALESCE(b.creator_user_id, 0) <> %s
             GROUP BY
                 b.id,
@@ -874,7 +785,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                 b.theme,
                 b.cover_filename,
                 b.is_workbook,
-                b.parent_id,
                 b.order_index,
                 b.created_at,
                 b.updated_at,
@@ -903,7 +813,6 @@ def get_user_library_books(user_id: int) -> Tuple[List[Dict[str, Any]], List[Dic
                     "visibility": row["visibility"],
                     "theme": row["theme"],
                     "is_workbook": bool(row.get("is_workbook")),
-                    "parent_id": row.get("parent_id"),
                     "order_index": row.get("order_index", 0),
                     "created_at": row["created_at"].isoformat()
                     if row["created_at"]
@@ -950,29 +859,6 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
                     b.visibility,
                     b.short_description,
                     b.theme,
-                    b.parent_id,
-                    b.order_index,
-                    b.cover_filename,
-                    b.author_materials_url,
-                    b.created_at,
-                    b.updated_at,
-                    u.username AS creator_username
-                FROM books b
-                LEFT JOIN users u ON u.id = b.creator_user_id
-                WHERE b.id = %s
-            """
-        elif has_author_materials_url:
-            query = """
-                SELECT
-                    b.id,
-                    b.title,
-                    b.author_text,
-                    b.creator_user_id,
-                    b.original_language,
-                    b.visibility,
-                    b.short_description,
-                    b.theme,
-                    b.parent_id,
                     b.order_index,
                     b.cover_filename,
                     b.author_materials_url,
@@ -994,7 +880,6 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
                     b.visibility,
                     b.short_description,
                     b.theme,
-                    b.parent_id,
                     b.order_index,
                     b.cover_filename,
                     NULL as author_materials_url,
@@ -1014,7 +899,7 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
         # Логируем данные из БД для отладки
         import logging
         logger = logging.getLogger(__name__)
-        logger.info("📖 get_book_by_id: book_id=%s, creator_user_id=%s, creator_username=%s", 
+        logger.info("📖 get_book_by_id: book_id=%s, creator_user_id=%s, creator_username=%s",
                    book_id, row.get("creator_user_id"), row.get("creator_username"))
 
         return {
@@ -1028,7 +913,6 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
             "visibility": row["visibility"],
             "short_description": row["short_description"],
             "theme": row["theme"],
-            "parent_id": row["parent_id"],
             "order_index": row["order_index"],
             "author_materials_url": row.get("author_materials_url"),
             "created_at": row["created_at"].isoformat() if row["created_at"] else None,
@@ -1039,107 +923,13 @@ def get_book_by_id(book_id: int) -> Optional[Dict[str, Any]]:
         conn.close()
 
 
-def get_book_sections(parent_id: int) -> List[Dict[str, Any]]:
-    """
-    Возвращает список дочерних разделов (sections) книги/раздела,
-    отсортированных по order_index.
-    """
-    conn, cur = get_db_cursor()
-    try:
-        query = """
-            SELECT
-                id,
-                title,
-                parent_id,
-                order_index,
-                created_at,
-                updated_at
-            FROM books
-            WHERE parent_id = %s
-            ORDER BY 
-                COALESCE(order_index, 0) ASC,
-                id ASC
-        """
-        
-        cur.execute(query, (parent_id,))
-        rows = cur.fetchall()
-        
-        return [
-            {
-                "id": row["id"],
-                "title": row["title"],
-                "parent_id": row["parent_id"],
-                "order_index": row["order_index"],
-                "created_at": row["created_at"].isoformat() if row["created_at"] else None,
-                "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
-            }
-            for row in rows
-        ]
-    finally:
-        cur.close()
-        conn.close()
-
-
-def _next_book_id(cur) -> Optional[int]:
-    """
-    Возвращает следующий id для таблицы books, используя её последовательность.
-    Нужно для явного задания root_book_id = id при создании книги верхнего уровня
-    (колонка root_book_id — NOT NULL без DEFAULT).
-
-    ВАЖНО: cur — RealDictCursor, поэтому fetchone() возвращает dict, а не tuple.
-    Доставать значение нужно по ключу / итератору значений, а не по индексу [0].
-    """
-    def _first_value(row):
-        if row is None:
-            return None
-        # RealDictRow — подкласс dict; для обычного cursor — tuple
-        if isinstance(row, dict):
-            if not row:
-                return None
-            return next(iter(row.values()))
-        try:
-            return row[0]
-        except (TypeError, IndexError, KeyError):
-            return None
-
-    try:
-        cur.execute("SELECT pg_get_serial_sequence('books', 'id') AS seq")
-        seq_row = cur.fetchone()
-        seq = seq_row["seq"] if seq_row else None
-        if seq:
-            cur.execute("SELECT nextval(%s)", (seq,))
-            val = _first_value(cur.fetchone())
-            if val is not None:
-                return int(val)
-
-        # Фолбэк для IDENTITY-колонок, где pg_get_serial_sequence может вернуть NULL
-        cur.execute("""
-            SELECT column_default
-            FROM information_schema.columns
-            WHERE table_name='books' AND column_name='id'
-        """)
-        def_row = cur.fetchone()
-        default = def_row["column_default"] if def_row else None
-        if default:
-            m = re.search(r"nextval\('([^']+)'", str(default))
-            if m:
-                cur.execute("SELECT nextval(%s)", (m.group(1),))
-                val = _first_value(cur.fetchone())
-                if val is not None:
-                    return int(val)
-    except Exception:
-        pass
-    return None
-
-
 def reserve_book_id(creator_user_id: int) -> Dict[str, Any]:
     """
     Резервирует id новой книги в БД в момент начала редактирования.
 
-    Создаёт книгу верхнего уровня с пустым названием (visibility='private'),
-    чтобы у неё уже был реальный id/root_book_id. Пустые названия скрываются
-    из списка «своих книг» в get_user_library_books, поэтому «призрачная» книга
-    не появляется в библиотеке до сохранения.
+    Создаёт книгу с пустым названием (visibility='private'). Пустые названия
+    скрываются из списка «своих книг» в get_user_library_books, поэтому
+    «призрачная» книга не появляется в библиотеке до сохранения.
     """
     return create_book(
         creator_user_id=creator_user_id,
@@ -1149,7 +939,6 @@ def reserve_book_id(creator_user_id: int) -> Dict[str, Any]:
         short_description=None,
         author_text=None,
         theme=None,
-        parent_id=None,
         order_index=0,
         author_materials_url=None,
     )
@@ -1164,13 +953,12 @@ def create_book(
     short_description: Optional[str] = None,
     author_text: Optional[str] = None,
     theme: Optional[str] = None,
-    parent_id: Optional[int] = None,
     order_index: int = 0,
     author_materials_url: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Создаёт новую книгу или раздел.
-    Если parent_id указан, то это раздел внутри книги/раздела.
+    Создаёт новую книгу (плоская схема без разделов — разделы вынесены
+    в таблицу books_sections).
     """
     conn, cur = get_db_cursor()
     try:
@@ -1183,7 +971,6 @@ def create_book(
         book_cols = {row["column_name"] for row in cur.fetchall()}
 
         has_author_materials_url = "author_materials_url" in book_cols
-        has_root_book_id = "root_book_id" in book_cols
         has_cover_filename = "cover_filename" in book_cols
 
         fields: Dict[str, Any] = {
@@ -1194,37 +981,10 @@ def create_book(
             "visibility": visibility,
             "short_description": short_description,
             "theme": theme,
-            "parent_id": parent_id,
             "order_index": order_index,
         }
         if has_author_materials_url:
             fields["author_materials_url"] = author_materials_url
-
-        # Колонка root_book_id — NOT NULL без DEFAULT, поэтому заполняем её явно.
-        if has_root_book_id:
-            if parent_id:
-                # Для раздела root_book_id наследуем от родителя
-                cur.execute(
-                    "SELECT root_book_id FROM books WHERE id = %s",
-                    (parent_id,),
-                )
-                parent_row = cur.fetchone()
-                root_book_id = (
-                    parent_row["root_book_id"]
-                    if parent_row and parent_row.get("root_book_id") is not None
-                    else parent_id
-                )
-            else:
-                # Для книги верхнего уровня root_book_id = её собственному id,
-                # который узнаём заранее через последовательность.
-                new_id = _next_book_id(cur)
-                if new_id is None:
-                    raise RuntimeError(
-                        "Не удалось определить следующий id для таблицы books"
-                    )
-                root_book_id = new_id
-                fields["id"] = new_id
-            fields["root_book_id"] = root_book_id
 
         columns = list(fields.keys())
         col_sql = ", ".join(columns)
@@ -1239,7 +999,6 @@ def create_book(
             "visibility",
             "short_description",
             "theme",
-            "parent_id",
             "order_index",
         ]
         if has_cover_filename:
@@ -1266,7 +1025,6 @@ def create_book(
             "visibility": row["visibility"],
             "short_description": row["short_description"],
             "theme": row["theme"],
-            "parent_id": row["parent_id"],
             "order_index": row["order_index"],
             "created_at": row["created_at"].isoformat() if row["created_at"] else None,
             "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
@@ -1352,7 +1110,7 @@ def update_book(
         returning_cols = [
             "id", "title", "author_text", "creator_user_id",
             "original_language", "visibility", "short_description", "theme",
-            "parent_id", "order_index", "created_at", "updated_at",
+            "order_index", "created_at", "updated_at",
         ]
         if has_cover_filename:
             returning_cols.append("cover_filename")
@@ -1381,7 +1139,6 @@ def update_book(
             "visibility": row["visibility"],
             "short_description": row["short_description"],
             "theme": row["theme"],
-            "parent_id": row["parent_id"],
             "order_index": row["order_index"],
             "created_at": row["created_at"].isoformat() if row["created_at"] else None,
             "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
@@ -1413,7 +1170,7 @@ def get_or_create_workbook(user_id: int) -> Dict[str, Any]:
             """
             SELECT id, title, author_text, creator_user_id,
                    original_language, visibility, short_description, theme,
-                   parent_id, order_index, cover_filename, created_at, updated_at
+                   order_index, cover_filename, created_at, updated_at
             FROM books
             WHERE creator_user_id = %s AND title = 'Рабочая тетрадь'
             LIMIT 1
@@ -1433,7 +1190,6 @@ def get_or_create_workbook(user_id: int) -> Dict[str, Any]:
                 "visibility": row["visibility"],
                 "short_description": row["short_description"],
                 "theme": row["theme"],
-                "parent_id": row["parent_id"],
                 "order_index": row["order_index"],
                 "created_at": row["created_at"].isoformat() if row["created_at"] else None,
                 "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,

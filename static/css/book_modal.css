@@ -489,7 +489,7 @@
  }
 
  #section-edit-modal .section-edit-form-actions {
-  display: none;
+  display: flex;
  }
 
  #move-dictation-modal .move-dictation-modal-content {
@@ -1250,6 +1250,246 @@
   padding: 10px 18px;
   font-size: 14px;
   font-weight: 600;
+}
+
+/* ==================== Панель оглавлений книги (books_sections) ==================== */
+
+.book-view-toc-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  background-color: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+}
+
+.book-view-toc-selector label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #1f2933);
+  white-space: nowrap;
+}
+
+.book-view-toc-selector select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 14px;
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 6px;
+  background-color: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
+}
+
+.book-edit-toc-panel {
+  margin-top: 20px;
+  border-top: 1px solid var(--border, #dee2e6);
+  padding-top: 16px;
+}
+
+.book-edit-toc-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.book-edit-toc-tabs {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.book-edit-toc-tab {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #1f2933);
+  background-color: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.book-edit-toc-tab:hover {
+  background-color: var(--bg-hover, #f8f9fa);
+}
+
+.book-edit-toc-tab.active {
+  background-color: var(--color-button-text-yellow, #f9c609);
+  border-color: var(--color-button-text-yellow, #f9c609);
+}
+
+.book-edit-toc-tab-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.toc-tab-action-btn,
+.toc-table-action-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 6px;
+  background-color: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.toc-tab-action-btn:hover,
+.toc-table-action-btn:hover {
+  background-color: var(--bg-hover, #f8f9fa);
+  border-color: var(--color-button-text-yellow, #f9c609);
+}
+
+.toc-tab-action-btn i,
+.toc-tab-action-btn svg,
+.toc-table-action-btn i,
+.toc-table-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.book-edit-toc-editor {
+  margin-top: 14px;
+  padding: 14px;
+  background-color: var(--bg-panel, #fff);
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+}
+
+.book-edit-toc-root-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.book-edit-toc-root-row label {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #1f2933);
+  margin: 0;
+}
+
+.book-edit-toc-root-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+  background-color: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.book-edit-toc-root-row input:focus {
+  outline: none;
+  border-color: var(--color-button-text-yellow, #f9c609);
+}
+
+.book-edit-toc-table-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.book-edit-toc-table {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+  padding: 8px;
+  background-color: var(--bg-panel, #fff);
+}
+
+.book-edit-toc-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  margin: 2px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.book-edit-toc-row:hover {
+  background-color: var(--bg-hover, #f8f9fa);
+}
+
+.book-edit-toc-row.selected {
+  background-color: var(--color-button-text-yellow, #f9c609);
+}
+
+.book-edit-toc-row-title {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-primary, #1f2933);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-edit-toc-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-secondary, #6b7280);
+  font-style: italic;
+}
+
+.section-edit-parent-info {
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+  margin-bottom: 14px;
+}
+
+.section-edit-save-btn {
+  padding: 10px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary, #1f2933);
+  background-color: var(--color-button-text-yellow, #f9c609);
+  border: 1px solid var(--color-button-text-yellow, #f9c609);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: filter 0.2s ease, background-color 0.2s ease;
+}
+
+.section-edit-save-btn:hover {
+  filter: brightness(0.96);
+}
+
+.move-dictation-toc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--text-secondary, #6b7280);
+  border-bottom: 1px solid var(--border, #dee2e6);
+}
+
+.move-dictation-toc-header i,
+.move-dictation-toc-header svg {
+  width: 14px;
+  height: 14px;
 }
 
 @media (max-width: 768px) {

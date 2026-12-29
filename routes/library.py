@@ -10,7 +10,6 @@ from helpers.db_users import get_user_by_email
 from helpers.db_books import (
     get_public_books,
     get_book_dictations,
-    get_book_sections,
     add_book_to_user_shelf,
     add_dictation_to_desk,
     DESK_MAX_CARDS,
@@ -28,6 +27,17 @@ from helpers.db_books import (
     add_dictation_to_book,
     remove_dictation_from_book,
     add_dictation_to_group_desks,
+)
+from helpers.db_sections import (
+    get_tocs,
+    create_toc,
+    get_section,
+    update_section,
+    create_section,
+    delete_section,
+    get_dictations_section,
+    get_sections_dictation,
+    set_dictation_sections,
 )
 from helpers.db_dictations import get_dictation_sentences
 from routes.index import get_cover_url_for_id
@@ -317,30 +327,200 @@ def api_get_book_cover():
         return jsonify({"error": str(exc)}), 500
 
 
-@library_bp.route("/api/book/<int:book_id>/sections", methods=["GET"])
+@library_bp.route("/api/book/<int:book_id>/tocs", methods=["GET"])
 @jwt_required()
-def api_book_sections(book_id: int):
-    """
-    Возвращает список разделов (подчиненных книг), входящих в книгу.
-    """
+def api_book_tocs(book_id: int):
+    """Возвращает корни оглавлений книги (books_sections с parent_id IS NULL)."""
     try:
-        sections = get_book_sections(book_id)
-        return jsonify({"success": True, "sections": sections})
+        tocs = get_tocs(book_id)
+        return jsonify({"success": True, "tocs": tocs})
     except Exception as exc:
-        logger.error("Ошибка получения разделов книги %s: %s", book_id, exc)
+        logger.error("Ошибка получения оглавлений книги %s: %s", book_id, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
-@library_bp.route("/api/book/<int:book_id>/sections-tree", methods=["GET"])
+@library_bp.route("/api/toc", methods=["POST"])
 @jwt_required()
-def api_book_sections_tree(book_id: int):
-    """Возвращает плоский список всех разделов книги (дерево) для UI перемещения диктанта."""
+def api_create_toc():
+    """Создаёт оглавление книги (корень books_sections)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    book_id = payload.get("book_id")
+    title = (payload.get("title") or "").strip() or "Оглавление"
+
+    if not book_id:
+        return jsonify({"success": False, "error": "book_id is required"}), 400
+
     try:
-        from helpers.db_books import get_book_sections_tree
-        sections = get_book_sections_tree(book_id)
+        book_id = int(book_id)
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "error": "Invalid book_id"}), 400
+
+    try:
+        book = get_book_by_id(book_id)
+        if not book:
+            return jsonify({"success": False, "error": "Book not found"}), 404
+        toc = create_toc(book_id, title)
+        return jsonify({"success": True, "toc": toc})
+    except Exception as exc:
+        logger.error("Ошибка создания оглавления для книги %s: %s", book_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/toc/<int:toc_id>", methods=["PATCH"])
+@jwt_required()
+def api_update_toc(toc_id: int):
+    """Переименовывает корень оглавления (обновляет title раздела)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    title = payload.get("title")
+
+    if title is None:
+        return jsonify({"success": False, "error": "title is required"}), 400
+
+    try:
+        section = update_section(toc_id, title=title)
+        if not section:
+            return jsonify({"success": False, "error": "Оглавление не найдено"}), 404
+        return jsonify({"success": True, "section": section})
+    except Exception as exc:
+        logger.error("Ошибка переименования оглавления %s: %s", toc_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section", methods=["POST"])
+@jwt_required()
+def api_create_section():
+    """Создаёт раздел внутри оглавления (books_sections)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    book_id = payload.get("book_id")
+    root_section_id = payload.get("root_section_id")
+    parent_id = payload.get("parent_id")
+    title = (payload.get("title") or "").strip()
+
+    if not book_id or not root_section_id or not title:
+        return jsonify({"success": False, "error": "book_id, root_section_id and title are required"}), 400
+
+    try:
+        book_id = int(book_id)
+        root_section_id = int(root_section_id)
+        parent_id = int(parent_id) if parent_id is not None else None
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "error": "Invalid ids"}), 400
+
+    try:
+        section = create_section(
+            book_id=book_id,
+            root_section_id=root_section_id,
+            parent_id=parent_id,
+            title=title,
+        )
+        return jsonify({"success": True, "section": section})
+    except Exception as exc:
+        logger.error("Ошибка создания раздела в оглавлении %s: %s", root_section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section/<int:section_id>", methods=["PATCH"])
+@jwt_required()
+def api_update_section(section_id: int):
+    """Переименовывает/перемещает раздел (books_sections)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    title = payload.get("title")
+
+    if title is None:
+        return jsonify({"success": False, "error": "title is required"}), 400
+
+    try:
+        section = update_section(section_id, title=title)
+        if not section:
+            return jsonify({"success": False, "error": "Раздел не найден"}), 404
+        return jsonify({"success": True, "section": section})
+    except Exception as exc:
+        logger.error("Ошибка обновления раздела %s: %s", section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section/<int:section_id>", methods=["DELETE"])
+@jwt_required()
+def api_delete_section(section_id: int):
+    """Удаляет раздел (и его потомков)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    try:
+        deleted_ids = delete_section(section_id)
+        return jsonify({"success": True, "deleted_ids": deleted_ids})
+    except Exception as exc:
+        logger.error("Ошибка удаления раздела %s: %s", section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section/<int:section_id>/tree", methods=["GET"])
+@jwt_required()
+def api_section_tree(section_id: int):
+    """Возвращает плоский список разделов оглавления (без корня)."""
+    try:
+        from helpers.db_sections import get_sections_tree
+        sections = get_sections_tree(section_id)
         return jsonify({"success": True, "sections": sections})
     except Exception as exc:
-        logger.error("Ошибка получения дерева разделов книги %s: %s", book_id, exc)
+        logger.error("Ошибка получения дерева оглавления %s: %s", section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section/<int:section_id>/dictations", methods=["GET"])
+@jwt_required()
+def api_section_dictations(section_id: int):
+    """Возвращает диктанты, привязанные к разделу (через dictations_section)."""
+    try:
+        dictations = get_dictations_section(section_id)
+        return jsonify({"success": True, "dictations": dictations})
+    except Exception as exc:
+        logger.error("Ошибка получения диктантов раздела %s: %s", section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/dictation/<int:dictation_id>/sections", methods=["PUT"])
+@jwt_required()
+def api_set_dictation_sections(dictation_id: int):
+    """Устанавливает набор разделов диктанта (замена всех связей dictations_section)."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    section_ids = payload.get("section_ids")
+
+    if not isinstance(section_ids, list):
+        return jsonify({"success": False, "error": "section_ids must be a list"}), 400
+
+    try:
+        set_dictation_sections(dictation_id, section_ids)
+        return jsonify({"success": True, "section_ids": get_sections_dictation(dictation_id)})
+    except Exception as exc:
+        logger.error("Ошибка установки разделов диктанта %s: %s", dictation_id, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -499,7 +679,6 @@ def api_create_book():
         short_description = (request.form.get("short_description") or "").strip() or None
         author_text = (request.form.get("author_text") or "").strip() or None
         theme = (request.form.get("theme") or "").strip() or None
-        parent_id = request.form.get("parent_id")
         order_index = request.form.get("order_index", 0)
         author_materials_url = request.form.get("author_materials_url")
         cover_file = request.files.get("cover")
@@ -512,18 +691,10 @@ def api_create_book():
         short_description = (payload.get("short_description") or "").strip() or None
         author_text = (payload.get("author_text") or "").strip() or None
         theme = (payload.get("theme") or "").strip() or None
-        parent_id = payload.get("parent_id")
         order_index = payload.get("order_index", 0)
         author_materials_url = payload.get("author_materials_url")
         cover_file = None
 
-    # Преобразуем parent_id и order_index в правильные типы
-    if parent_id:
-        try:
-            parent_id = int(parent_id)
-        except (ValueError, TypeError):
-            parent_id = None
-    
     try:
         order_index = int(order_index)
     except (ValueError, TypeError):
@@ -545,7 +716,6 @@ def api_create_book():
             short_description=short_description,
             author_text=author_text,
             theme=theme,
-            parent_id=parent_id,
             order_index=order_index,
             author_materials_url=author_materials_url_str,
         )
@@ -750,73 +920,29 @@ def api_get_orphan_dictations():
 @library_bp.route("/api/dictation/<int:dictation_id>/book", methods=["GET"])
 @jwt_required()
 def api_get_dictation_book(dictation_id: int):
-    """
-    Возвращает book_id из book_dictations (прямую привязку: книга ИЛИ раздел).
-
-    Дополнительно возвращает root_book_id (корневую книгу без parent_id) для UI,
-    но root_book_id НЕ должен использоваться как место хранения диктанта.
-    """
+    """Возвращает book_id из book_dictations (прямую привязку диктанта к книге)."""
     try:
         from helpers.db import get_db_connection
         from psycopg2.extras import RealDictCursor
         conn = get_db_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                # Сначала находим book_id из book_dictations
-                logger.info("🔍 Ищу диктант %s в book_dictations", dictation_id)
                 cur.execute("""
-                    SELECT book_id 
-                    FROM book_dictations 
-                    WHERE dictation_id = %s 
+                    SELECT book_id
+                    FROM book_dictations
+                    WHERE dictation_id = %s
                     LIMIT 1
                 """, (dictation_id,))
                 row = cur.fetchone()
                 if not row:
-                    # Проверяем, может быть диктант вообще не в таблице book_dictations
-                    cur.execute("""
-                        SELECT COUNT(*) as count 
-                        FROM book_dictations 
-                        WHERE dictation_id = %s
-                    """, (dictation_id,))
-                    check_row = cur.fetchone()
-                    logger.info("ℹ️ Диктант %s не найден в book_dictations (всего записей: %s)", 
-                              dictation_id, check_row["count"] if check_row else 0)
-                    
-                    # Проверяем, существует ли сам диктант
-                    cur.execute("SELECT id FROM dictations WHERE id = %s", (dictation_id,))
-                    dict_check = cur.fetchone()
-                    logger.info("🔍 Проверка существования диктанта %s: %s", dictation_id, "найден" if dict_check else "не найден")
-                    
                     return jsonify({"success": False, "book_id": None})
-                
+
                 book_id = row["book_id"]
-                logger.info("✅ Найден book_id %s для диктанта %s", book_id, dictation_id)
-                
-                # Всегда возвращаем прямой book_id (книга или раздел)
-                direct_book_id = book_id
-
-                # С root_book_id можем определить корневую книгу одним запросом (без рекурсии)
-                cur.execute(
-                    """
-                    SELECT root_book_id
-                    FROM books
-                    WHERE id = %s
-                    """,
-                    (book_id,),
-                )
-                book_row = cur.fetchone()
-                if not book_row:
-                    logger.warning("⚠️ Книга/раздел %s не найдена в БД", book_id)
-                    return jsonify({"success": False, "book_id": None, "root_book_id": None})
-
-                root_book_id = book_row.get("root_book_id") or direct_book_id
-                return jsonify({"success": True, "book_id": direct_book_id, "root_book_id": root_book_id})
+                return jsonify({"success": True, "book_id": book_id})
         finally:
             conn.close()
     except Exception as exc:
         logger.error("Ошибка получения книги для диктанта %s: %s", dictation_id, exc)
-        import traceback
-        logger.error(traceback.format_exc())
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -824,7 +950,8 @@ def api_get_dictation_book(dictation_id: int):
 @jwt_required()
 def api_move_dictation_to_book(dictation_id: int):
     """
-    Перемещает диктант в указанную книгу/раздел.
+    Перемещает диктант в указанную книгу (обязательно) и, опционально, привязывает
+    его к одному или нескольким разделам (dictations_section).
 
     Разрешено только владельцу диктанта (или администратору). Целевая книга
     должна принадлежать пользователю (или администратору) и совпадать по языку
@@ -837,9 +964,13 @@ def api_move_dictation_to_book(dictation_id: int):
 
     payload = request.get_json(silent=True) or {}
     book_id = payload.get("book_id")
-    
+    section_ids = payload.get("section_ids")
+
     if not book_id:
         return jsonify({"success": False, "error": "book_id is required"}), 400
+
+    if section_ids is not None and not isinstance(section_ids, list):
+        return jsonify({"success": False, "error": "section_ids must be a list"}), 400
 
     try:
         book_id = int(book_id)
@@ -864,7 +995,7 @@ def api_move_dictation_to_book(dictation_id: int):
             if not owner_id or int(owner_id) != int(user["id"]):
                 return jsonify({"success": False, "error": "You don't have permission to move this dictation"}), 403
 
-        # 2. Целевая книга/раздел должна принадлежать текущему пользователю (или админу).
+        # 2. Целевая книга должна принадлежать текущему пользователю (или админу).
         target_book = get_book_by_id(book_id)
         if not target_book:
             return jsonify({"success": False, "error": "Target book not found"}), 404
@@ -879,6 +1010,11 @@ def api_move_dictation_to_book(dictation_id: int):
             return jsonify({"success": False, "error": "Book language does not match dictation language"}), 400
 
         move_dictation_to_book(dictation_id, book_id)
+
+        # 4. Опционально привязываем диктант к разделам (multiple select).
+        if section_ids is not None:
+            set_dictation_sections(dictation_id, section_ids)
+
         return jsonify({"success": True})
     except Exception as exc:
         logger.error("Ошибка перемещения диктанта %s в книгу %s: %s", dictation_id, book_id, exc)

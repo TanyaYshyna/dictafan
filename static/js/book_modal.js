@@ -221,6 +221,16 @@
 
       /** true, когда в модалке редактируется новая книга с уже зарезервированным id */
       bookEditIsNewReserved: false,
+
+      /** Панель оглавлений (books_sections) в модалке редактирования книги. */
+      tocBookId: null,
+      tocList: [],
+      activeTocId: null,
+      activeTocSections: [],
+      selectedTocSectionId: null,
+      /** Выбранный оглавление/режим в окне просмотра книги: null = весь список. */
+      bookViewTocId: null,
+      bookViewTocList: [],
     };
 
     function initStaticTexts() {
@@ -301,7 +311,7 @@
         } catch (e) {
         }
         setTextIfEmpty('#move-dictation-form label[for="move-target-book"]', 'Книга');
-        setTextIfEmpty('#move-dictation-sections-container > label', 'Раздел');
+        setTextIfEmpty('#move-dictation-sections-container > label', 'Разделы');
         try {
           const opt = document.querySelector('#move-target-book option[value=""]');
           if (opt && !(opt.textContent || '').trim()) opt.textContent = 'Выберите книгу';
@@ -320,24 +330,38 @@
       const titleEl = document.getElementById('section-edit-title');
       const idInput = document.getElementById('section-id-input');
       const parentIdInput = document.getElementById('section-parent-id-input');
-      const numberInput = document.getElementById('section-number-input');
+      const rootIdInput = document.getElementById('section-root-id-input');
+      const bookIdInput = document.getElementById('section-book-id-input');
+      const parentInfo = document.getElementById('section-edit-parent-info');
       const titleInput = document.getElementById('section-title-input');
-      if (!modal || !titleEl || !idInput || !parentIdInput || !numberInput || !titleInput) return;
+      if (!modal || !titleEl || !idInput || !parentIdInput || !titleInput) return;
+
+      // Контекст: либо панель оглавлений в модалке редактирования книги,
+      // либо (устаревший путь) книга в окне просмотра.
+      const bookId = (state.tocBookId != null)
+        ? state.tocBookId
+        : (state.bookViewActiveBookId != null ? state.bookViewActiveBookId : null);
 
       if (section) {
         titleEl.textContent = 'Редактирование раздела';
         idInput.value = section.id != null ? String(section.id) : '';
         parentIdInput.value = section.parent_id != null ? String(section.parent_id) : '';
-        numberInput.value = section.order_index != null ? String(section.order_index) : '';
+        if (rootIdInput) rootIdInput.value = section.root_section_id != null ? String(section.root_section_id) : (state.activeTocId != null ? String(state.activeTocId) : '');
+        if (bookIdInput) bookIdInput.value = section.book_id != null ? String(section.book_id) : (bookId != null ? String(bookId) : '');
         titleInput.value = section.title != null ? String(section.title) : '';
+        if (parentInfo) parentInfo.textContent = section.parent_id != null ? 'Дочерний раздел' : 'Раздел оглавления';
       } else {
         titleEl.textContent = 'Новый раздел';
         idInput.value = '';
-        parentIdInput.value = parentId != null
-          ? String(parentId)
-          : (state.bookViewActiveBookId != null ? String(state.bookViewActiveBookId) : '');
-        numberInput.value = '1';
+        parentIdInput.value = parentId != null ? String(parentId) : '';
+        if (rootIdInput) rootIdInput.value = state.activeTocId != null ? String(state.activeTocId) : '';
+        if (bookIdInput) bookIdInput.value = bookId != null ? String(bookId) : '';
         titleInput.value = '';
+        if (parentInfo) {
+          parentInfo.textContent = parentId != null
+            ? 'Дочерний раздел (родитель выбран)'
+            : 'Раздел верхнего уровня оглавления';
+        }
       }
 
       modal.style.display = 'flex';
@@ -375,7 +399,10 @@
         const sectionsContainer = document.getElementById('move-dictation-sections-container');
         const sectionsList = document.getElementById('move-dictation-sections-list');
         if (sectionsContainer) sectionsContainer.style.display = 'none';
-        if (sectionsList) sectionsList.innerHTML = '';
+        if (sectionsList) {
+          sectionsList.innerHTML = '';
+          try { sectionsList._selectedSectionIds = new Set(); } catch (e) { }
+        }
 
         try {
           document.querySelectorAll('.move-dictation-section-item').forEach((el) => el.classList.remove('selected'));
@@ -409,132 +436,76 @@
       }
     }
 
-    function renderMoveSectionsTree(sections, container, bookId, parentId = null, level = 0) {
-      const sList = Array.isArray(sections) ? sections : [];
-      const filtered = sList.filter((s) => {
-        if (level === 0 && parentId === bookId) {
-          const sectionParentId = parseInt(s && s.parent_id, 10);
-          const bookIdNum = parseInt(bookId, 10);
-          return sectionParentId === bookIdNum;
+    function renderMoveSectionItem(section, sections, container, level, selectedIds) {
+      const id = Number(section && section.id);
+      if (!Number.isFinite(id)) return;
+      const hasChildren = sections.some((s) => Number(s && s.parent_id) === id);
+
+      const item = document.createElement('div');
+      item.className = 'move-dictation-section-item';
+      item.setAttribute('data-level', String(level || 0));
+      item.setAttribute('data-section-id', String(id));
+      if (selectedIds.has(id)) item.classList.add('selected');
+
+      item.innerHTML = `
+        ${hasChildren ? `
+          <div class="move-dictation-section-toggle" data-section-id="${escapeHtml(String(id))}">
+            <i data-lucide="chevron-right"></i>
+          </div>
+        ` : '<div style="width: 20px;"></div>'}
+        <span class="move-dictation-section-title">${escapeHtml(String(section.title || 'Без названия'))}</span>
+      `;
+
+      item.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.move-dictation-section-toggle')) {
+          e.stopPropagation();
+          toggleMoveSectionChildren(id, item);
+          return;
         }
-        if (parentId === null) return !s.parent_id || s.parent_id === null;
-        const sectionParentId = parseInt(s && s.parent_id, 10);
-        const parentIdNum = parseInt(parentId, 10);
-        return sectionParentId === parentIdNum;
-      });
-
-      filtered.sort((a, b) => (a && a.order_index ? a.order_index : 0) - (b && b.order_index ? b.order_index : 0));
-
-      filtered.forEach((section) => {
-        const hasChildren = sList.some((s) => s && s.parent_id === section.id);
-
-        const item = document.createElement('div');
-        item.className = 'move-dictation-section-item';
-        item.setAttribute('data-level', String(level));
-        item.setAttribute('data-section-id', String(section.id));
-        item.setAttribute('data-book-id', String(bookId));
-
-        item.innerHTML = `
-          ${hasChildren ? `
-            <div class="move-dictation-section-toggle" data-section-id="${escapeHtml(String(section.id))}">
-              <i data-lucide="chevron-right"></i>
-            </div>
-          ` : '<div style="width: 20px;"></div>'}
-          <span class="move-dictation-section-title">${escapeHtml(String(section.title || 'Без названия'))}</span>
-        `;
-
-        item.addEventListener('click', (e) => {
-          if (e.target && e.target.closest && e.target.closest('.move-dictation-section-toggle')) {
-            e.stopPropagation();
-            toggleMoveSectionChildren(section.id, item);
-            return;
-          }
-
-          try {
-            document.querySelectorAll('.move-dictation-section-item').forEach((el) => el.classList.remove('selected'));
-          } catch (e2) {
-          }
-          item.classList.add('selected');
-
-          const sectionInput = document.getElementById('move-target-section');
-          if (sectionInput) sectionInput.value = String(section.id);
-        });
-
-        container.appendChild(item);
-
-        if (hasChildren) {
-          const childrenContainer = document.createElement('div');
-          childrenContainer.className = 'move-dictation-section-children';
-          childrenContainer.setAttribute('data-parent-id', String(section.id));
-          container.appendChild(childrenContainer);
-          renderMoveSectionsTree(sList, childrenContainer, bookId, section.id, level + 1);
+        item.classList.toggle('selected');
+        if (item.classList.contains('selected')) {
+          selectedIds.add(id);
+        } else {
+          selectedIds.delete(id);
         }
       });
 
-      try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function' && filtered.length > 0) {
-          setTimeout(() => window.lucide.createIcons(), 0);
+      container.appendChild(item);
+
+      if (hasChildren) {
+        const childrenContainer = document.createElement('div');
+        childrenContainer.className = 'move-dictation-section-children';
+        childrenContainer.setAttribute('data-parent-id', String(id));
+        container.appendChild(childrenContainer);
+        const children = sections
+          .filter((s) => Number(s && s.parent_id) === id)
+          .sort((a, b) => (Number(a && a.order_index) || 0) - (Number(b && b.order_index) || 0));
+        for (const ch of children) {
+          renderMoveSectionItem(ch, sections, childrenContainer, (level || 0) + 1, selectedIds);
         }
-      } catch (e) {
       }
     }
 
-    function renderMoveSectionsRoot({ sections, container, bookId, bookTitle }) {
+    function renderMoveTocGroups({ groups, container, selectedIds }) {
       if (!container) return;
-      const sList = Array.isArray(sections) ? sections : [];
+      container.innerHTML = '';
+      const ids = selectedIds instanceof Set ? selectedIds : new Set();
 
-      const rootItem = document.createElement('div');
-      rootItem.className = 'move-dictation-section-item move-dictation-section-item--root selected';
-      rootItem.setAttribute('data-level', '0');
-      rootItem.setAttribute('data-section-id', '');
-      rootItem.setAttribute('data-book-id', String(bookId));
+      for (const g of (groups || [])) {
+        const toc = g.toc || {};
+        const sections = Array.isArray(g.sections) ? g.sections : [];
 
-      rootItem.innerHTML = `
-        <div class="move-dictation-section-toggle expanded" data-section-id="root">
-          <i data-lucide="chevron-right"></i>
-        </div>
-        <span class="move-dictation-section-title">${escapeHtml(String(bookTitle || 'Книга'))}</span>
-      `;
+        const tocHeader = document.createElement('div');
+        tocHeader.className = 'move-dictation-toc-header';
+        tocHeader.innerHTML = `<i data-lucide="list"></i><span>${escapeHtml(String(toc.title || 'Оглавление'))}</span>`;
+        container.appendChild(tocHeader);
 
-      rootItem.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.move-dictation-section-toggle')) {
-          e.stopPropagation();
-          const childrenContainer = rootItem.nextElementSibling;
-          const toggle = rootItem.querySelector('.move-dictation-section-toggle');
-          if (!childrenContainer || !childrenContainer.classList.contains('move-dictation-section-children')) return;
-          const isExpanded = childrenContainer.classList.contains('expanded');
-          if (isExpanded) {
-            childrenContainer.classList.remove('expanded');
-            if (toggle) toggle.classList.remove('expanded');
-          } else {
-            childrenContainer.classList.add('expanded');
-            if (toggle) toggle.classList.add('expanded');
-          }
-          try {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-          } catch (e2) {
-          }
-          return;
+        const sorted = sections.slice().sort((a, b) => (Number(a && a.order_index) || 0) - (Number(b && b.order_index) || 0));
+        const topLevel = sorted.filter((s) => Number(s && s.parent_id) === Number(toc.id));
+        for (const s of topLevel) {
+          renderMoveSectionItem(s, sorted, container, 0, ids);
         }
-
-        try {
-          document.querySelectorAll('.move-dictation-section-item').forEach((el) => el.classList.remove('selected'));
-        } catch (e2) {
-        }
-        rootItem.classList.add('selected');
-
-        const sectionInput = document.getElementById('move-target-section');
-        if (sectionInput) sectionInput.value = '';
-      });
-
-      container.appendChild(rootItem);
-
-      const childrenContainer = document.createElement('div');
-      childrenContainer.className = 'move-dictation-section-children expanded';
-      childrenContainer.setAttribute('data-parent-id', String(bookId));
-      container.appendChild(childrenContainer);
-
-      renderMoveSectionsTree(sList, childrenContainer, bookId, bookId, 1);
+      }
 
       try {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -588,40 +559,41 @@
         bookSelect.onchange = async function () {
           const selectedBookId = String(this.value || '').trim();
           const selectedBookIdInt = parseInt(selectedBookId, 10);
-          if (sectionInput) sectionInput.value = '';
 
           if (!selectedBookId || !selectedBookIdInt || !isFinite(selectedBookIdInt)) {
             if (sectionsContainer) sectionsContainer.style.display = 'none';
-            if (sectionsList) sectionsList.innerHTML = '';
+            if (sectionsList) {
+              sectionsList.innerHTML = '';
+              try { sectionsList._selectedSectionIds = new Set(); } catch (e) { }
+            }
             return;
           }
 
-          if (sectionsContainer) sectionsContainer.style.display = 'none';
-          if (sectionsList) sectionsList.innerHTML = '';
+          if (sectionsList) {
+            sectionsList.innerHTML = '';
+            try { sectionsList._selectedSectionIds = new Set(); } catch (e) { }
+          }
 
           showLoadingIndicator('Загрузка разделов...');
           try {
-            const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(selectedBookIdInt))}/sections-tree`);
-            const sections = (data && data.success) ? (data.sections || []) : [];
-
-            if (sectionsContainer) sectionsContainer.style.display = 'block';
-            if (sectionsList) {
-              sectionsList.innerHTML = '';
-              const title = (() => {
-                try {
-                  const opt = bookSelect.selectedOptions && bookSelect.selectedOptions[0];
-                  return opt ? String(opt.textContent || '').trim() : '';
-                } catch (e0) {
-                  return '';
-                }
-              })();
-              renderMoveSectionsRoot({
-                sections,
-                container: sectionsList,
-                bookId: selectedBookIdInt,
-                bookTitle: title || 'Книга диктантов',
-              });
+            const tocsData = await apiRequest(`/library/api/book/${encodeURIComponent(String(selectedBookIdInt))}/tocs`);
+            const tocs = (tocsData && tocsData.success && Array.isArray(tocsData.tocs)) ? tocsData.tocs : [];
+            const groups = [];
+            for (const toc of tocs) {
+              const tid = Number(toc && toc.id);
+              if (!Number.isFinite(tid)) continue;
+              const treeData = await apiRequest(`/library/api/section/${encodeURIComponent(String(tid))}/tree`);
+              const treeSections = (treeData && treeData.success && Array.isArray(treeData.sections)) ? treeData.sections : [];
+              groups.push({ toc, sections: treeSections });
             }
+
+            if (sectionsList) {
+              sectionsList._selectedSectionIds = new Set();
+              renderMoveTocGroups({ groups, container: sectionsList, selectedIds: sectionsList._selectedSectionIds });
+            }
+            if (sectionsContainer) sectionsContainer.style.display = 'block';
+          } catch (e) {
+            if (sectionsList) sectionsList.innerHTML = '';
           } finally {
             hideLoadingIndicator();
           }
@@ -649,30 +621,32 @@
 
       const dictationId = document.getElementById('move-dictation-id')?.value;
       const bookId = document.getElementById('move-target-book')?.value;
-      const sectionId = document.getElementById('move-target-section')?.value || null;
+      const sectionsList = document.getElementById('move-dictation-sections-list');
 
       if (!dictationId || !bookId) {
         showToast('Выберите книгу', { durationMs: 2500 });
         return;
       }
 
-      const targetId = sectionId || bookId;
+      const selectedIds = (sectionsList && sectionsList._selectedSectionIds instanceof Set)
+        ? Array.from(sectionsList._selectedSectionIds)
+        : [];
+
+      const payload = { book_id: parseInt(String(bookId), 10) };
+      if (selectedIds.length) payload.section_ids = selectedIds;
 
       showLoadingIndicator('Перемещение...');
       try {
         const data = await apiRequest(`/library/api/dictation/${encodeURIComponent(String(dictationId))}/move-to-book`, {
           method: 'POST',
-          body: JSON.stringify({ book_id: parseInt(String(targetId), 10) }),
+          body: JSON.stringify(payload),
         });
 
         if (data && data.success) {
           showToast('Диктант перемещён');
           closeMoveDictationModal();
 
-          const targetBookIdNum = parseInt(String(bookId), 10);
-          if (state.bookViewActiveBookId && targetBookIdNum && state.bookViewActiveBookId === targetBookIdNum) {
-            await openBookViewBook(state.bookViewActiveBookId, !!state.activeBookIsWorkbook);
-          } else if (state.bookViewActiveBookId) {
+          if (state.bookViewActiveBookId) {
             await openBookViewBook(state.bookViewActiveBookId, !!state.activeBookIsWorkbook);
           }
           return;
@@ -694,13 +668,15 @@
 
       const idInput = document.getElementById('section-id-input');
       const parentIdInput = document.getElementById('section-parent-id-input');
-      const numberInput = document.getElementById('section-number-input');
+      const rootIdInput = document.getElementById('section-root-id-input');
+      const bookIdInput = document.getElementById('section-book-id-input');
       const titleInput = document.getElementById('section-title-input');
 
       const sectionId = idInput && idInput.value ? parseInt(String(idInput.value), 10) : null;
       const parentIdRaw = parentIdInput ? String(parentIdInput.value || '').trim() : '';
       const parentId = parentIdRaw ? parseInt(parentIdRaw, 10) : null;
-      const sectionNumber = numberInput && numberInput.value ? parseInt(String(numberInput.value), 10) : null;
+      const rootId = rootIdInput && rootIdInput.value ? parseInt(String(rootIdInput.value), 10) : null;
+      const bookId = bookIdInput && bookIdInput.value ? parseInt(String(bookIdInput.value), 10) : null;
       const title = titleInput ? String(titleInput.value || '').trim() : '';
 
       if (!title) {
@@ -708,34 +684,33 @@
         return;
       }
 
-      if (!parentId || Number.isNaN(parentId)) {
+      if (!bookId || !Number.isFinite(bookId)) {
         showToast('Ошибка: не выбрана книга для раздела', { durationMs: 2500 });
+        return;
+      }
+
+      if (!rootId || !Number.isFinite(rootId)) {
+        showToast('Ошибка: не выбрано оглавление', { durationMs: 2500 });
         return;
       }
 
       showLoadingIndicator('Сохранение раздела...');
       try {
-        const payload = {
-          title,
-          parent_id: parentId,
-          author_text: null,
-          short_description: null,
-          original_language: null,
-          visibility: 'private',
-          theme: null,
-          order_index: sectionNumber,
-        };
-
         let data;
         if (sectionId) {
-          data = await apiRequest(`/library/api/book/${encodeURIComponent(String(sectionId))}`, {
+          data = await apiRequest(`/library/api/section/${encodeURIComponent(String(sectionId))}`, {
             method: 'PATCH',
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ title }),
           });
         } else {
-          data = await apiRequest('/library/api/book', {
+          data = await apiRequest('/library/api/section', {
             method: 'POST',
-            body: JSON.stringify(payload),
+            body: JSON.stringify({
+              book_id: bookId,
+              root_section_id: rootId,
+              parent_id: parentId,
+              title,
+            }),
           });
         }
 
@@ -745,7 +720,9 @@
         }
 
         closeSectionModal();
-        if (state.bookViewActiveBookId) {
+        if (state.tocBookId != null && state.activeTocId != null) {
+          await loadTocSections(state.tocBookId, state.activeTocId);
+        } else if (state.bookViewActiveBookId) {
           await openBookViewBook(state.bookViewActiveBookId, state.activeBookIsWorkbook);
         }
       } catch (e) {
@@ -753,6 +730,336 @@
       } finally {
         hideLoadingIndicator();
       }
+    }
+
+    // ==================== Панель оглавлений (books_sections) ====================
+
+    async function loadTocs(bookId) {
+      const idNum = Number(bookId);
+      if (!Number.isFinite(idNum) || idNum <= 0) return;
+      state.tocBookId = idNum;
+      state.tocList = [];
+      state.activeTocId = null;
+      state.activeTocSections = [];
+      state.selectedTocSectionId = null;
+
+      try {
+        const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(idNum))}/tocs`);
+        const tocs = (data && data.success && Array.isArray(data.tocs)) ? data.tocs : [];
+        state.tocList = tocs;
+        if (tocs.length) {
+          state.activeTocId = Number(tocs[0].id);
+        }
+      } catch (e) {
+        state.tocList = [];
+        state.activeTocId = null;
+      }
+
+      renderTocTabs();
+      if (state.activeTocId != null) {
+        await loadTocSections(idNum, state.activeTocId);
+      } else {
+        state.activeTocSections = [];
+        renderTocSections();
+      }
+    }
+
+    async function loadTocSections(bookId, tocId) {
+      const bookIdNum = Number(bookId);
+      const tocIdNum = Number(tocId);
+      if (!Number.isFinite(bookIdNum) || !Number.isFinite(tocIdNum)) return;
+      state.activeTocSections = [];
+      try {
+        const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(tocIdNum))}/tree`);
+        const sections = (data && data.success && Array.isArray(data.sections)) ? data.sections : [];
+        state.activeTocSections = sections;
+      } catch (e) {
+        state.activeTocSections = [];
+      }
+      renderTocSections();
+
+      const titleInput = document.getElementById('book-edit-toc-root-title');
+      if (titleInput) {
+        const active = state.tocList.find(t => Number(t && t.id) === tocIdNum);
+        titleInput.value = active && active.title != null ? String(active.title) : '';
+      }
+    }
+
+    function renderTocTabs() {
+      const tabs = document.getElementById('book-edit-toc-tabs');
+      const editor = document.getElementById('book-edit-toc-editor');
+      if (!tabs) return;
+      tabs.innerHTML = '';
+      for (const toc of state.tocList) {
+        const id = Number(toc && toc.id);
+        if (!Number.isFinite(id)) continue;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'book-edit-toc-tab';
+        btn.setAttribute('data-toc-id', String(id));
+        if (id === state.activeTocId) btn.classList.add('active');
+        btn.textContent = String(toc.title || 'Оглавление');
+        btn.addEventListener('click', () => selectTocTab(id));
+        tabs.appendChild(btn);
+      }
+      if (editor) editor.style.display = state.activeTocId != null ? '' : 'none';
+    }
+
+    async function selectTocTab(tocId) {
+      const idNum = Number(tocId);
+      if (!Number.isFinite(idNum)) return;
+      state.activeTocId = idNum;
+      state.selectedTocSectionId = null;
+      renderTocTabs();
+      await loadTocSections(state.tocBookId, idNum);
+    }
+
+    function _sortTocSections(arr) {
+      return (arr || []).slice().sort((a, b) => {
+        const ao = (a && a.order_index != null) ? Number(a.order_index) : 0;
+        const bo = (b && b.order_index != null) ? Number(b.order_index) : 0;
+        if (ao !== bo) return ao - bo;
+        const ai = (a && a.id != null) ? Number(a.id) : 0;
+        const bi = (b && b.id != null) ? Number(b.id) : 0;
+        return ai - bi;
+      });
+    }
+
+    function renderTocSections() {
+      const table = document.getElementById('book-edit-toc-table');
+      if (!table) return;
+      table.innerHTML = '';
+
+      const sections = state.activeTocSections || [];
+      if (!sections.length) {
+        table.innerHTML = '<div class="book-edit-toc-empty">Разделов нет</div>';
+        return;
+      }
+
+      const rootId = state.activeTocId;
+      const buildRow = (section, level) => {
+        const id = Number(section.id);
+        const row = document.createElement('div');
+        row.className = 'book-edit-toc-row';
+        row.setAttribute('data-section-id', String(id));
+        row.setAttribute('data-level', String(level || 0));
+        row.style.paddingLeft = `${Math.max(0, level || 0) * 16}px`;
+        row.innerHTML = `<span class="book-edit-toc-row-title">${escapeHtml(String(section.title || ''))}</span>`;
+
+        if (id === state.selectedTocSectionId) row.classList.add('selected');
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedTocSectionId = id;
+          table.querySelectorAll('.book-edit-toc-row.selected').forEach((el) => el.classList.remove('selected'));
+          row.classList.add('selected');
+        });
+        row.addEventListener('dblclick', () => {
+          state.selectedTocSectionId = id;
+          openSectionModal(section, null);
+        });
+
+        table.appendChild(row);
+
+        const children = _sortTocSections(sections.filter(s => Number(s && s.parent_id) === id));
+        for (const ch of children) {
+          buildRow(ch, (level || 0) + 1);
+        }
+      };
+
+      const topLevel = _sortTocSections(sections.filter(s => Number(s && s.parent_id) === Number(rootId)));
+      for (const s of topLevel) {
+        buildRow(s, 0);
+      }
+    }
+
+    async function handleTocAdd() {
+      const bookId = state.tocBookId;
+      if (!bookId || !Number.isFinite(Number(bookId))) {
+        showToast('Сначала сохраните книгу', { durationMs: 2500 });
+        return;
+      }
+      const nextIndex = (state.tocList || []).length + 1;
+      const title = `Оглавление ${nextIndex}`;
+      showLoadingIndicator('Создание оглавления...');
+      try {
+        const data = await apiRequest('/library/api/toc', {
+          method: 'POST',
+          body: JSON.stringify({ book_id: Number(bookId), title }),
+        });
+        if (!data || !data.success) {
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка создания оглавления');
+          return;
+        }
+        await loadTocs(Number(bookId));
+        if (data.toc && data.toc.id != null) {
+          await selectTocTab(Number(data.toc.id));
+        }
+      } catch (e) {
+        showToast('Ошибка создания оглавления');
+      } finally {
+        hideLoadingIndicator();
+      }
+    }
+
+    async function handleTocDelete() {
+      const tocId = state.activeTocId;
+      if (!tocId || !Number.isFinite(Number(tocId))) return;
+      const active = state.tocList.find(t => Number(t && t.id) === Number(tocId));
+      const name = active && active.title ? String(active.title) : 'Оглавление';
+      const doDelete = async () => {
+        showLoadingIndicator('Удаление оглавления...');
+        try {
+          const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(tocId))}`, {
+            method: 'DELETE',
+            body: JSON.stringify({}),
+          });
+          if (!data || !data.success) {
+            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка удаления оглавления');
+            return;
+          }
+          await loadTocs(state.tocBookId);
+        } catch (e) {
+          showToast('Ошибка удаления оглавления');
+        } finally {
+          hideLoadingIndicator();
+        }
+      };
+
+      try {
+        if (window.DesktopConfirmModal && typeof window.DesktopConfirmModal.confirm === 'function') {
+          window.DesktopConfirmModal.confirm({
+            title: 'Удалить оглавление',
+            message: `Удалить оглавление «${name}» и все его разделы?`,
+            confirmText: 'Удалить',
+            cancelText: 'Отмена',
+            confirmButtonClass: 'btn-danger',
+            onConfirm: doDelete,
+          });
+          return;
+        }
+      } catch (e) {
+      }
+      if (confirm(`Удалить оглавление «${name}» и все его разделы?`)) {
+        doDelete();
+      }
+    }
+
+    function handleTocSectionAdd() {
+      const parentId = state.selectedTocSectionId != null ? state.selectedTocSectionId : null;
+      openSectionModal(null, parentId);
+    }
+
+    async function handleTocSectionDelete() {
+      const sectionId = state.selectedTocSectionId;
+      if (!sectionId || !Number.isFinite(Number(sectionId))) {
+        showToast('Выберите раздел для удаления', { durationMs: 2500 });
+        return;
+      }
+      const section = (state.activeTocSections || []).find(s => Number(s && s.id) === Number(sectionId));
+      const name = section && section.title ? String(section.title) : 'Раздел';
+      const doDelete = async () => {
+        showLoadingIndicator('Удаление раздела...');
+        try {
+          const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(sectionId))}`, {
+            method: 'DELETE',
+            body: JSON.stringify({}),
+          });
+          if (!data || !data.success) {
+            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка удаления раздела');
+            return;
+          }
+          state.selectedTocSectionId = null;
+          await loadTocSections(state.tocBookId, state.activeTocId);
+        } catch (e) {
+          showToast('Ошибка удаления раздела');
+        } finally {
+          hideLoadingIndicator();
+        }
+      };
+
+      try {
+        if (window.DesktopConfirmModal && typeof window.DesktopConfirmModal.confirm === 'function') {
+          window.DesktopConfirmModal.confirm({
+            title: 'Удалить раздел',
+            message: `Удалить раздел «${name}» и его подразделы?`,
+            confirmText: 'Удалить',
+            cancelText: 'Отмена',
+            confirmButtonClass: 'btn-danger',
+            onConfirm: doDelete,
+          });
+          return;
+        }
+      } catch (e) {
+      }
+      if (confirm(`Удалить раздел «${name}» и его подразделы?`)) {
+        doDelete();
+      }
+    }
+
+    async function handleTocRootTitleChange() {
+      const tocId = state.activeTocId;
+      const input = document.getElementById('book-edit-toc-root-title');
+      if (!tocId || !Number.isFinite(Number(tocId)) || !input) return;
+      const title = String(input.value || '').trim();
+      if (!title) {
+        const active = state.tocList.find(t => Number(t && t.id) === Number(tocId));
+        input.value = active && active.title ? String(active.title) : '';
+        return;
+      }
+      try {
+        const data = await apiRequest(`/library/api/toc/${encodeURIComponent(String(tocId))}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ title }),
+        });
+        if (!data || !data.success) {
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка переименования оглавления');
+          return;
+        }
+        const idx = state.tocList.findIndex(t => Number(t && t.id) === Number(tocId));
+        if (idx >= 0 && data.section) state.tocList[idx] = data.section;
+        renderTocTabs();
+      } catch (e) {
+        showToast('Ошибка переименования оглавления');
+      }
+    }
+
+    async function renderBookViewTocSelector(bookId) {
+      const selector = document.getElementById('bookViewTocSelector');
+      const select = document.getElementById('book-view-toc-select');
+      if (!selector || !select) return;
+      if (state.activeBookIsWorkbook) {
+        selector.style.display = 'none';
+        return;
+      }
+      let tocs = state.bookViewTocList || [];
+      try {
+        const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(bookId))}/tocs`);
+        tocs = (data && data.success && Array.isArray(data.tocs)) ? data.tocs : [];
+        state.bookViewTocList = tocs;
+      } catch (e) {
+        tocs = [];
+      }
+
+      select.innerHTML = '';
+      const allOpt = document.createElement('option');
+      allOpt.value = '';
+      allOpt.textContent = 'Весь список';
+      select.appendChild(allOpt);
+      for (const toc of tocs) {
+        const id = Number(toc && toc.id);
+        if (!Number.isFinite(id)) continue;
+        const opt = document.createElement('option');
+        opt.value = String(id);
+        opt.textContent = String(toc.title || 'Оглавление');
+        select.appendChild(opt);
+      }
+
+      const ids = tocs.map(t => Number(t && t.id));
+      if (state.bookViewTocId != null && !ids.includes(Number(state.bookViewTocId))) {
+        state.bookViewTocId = null;
+      }
+      select.value = state.bookViewTocId != null ? String(state.bookViewTocId) : '';
+      selector.style.display = '';
     }
 
     async function deleteBook(bookId) {
@@ -1177,6 +1484,26 @@
         modal.style.display = 'flex';
         modal.classList.add('show');
 
+        // Панель оглавлений доступна только для уже сохранённой книги.
+        // Для новой (зарезервированной) книги скрываем панель до сохранения.
+        const tocPanel = document.getElementById('book-edit-toc-panel');
+        const isNewReserved = state.bookEditIsNewReserved;
+        const hasRealId = book && book.id != null && !isNewReserved;
+        if (tocPanel) {
+          tocPanel.style.display = hasRealId ? '' : 'none';
+        }
+        if (hasRealId) {
+          loadTocs(Number(book.id));
+        } else {
+          state.tocBookId = null;
+          state.tocList = [];
+          state.activeTocId = null;
+          state.activeTocSections = [];
+          state.selectedTocSectionId = null;
+          renderTocTabs();
+          renderTocSections();
+        }
+
         // Для новой книги (book.__isNewReserved с original_language: null) берём дефолт
         // из активного языка в шапке стола, а не из профильного значения.
         const defaultLang = (book && book.original_language) ? book.original_language : getDefaultOriginalLanguageForNewBook();
@@ -1437,6 +1764,14 @@
         const wasNewReserved = !!state.bookEditIsNewReserved;
         state.bookEditIsNewReserved = false;
 
+        // После сохранения книга получает реальный id — показываем панель оглавлений.
+        if (savedBookId && Number(savedBookId) > 0) {
+          const tocPanel = document.getElementById('book-edit-toc-panel');
+          if (tocPanel) tocPanel.style.display = '';
+          if (idInput) idInput.value = String(savedBookId);
+          await loadTocs(Number(savedBookId));
+        }
+
         try {
           if (bookId && state.bookViewActiveBookId && Number(bookId) === Number(state.bookViewActiveBookId)) {
             await openBookViewBook(state.bookViewActiveBookId, state.activeBookIsWorkbook);
@@ -1531,10 +1866,6 @@
                   <i data-lucide="more-vertical"></i>
                 </button>
                 <div class="dropdown-menu book-actions-menu" style="display: none;">
-                  <button class="dropdown-menu-item" data-action="add-section" type="button">
-                    <i data-lucide="plus"></i>
-                    <span>Добавить раздел</span>
-                  </button>
                   <button class="dropdown-menu-item" data-action="add-dictation" type="button">
                     <i data-lucide="plus"></i>
                     <span>Добавить диктант</span>
@@ -1599,10 +1930,6 @@
           bookActionsMenu.classList.remove('show');
           bookActionsMenu.style.display = 'none';
 
-          if (action === 'add-section') {
-            openSectionModal(null, (book && book.id != null) ? Number(book.id) : state.bookViewActiveBookId);
-            return;
-          }
           if (action === 'add-dictation') {
             // Резервируем dict_<id> на сервере и открываем редактор
             const id = (book && book.id != null) ? Number(book.id) : state.bookViewActiveBookId;
@@ -1645,7 +1972,7 @@
       }
     }
 
-    function renderBookContentTo(container, sections, dictations, isWorkbook) {
+    function renderBookContentTo(container, sections, dictations, isWorkbook, rootId) {
       if (!container) return;
 
       const sList = Array.isArray(sections) ? sections : [];
@@ -1791,8 +2118,10 @@
           return div;
         };
 
-        const rootId = (state && state.bookViewActiveBookId != null) ? Number(state.bookViewActiveBookId) : null;
-        const topLevel = sortSections(byParent.get(String(rootId)) || []);
+        const rootIdForTree = (rootId != null)
+          ? Number(rootId)
+          : ((state && state.bookViewActiveBookId != null) ? Number(state.bookViewActiveBookId) : null);
+        const topLevel = sortSections(byParent.get(String(rootIdForTree)) || []);
         for (const section of topLevel) {
           wrap.appendChild(buildSectionNode(section, 0));
         }
@@ -1879,7 +2208,7 @@
                 renderBookContentTo(dictationsContainer, [], cachedSection, true);
                 (async () => {
                   try {
-                    const dictationsData = await apiRequest(`/library/api/book/${encodeURIComponent(String(id))}/dictations`);
+                    const dictationsData = await apiRequest(`/library/api/section/${encodeURIComponent(String(id))}/dictations`);
                     const freshDictations = dictationsData && dictationsData.success ? (dictationsData.dictations || []) : [];
                     if (JSON.stringify(freshDictations) !== JSON.stringify(cachedSection)) {
                       renderBookContentTo(dictationsContainer, [], freshDictations, true);
@@ -1896,7 +2225,7 @@
             dictationsContainer.innerHTML = '<div class="section-dictations-loading" style="padding: 10px; text-align: center; color: var(--color-text-secondary);">Загрузка...</div>';
 
             try {
-              const dictationsData = await apiRequest(`/library/api/book/${encodeURIComponent(String(id))}/dictations`);
+              const dictationsData = await apiRequest(`/library/api/section/${encodeURIComponent(String(id))}/dictations`);
               const dictations = dictationsData && dictationsData.success ? (dictationsData.dictations || []) : [];
               renderBookContentTo(dictationsContainer, [], dictations, true);
               await writeSectionDictationsCache(id, dictations);
@@ -1930,11 +2259,24 @@
 
       const wbFlag = !!isWorkbook;
 
+      // Селектор оглавлений: для обычной книги — выпадающий список корней,
+      // для рабочей тетради — скрываем (всегда плоский список диктантов).
+      if (!wbFlag) {
+        await renderBookViewTocSelector(idNum);
+      } else {
+        const selector = document.getElementById('bookViewTocSelector');
+        if (selector) selector.style.display = 'none';
+      }
+
+      const selectedTocId = (state.bookViewTocId != null && !wbFlag) ? Number(state.bookViewTocId) : null;
+
       // Принцип «сначала кеш»: если данные книги уже есть в IndexedDB —
       // отрисовываем мгновенно БЕЗ спиннера, а свежие данные подтягиваем в фоне.
+      // Кеш хранит плоский список диктантов (вид «Весь список»), поэтому
+      // используется только когда конкретное оглавление не выбрано.
       const cached = await readBookViewCache(idNum, wbFlag);
       let renderedFromCache = false;
-      if (cached && cached.book) {
+      if (cached && cached.book && selectedTocId == null) {
         try {
           const titleEl = document.getElementById('book-view-title');
           if (titleEl) titleEl.textContent = cached.book.title || 'Книга';
@@ -1944,7 +2286,7 @@
             }
           } catch (e) {}
           renderActiveBookCard(cached.book, card, { onClose: closeBookViewModal });
-          renderBookContentTo(structure, cached.sections || [], cached.dictations || [], wbFlag);
+          renderBookContentTo(structure, [], cached.dictations || [], wbFlag, null);
           renderedFromCache = true;
         } catch (e) {
           renderedFromCache = false;
@@ -1961,14 +2303,17 @@
 
         let sections = [];
         let dictations = [];
-        if (wbFlag) {
+
+        // Плоский список диктантов нужен и для вида «Весь список», и для тетради.
+        if (wbFlag || selectedTocId == null) {
           const dictationsData = await apiRequest(`/library/api/book/${idNum}/dictations`);
           dictations = dictationsData && dictationsData.success ? (dictationsData.dictations || []) : [];
-        } else {
-          const sectionsData = await apiRequest(`/library/api/book/${idNum}/sections-tree`);
-          const dictationsData = await apiRequest(`/library/api/book/${idNum}/dictations`);
+        }
+
+        // При выбранном оглавлении подгружаем его дерево разделов.
+        if (selectedTocId != null) {
+          const sectionsData = await apiRequest(`/library/api/section/${encodeURIComponent(String(selectedTocId))}/tree`);
           sections = sectionsData && sectionsData.success ? (sectionsData.sections || []) : [];
-          dictations = dictationsData && dictationsData.success ? (dictationsData.dictations || []) : [];
         }
 
         const fresh = { book: freshBook, sections, dictations };
@@ -1978,7 +2323,7 @@
           }
         } catch (e) {}
         const cachedStr = cached
-          ? JSON.stringify({ book: cached.book, sections: cached.sections || [], dictations: cached.dictations || [] })
+          ? JSON.stringify({ book: cached.book, sections: [], dictations: cached.dictations || [] })
           : '';
         const freshStr = JSON.stringify(fresh);
 
@@ -1989,11 +2334,12 @@
             if (titleEl) titleEl.textContent = freshBook.title || 'Книга';
             renderActiveBookCard(freshBook, card, { onClose: closeBookViewModal });
           }
-          renderBookContentTo(structure, sections, dictations, wbFlag);
+          renderBookContentTo(structure, sections, dictations, wbFlag, selectedTocId);
         }
 
-        if (freshBook || dictations.length || sections.length) {
-          await writeBookViewCache(idNum, wbFlag, fresh);
+        // Кешируем только плоский список диктантов (вид «Весь список»).
+        if (selectedTocId == null && (freshBook || dictations.length)) {
+          await writeBookViewCache(idNum, wbFlag, { book: freshBook, sections: [], dictations });
         }
       } finally {
         hideLoadingIndicator();
@@ -2059,13 +2405,12 @@
         }
 
         const directBookId = Number(data.book_id) || null;
-        const rootBookId = Number(data.root_book_id) || directBookId;
-        if (!rootBookId) {
+        if (!directBookId) {
           try { showToast('Не удалось определить книгу для диктанта', { durationMs: 2500 }); } catch (e) { }
           return;
         }
 
-        await openBookViewBook(rootBookId, false);
+        await openBookViewBook(directBookId, false);
 
         setTimeout(() => {
           try {
@@ -2139,6 +2484,48 @@
       if (form && form.dataset.bound !== '1') {
         form.dataset.bound = '1';
         form.addEventListener('submit', handleSaveBook);
+      }
+
+      const tocAdd = document.getElementById('book-edit-toc-add');
+      if (tocAdd && tocAdd.dataset.bound !== '1') {
+        tocAdd.dataset.bound = '1';
+        tocAdd.addEventListener('click', handleTocAdd);
+      }
+
+      const tocDelete = document.getElementById('book-edit-toc-delete');
+      if (tocDelete && tocDelete.dataset.bound !== '1') {
+        tocDelete.dataset.bound = '1';
+        tocDelete.addEventListener('click', handleTocDelete);
+      }
+
+      const tocSectionAdd = document.getElementById('book-edit-toc-section-add');
+      if (tocSectionAdd && tocSectionAdd.dataset.bound !== '1') {
+        tocSectionAdd.dataset.bound = '1';
+        tocSectionAdd.addEventListener('click', handleTocSectionAdd);
+      }
+
+      const tocSectionDelete = document.getElementById('book-edit-toc-section-delete');
+      if (tocSectionDelete && tocSectionDelete.dataset.bound !== '1') {
+        tocSectionDelete.dataset.bound = '1';
+        tocSectionDelete.addEventListener('click', handleTocSectionDelete);
+      }
+
+      const tocRootTitle = document.getElementById('book-edit-toc-root-title');
+      if (tocRootTitle && tocRootTitle.dataset.bound !== '1') {
+        tocRootTitle.dataset.bound = '1';
+        tocRootTitle.addEventListener('change', handleTocRootTitleChange);
+      }
+
+      const bookViewTocSelect = document.getElementById('book-view-toc-select');
+      if (bookViewTocSelect && bookViewTocSelect.dataset.bound !== '1') {
+        bookViewTocSelect.dataset.bound = '1';
+        bookViewTocSelect.addEventListener('change', (e) => {
+          const val = e && e.target ? e.target.value : '';
+          state.bookViewTocId = (val === '' || val == null) ? null : Number(val);
+          if (state.bookViewActiveBookId != null) {
+            openBookViewBook(state.bookViewActiveBookId, false);
+          }
+        });
       }
 
       const sectionClose = document.getElementById('section-edit-close');

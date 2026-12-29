@@ -34,7 +34,7 @@ from helpers.telegram import is_telegram_enabled, send_telegram_message
 from helpers.db_dictations import get_sentence_by_key, list_dictation_exercises
 from helpers.db_memory_curve import process_full_completion
 from helpers.db import get_db_connection
-from helpers.db_books import get_user_library_books, get_book_sections, get_book_dictations
+from helpers.db_books import get_user_library_books, get_book_dictations
 from helpers.db_groups import list_my_groups, list_group_students_for_teacher
 from helpers.language_data import get_language_name
 from routes.index import get_cover_url_for_id
@@ -3294,7 +3294,7 @@ def api_dictation_report_data():
             finally:
                 conn.close()
 
-        # 4) Книги/разделы, к которым привязаны диктанты.
+        # 4) Книги, к которым привязаны диктанты (плоская схема, без parent_id/root_book_id).
         books_by_id = {}
         book_ids = sorted(set(book_links.values()))
         if book_ids:
@@ -3302,7 +3302,7 @@ def api_dictation_report_data():
             try:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT id, title, parent_id, root_book_id, original_language, cover_filename FROM books WHERE id = ANY(%s)",
+                        "SELECT id, title, original_language, cover_filename FROM books WHERE id = ANY(%s)",
                         (book_ids,),
                     )
                     for rr in (cur.fetchall() or []):
@@ -3310,38 +3310,48 @@ def api_dictation_report_data():
                         books_by_id[bid] = {
                             "id": bid,
                             "title": str(_col(rr, 1, 'title') or 'Без названия'),
-                            "parent_id": _col(rr, 2, 'parent_id'),
-                            "root_book_id": _col(rr, 3, 'root_book_id'),
-                            "original_language": str(_col(rr, 4, 'original_language') or 'en'),
-                            "cover_filename": _col(rr, 5, 'cover_filename'),
+                            "original_language": str(_col(rr, 2, 'original_language') or 'en'),
+                            "cover_filename": _col(rr, 3, 'cover_filename'),
                         }
             finally:
                 conn.close()
 
-        # 5) Книги верхнего уровня (нужны для разделов).
-        top_books = {}
-        root_ids = sorted({
-            int(b.get('root_book_id') or b.get('id'))
-            for b in books_by_id.values()
-            if b.get('root_book_id') or b.get('id')
-        })
-        if root_ids:
+        # 5) Разделы (books_sections) и связи диктант→раздел (dictations_section).
+        section_links = {}
+        sections_by_id = {}
+        if dict_ids_list:
             conn = get_db_connection()
             try:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT id, title, parent_id, root_book_id, original_language, cover_filename FROM books WHERE id = ANY(%s)",
-                        (root_ids,),
+                        "SELECT dictation_id, section_id FROM dictations_section WHERE dictation_id = ANY(%s) ORDER BY dictation_id, section_id",
+                        (dict_ids_list,),
                     )
                     for rr in (cur.fetchall() or []):
-                        bid = int(_col(rr, 0, 'id') or 0)
-                        top_books[bid] = {
-                            "id": bid,
-                            "title": str(_col(rr, 1, 'title') or 'Без названия'),
+                        did = int(_col(rr, 0, 'dictation_id') or 0)
+                        sid = int(_col(rr, 1, 'section_id') or 0)
+                        if did and sid:
+                            section_links.setdefault(did, []).append(sid)
+            finally:
+                conn.close()
+
+        section_ids = sorted({sid for ids in section_links.values() for sid in ids})
+        if section_ids:
+            conn = get_db_connection()
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT id, book_id, parent_id, root_section_id, title FROM books_sections WHERE id = ANY(%s)",
+                        (section_ids,),
+                    )
+                    for rr in (cur.fetchall() or []):
+                        sid = int(_col(rr, 0, 'id') or 0)
+                        sections_by_id[sid] = {
+                            "id": sid,
+                            "book_id": _col(rr, 1, 'book_id'),
                             "parent_id": _col(rr, 2, 'parent_id'),
-                            "root_book_id": _col(rr, 3, 'root_book_id'),
-                            "original_language": str(_col(rr, 4, 'original_language') or 'en'),
-                            "cover_filename": _col(rr, 5, 'cover_filename'),
+                            "root_section_id": _col(rr, 3, 'root_section_id'),
+                            "title": str(_col(rr, 4, 'title') or 'Без названия'),
                         }
             finally:
                 conn.close()
@@ -3437,19 +3447,17 @@ def api_dictation_report_data():
                 f"dict_{did}", dlang, cover_filename=meta.get('cover_filename'),
             )
 
-            # Определяем книгу/раздел.
+            # Определяем книгу и разделы (диктант может входить в несколько разделов).
             book = books_by_id.get(book_links.get(did))
             if book is None:
                 top_book = {"id": 0, "title": "Без книги"}
-                section = None
             else:
-                root_id = int(book.get('root_book_id') or book.get('id') or 0)
-                if book.get('parent_id') is None or root_id == int(book.get('id') or 0):
-                    top_book = top_books.get(root_id) or book
-                    section = None
-                else:
-                    top_book = top_books.get(root_id) or book
-                    section = book
+                top_book = book
+            sections = [
+                sections_by_id[sid]
+                for sid in section_links.get(did, [])
+                if sid in sections_by_id
+            ]
 
             # Упражнения: объединяем записи из БД и pos_key из истории.
             db_ex_by_poskey = {}
@@ -3501,8 +3509,9 @@ def api_dictation_report_data():
             }
 
             book_entry = _ensure_book_entry(dlang, top_book)
-            if section is not None:
-                _ensure_section_entry(book_entry, section)['dictations'].append(dict_entry)
+            if sections:
+                for section in sections:
+                    _ensure_section_entry(book_entry, section)['dictations'].append(dict_entry)
             else:
                 book_entry['dictations'].append(dict_entry)
 

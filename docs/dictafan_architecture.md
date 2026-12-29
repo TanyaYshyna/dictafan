@@ -112,6 +112,76 @@ rating = points * 10.0 / points_max   (если points_max = 0, то 0)
 - Не хранить массив `user_id` проголосовавших в JSONB внутри `dictations`: теряется уникальность на уровне БД, дорого обновлять, не масштабируется и не позволяет хранить саму оценку.
 - Не округлять средний балл до целого: теряется информация (8.1 и 8.9 оба превратятся в 9). Показывать один знак после запятой.
 
+## Модель книг и оглавлений (books_sections / dictations_section)
+
+Актуальная структура (2026-12): разделы вынесены из таблицы `books` в отдельную рекурсивную таблицу `books_sections`. Книга может иметь несколько независимых оглавлений (например, по темам и по грамматике).
+
+### Таблица `books` (плоская)
+
+Таблица `books` больше **не содержит** колонок `parent_id` и `root_book_id`. Книга — это плоская сущность (обложка, название, язык, видимость и т.д.).
+
+### Таблица `books_sections` (рекурсивное оглавление)
+
+| Колонка | Тип | Описание |
+|---------|-----|----------|
+| `id` | SERIAL PK | Первичный ключ раздела |
+| `book_id` | integer FK → books ON DELETE CASCADE | Книга |
+| `parent_id` | integer FK → books_sections(id) ON DELETE CASCADE, NULL | Родительский раздел |
+| `root_section_id` | integer FK → books_sections(id) ON DELETE CASCADE | Корень оглавления |
+| `title` | text | Название раздела |
+| `order_index` | integer | Порядок среди разделов одного родителя |
+| `created_at`, `updated_at` | timestamp | — |
+
+Семантика:
+
+- **Корень оглавления** — строка с `parent_id IS NULL` и `root_section_id = id`. Первый уровень оглавления называется «Оглавление 1/2/3…» и является корнем.
+- Вложенные уровни — строки с `parent_id`, указывающим на родительский раздел; `root_section_id` при этом ссылается на корень оглавления.
+- Иерархия произвольной глубины; порядок внутри родителя задаётся `order_index`.
+
+### Таблица `dictations_section` (многие-ко-многим «раздел ↔ диктант»)
+
+| Колонка | Тип | Описание |
+|---------|-----|----------|
+| `dictation_id` | integer FK → dictations ON DELETE CASCADE | Диктант |
+| `section_id` | integer FK → books_sections ON DELETE CASCADE | Раздел |
+
+- Первичный ключ: `(dictation_id, section_id)`.
+- Один диктант принадлежит ровно одной книге (связь `book_dictations`), но может входить в несколько разделов (в т.ч. в разных оглавлениях) одновременно.
+
+### Таблица `book_dictations` (не изменена)
+
+Остаётся единственной связью «диктант принадлежит ровно одной книге» с уникальным индексом по `dictation_id`.
+
+### Backend endpoints (routes/library.py)
+
+| Метод | Путь | Назначение |
+|-------|------|------------|
+| GET | `/library/api/book/<id>/tocs` | Корни оглавлений книги |
+| POST | `/library/api/toc` | Создать оглавление (корень) |
+| PATCH | `/library/api/toc/<id>` | Переименовать корень оглавления |
+| POST | `/library/api/section` | Создать раздел |
+| PATCH | `/library/api/section/<id>` | Переименовать/переместить раздел |
+| DELETE | `/library/api/section/<id>` | Удалить раздел (и потомков) |
+| GET | `/library/api/section/<id>/tree` | Плоский список разделов оглавления (без корня) |
+| GET | `/library/api/section/<id>/dictations` | Диктанты раздела |
+| PUT | `/library/api/dictation/<id>/sections` | Заменить набор разделов диктанта |
+| POST | `/library/api/dictation/<id>/move-to-book` | Переместить диктант (книга обязательна + разделы опционально) |
+
+### Вспомогательный модуль `helpers/db_sections.py`
+
+- `get_tocs(book_id)`, `create_toc(book_id, title)`
+- `get_section(section_id)`, `create_section(...)`, `update_section(...)`, `delete_section(...)`
+- `get_sections_tree(root_section_id)`, `get_child_sections(parent_id)`
+- `set_dictation_sections(dictation_id, section_ids)`
+- `get_dictations_section(section_id)`, `get_sections_dictation(dictation_id)`
+
+### Frontend (book_modal)
+
+- Редактирование книги (`#book-edit-modal`): панель вкладок оглавлений `#book-edit-toc-panel` (вкладки «Оглавление N» + кнопка «+» для нового оглавления, таблица разделов с «+»/корзиной, редактируемое поле названия корня).
+- Просмотр книги (`#book-view-modal`): селектор `#book-view-toc-select` («весь список / оглавление 1 / оглавление 2 …»).
+- Модалка раздела (`#section-edit-modal`): создание/редактирование раздела с указанием родителя.
+- Перемещение диктанта (`#move-dictation-modal`): обязательная книга + опциональный множественный выбор разделов.
+
 ## Принципы разделения ответственности
 
 - **HTML = структура**
@@ -472,7 +542,7 @@ rating = points * 10.0 / points_max   (если points_max = 0, то 0)
 Старый page-код приватной библиотеки и рабочего стола **полностью удалён**. Функциональность распределена:
 
 - [`static/js/desktop.js`](static/js/desktop.js) — рабочий стол (desk): карточки диктантов, drag-and-drop, меню, создание нового диктанта
-- [`static/js/book_modal.js`](static/js/book_modal.js) — модалка книги: просмотр разделов, добавление/удаление диктантов
+- [`static/js/book_modal.js`](static/js/book_modal.js) — модалка книги: просмотр/редактирование книги, оглавления (`books_sections`) и диктантов
 - [`static/js/dictation_editor_modal.js`](static/js/dictation_editor_modal.js) — редактор диктанта
 
 ### Модальные окна на новом рабочем столе (`/desktop`)
@@ -892,16 +962,15 @@ const state = {
    - Вызывает `setDictationTargetBook(bookId)` (сохраняет в `sessionStorage`)
    - Вызывает `DictationEditorModal.open({ isNewDictation: true, ... })`
 
-3. **Модалка книги → разделы → "..." → "Новий диктант"**:
-   - [`static/js/book_modal.js`](static/js/book_modal.js:1351) → `buildSectionNode()` с меню
-   - Вызывает `setDictationTargetBook(sectionId)` (диктант добавляется в раздел)
+3. **Модалка книги → оглавление → раздел → "..." → "Новий диктант"**:
+   - [`static/js/book_modal.js`](static/js/book_modal.js) → меню раздела в дереве структуры
    - Вызывает `DictationEditorModal.open({ isNewDictation: true, ... })`
 
 ### Механизм workbook (робочий зошит)
 
 - `setDictationTargetBook(bookId)` — сохраняет `{ book_id: Number(bookId) }` в `sessionStorage['dictationTargetBook']`
 - При сохранении диктанта (`_handleSave()`) — `book_id` читается из `sessionStorage` и добавляется в `saveData`
-- Сервер (`POST /save_dictation_final`) обрабатывает `book_id` и добавляет диктант в указанную книгу/раздел
+- Сервер (`POST /save_dictation_final`) обрабатывает `book_id` и добавляет диктант в указанную книгу (связь `book_dictations`)
 - После сохранения `sessionStorage['dictationTargetBook']` **не очищается** — может быть переиспользован при следующем создании
 
 ### Z-index иерархия

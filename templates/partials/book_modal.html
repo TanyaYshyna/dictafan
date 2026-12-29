@@ -8,6 +8,10 @@
             </button>
         </div>
         <div class="modal-body book-view-modal-body">
+            <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
+                <label for="book-view-toc-select"></label>
+                <select id="book-view-toc-select" class="form-control"></select>
+            </div>
             <div class="active-book-card" id="bookViewCard"></div>
             <div class="active-book-content">
                 <div class="book-structure" id="bookViewStructure"></div>
@@ -84,6 +88,35 @@
                     </div>
                 </form>
             </div>
+            <!-- Панель оглавлений книги (несколько независимых оглавлений) -->
+            <div class="book-edit-toc-panel" id="book-edit-toc-panel">
+                <div class="book-edit-toc-tabs-row">
+                    <div class="book-edit-toc-tabs" id="book-edit-toc-tabs"></div>
+                    <div class="book-edit-toc-tab-actions">
+                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-add" title="Добавить оглавление">
+                            <i data-lucide="plus"></i>
+                        </button>
+                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-delete" title="Удалить оглавление">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="book-edit-toc-editor" id="book-edit-toc-editor" style="display: none;">
+                    <div class="book-edit-toc-root-row">
+                        <label for="book-edit-toc-root-title">Оглавление</label>
+                        <input type="text" id="book-edit-toc-root-title" placeholder="Оглавление">
+                    </div>
+                    <div class="book-edit-toc-table-toolbar">
+                        <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
+                            <i data-lucide="plus"></i>
+                        </button>
+                        <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+                    <div class="book-edit-toc-table" id="book-edit-toc-table"></div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -93,9 +126,6 @@
     <div class="modal-content section-edit-modal-content">
         <div class="modal-header section-edit-modal-header">
             <h3 id="section-edit-title"></h3>
-            <button class="section-edit-modal-save" id="section-edit-save" type="button" aria-label="" title="">
-                <i data-lucide="save"></i>
-            </button>
             <button class="modal-close section-edit-modal-close" id="section-edit-close" type="button" aria-label="" title="">
                 <i data-lucide="x"></i>
             </button>
@@ -104,13 +134,15 @@
             <form id="section-edit-form">
                 <input type="hidden" id="section-id-input" value="">
                 <input type="hidden" id="section-parent-id-input" value="">
-                <div class="form-row section-edit-form-row">
-                    <label for="section-number-input"></label>
-                    <input type="number" id="section-number-input" min="1" placeholder="">
-                </div>
+                <input type="hidden" id="section-root-id-input" value="">
+                <input type="hidden" id="section-book-id-input" value="">
+                <div class="section-edit-parent-info" id="section-edit-parent-info"></div>
                 <div class="form-row section-edit-form-row">
                     <label for="section-title-input"></label>
                     <input type="text" id="section-title-input" required placeholder="">
+                </div>
+                <div class="section-edit-form-actions">
+                    <button type="submit" class="section-edit-save-btn" id="section-edit-save"></button>
                 </div>
             </form>
         </div>
@@ -129,7 +161,6 @@
         <div class="modal-body move-dictation-modal-body">
             <form id="move-dictation-form">
                 <input type="hidden" id="move-dictation-id" value="">
-                <input type="hidden" id="move-target-section" value="">
                 <div class="form-row move-dictation-book-row">
                     <label for="move-target-book"></label>
                     <select id="move-target-book" class="form-control move-dictation-book-select" required>

@@ -1256,55 +1256,30 @@ def delete_user_with_transfer(
                 (user_id,),
             )
 
-            # 2. Удаляем книги пользователя: сначала ссылки, затем книги от листьев
-            #    к корню, чтобы не нарушить FK books.parent_id и books.root_book_id.
-            cur.execute(
-                "SELECT id, parent_id FROM books WHERE creator_user_id = %s",
+            # 2. Удаляем книги пользователя. Схема книг плоская (нет parent_id/
+            #    root_book_id), а books_sections и dictations_section каскадно
+            #    удаляются через FK books_sections.book_id -> books.id ON DELETE CASCADE.
+            _delete_if_exists(
+                "user_books",
+                """
+                DELETE FROM user_books
+                WHERE book_id IN (SELECT id FROM books WHERE creator_user_id = %s)
+                """,
                 (user_id,),
             )
-            book_rows = cur.fetchall()
-            book_ids = sorted({int(r["id"]) for r in book_rows})
-            parent_map = {
-                int(r["id"]): (int(r["parent_id"]) if r.get("parent_id") is not None else None)
-                for r in book_rows
-            }
-
-            if book_ids:
-                _delete_if_exists(
-                    "user_books",
-                    """
-                    DELETE FROM user_books
-                    WHERE book_id IN (SELECT id FROM books WHERE creator_user_id = %s)
-                    """,
-                    (user_id,),
-                )
-                _delete_if_exists(
-                    "book_dictations",
-                    """
-                    DELETE FROM book_dictations
-                    WHERE book_id IN (SELECT id FROM books WHERE creator_user_id = %s)
-                    """,
-                    (user_id,),
-                )
-
-                remaining = set(book_ids)
-                while remaining:
-                    progressed = False
-                    for bid in sorted(remaining):
-                        pid = parent_map.get(bid)
-                        if pid is not None and pid in remaining:
-                            continue
-                        cur.execute("DELETE FROM books WHERE id = %s", (bid,))
-                        remaining.discard(bid)
-                        progressed = True
-                    if not progressed:
-                        # Защита от циклов в parent_id: удаляем остатки в произвольном порядке.
-                        for bid in sorted(remaining):
-                            try:
-                                cur.execute("DELETE FROM books WHERE id = %s", (bid,))
-                            except Exception:
-                                pass
-                        remaining.clear()
+            _delete_if_exists(
+                "book_dictations",
+                """
+                DELETE FROM book_dictations
+                WHERE book_id IN (SELECT id FROM books WHERE creator_user_id = %s)
+                """,
+                (user_id,),
+            )
+            _delete_if_exists(
+                "books",
+                "DELETE FROM books WHERE creator_user_id = %s",
+                (user_id,),
+            )
 
         # 3. Удаляем личные ссылки пользователя на чужие материалы (стол и полка),
         #    чтобы не нарушить возможные FK desk_items.user_id / user_books.user_id.
