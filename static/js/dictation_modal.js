@@ -5578,6 +5578,12 @@
 
       const getAudioSettingsDirty = () => {
         try {
+          if (typeof window.__dictafanAudioSettingsModalDirty === 'boolean') {
+            return window.__dictafanAudioSettingsModalDirty;
+          }
+        } catch (e0) {
+        }
+        try {
           const star = document.getElementById('audioSettingsDirtyStar');
           if (!star) return false;
           const inline = (star.style && star.style.display) ? String(star.style.display) : '';
@@ -7719,12 +7725,27 @@
       const setDirty = (isDirty) => {
         settingsState.dirty = !!isDirty;
         try {
+          window.__dictafanAudioSettingsModalDirty = settingsState.dirty;
+        } catch (e0) {
+        }
+        try {
           if (star) star.style.display = settingsState.dirty ? 'inline-flex' : 'none';
         } catch (e) {
         }
         try {
           if (saveBtn) saveBtn.disabled = !settingsState.dirty;
         } catch (e2) {
+        }
+
+        // Общий механизм: одна звезда под дискеткой (цвет наследуется от кнопки).
+        try {
+          if (saveBtn && window.UnsavedStars && typeof window.UnsavedStars.attach === 'function') {
+            if (!saveBtn.__audioSettingsUnsavedStarsCtrl) {
+              saveBtn.__audioSettingsUnsavedStarsCtrl = window.UnsavedStars.attach(saveBtn, 1);
+            }
+            saveBtn.__audioSettingsUnsavedStarsCtrl.setStates([{ on: settingsState.dirty, color: '' }]);
+          }
+        } catch (e3) {
         }
       };
 

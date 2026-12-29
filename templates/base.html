@@ -94,6 +94,7 @@
     {% block scripts %}
     <script src="{{ url_for('static', filename='js/lucide.js') }}"></script>
     <script> lucide.createIcons(); </script>
+    <script src="{{ url_for('static', filename='js/unsaved_stars.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/utils.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/theme_manager.js') }}?v={{ app_cache_revision }}"></script>
     <script src="{{ url_for('static', filename='js/audio_manager.js') }}?v={{ app_cache_revision }}"></script>

@@ -590,6 +590,45 @@ html[dir="rtl"] .topbar-save-group {
     font-weight: 700;
 }
 
+/* ===== ОБЩИЙ МЕХАНИЗМ ЗВЁЗДОЧЕК НЕСОХРАНЁННЫХ ИЗМЕНЕНИЙ ПОД ДИСКЕТКОЙ ===== */
+/* Контейнер звёздочек рисуется под кнопкой-дискеткой (top:100%), отступ ~1 мм. */
+.unsaved-stars {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 10px;
+    margin-top: 2px; /* не больше 1 мм от нижнего края кнопки */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    pointer-events: none;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+/* Три звезды: первая под левым углом, средняя по центру, третья под правым углом */
+.unsaved-stars--3 {
+    justify-content: space-between;
+    padding: 0 3px;
+}
+
+.unsaved-star-dot {
+    display: none;
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1;
+    height: 10px;
+    width: 14px;
+    text-align: center;
+    user-select: none;
+}
+
+.unsaved-star-dot.is-on {
+    display: inline-block;
+}
+
 .toast-notice {
     position: fixed;
     bottom: 24px;

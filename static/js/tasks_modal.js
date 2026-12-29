@@ -300,6 +300,18 @@
         if (star2) star2.style.display = st.dirty ? 'inline' : 'none';
       } catch (e) {
       }
+
+      // Общий механизм: одна звезда под дискеткой (цвет наследуется от кнопки).
+      try {
+        const saveBtn = document.getElementById('create-assignment-save');
+        if (saveBtn && window.UnsavedStars && typeof window.UnsavedStars.attach === 'function') {
+          if (!saveBtn.__createAssignmentUnsavedStarsCtrl) {
+            saveBtn.__createAssignmentUnsavedStarsCtrl = window.UnsavedStars.attach(saveBtn, 1);
+          }
+          saveBtn.__createAssignmentUnsavedStarsCtrl.setStates([{ on: st.dirty, color: '' }]);
+        }
+      } catch (e2) {
+      }
     }
 
     function normalizeExercisePositions(positions) {
@@ -625,7 +637,7 @@
         const metaEl = document.getElementById('create-assignment-cover-meta');
         if (titleEl) {
           const title = meta && meta.title ? String(meta.title) : '';
-          titleEl.innerHTML = `${escapeHtml(title)}<span id="create-assignment-dictation-unsaved-star" class="unsaved-star" style="display:none;">*</span>`;
+          titleEl.textContent = title;
         }
         if (coverImg) {
           const url = meta && meta.cover_url ? String(meta.cover_url) : '';

@@ -921,6 +921,18 @@
       if (star) {
         star.style.display = state.bookEditDirty ? '' : 'none';
       }
+
+      // Общий механизм: одна звезда под дискеткой (цвет наследуется от кнопки).
+      try {
+        const saveBtn = document.querySelector('#book-edit-modal .book-edit-save-header');
+        if (!saveBtn || !window.UnsavedStars || typeof window.UnsavedStars.attach !== 'function') return;
+        if (!saveBtn.__bookUnsavedStarsCtrl) {
+          saveBtn.__bookUnsavedStarsCtrl = window.UnsavedStars.attach(saveBtn, 1);
+        }
+        saveBtn.__bookUnsavedStarsCtrl.setStates([{ on: state.bookEditDirty, color: '' }]);
+      } catch (e) {
+        try { console.warn('[BookModal] setBookEditDirty stars error:', e); } catch (e2) {}
+      }
     }
 
     function getDefaultOriginalLanguageForNewBook() {

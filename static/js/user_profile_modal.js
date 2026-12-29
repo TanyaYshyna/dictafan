@@ -2270,6 +2270,19 @@ function setUnsavedState(state) {
     }
     const unsavedStar = document.getElementById('unsavedStar');
     if (unsavedStar) unsavedStar.style.display = state ? 'inline-flex' : 'none';
+
+    // Общий механизм: одна звезда под дискеткой (цвет наследуется от кнопки).
+    try {
+        if (saveButton && window.UnsavedStars && typeof window.UnsavedStars.attach === 'function') {
+            if (!saveButton.__profileUnsavedStarsCtrl) {
+                saveButton.__profileUnsavedStarsCtrl = window.UnsavedStars.attach(saveButton, 1);
+            }
+            saveButton.__profileUnsavedStarsCtrl.setStates([{ on: !!state, color: '' }]);
+        }
+    } catch (e) {
+        try { console.warn('[userProfileModal] setUnsavedState stars error:', e); } catch (e2) {}
+    }
+
     if (state) window.addEventListener('beforeunload', beforeUnloadHandler);
     else window.removeEventListener('beforeunload', beforeUnloadHandler);
 }

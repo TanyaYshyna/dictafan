@@ -418,6 +418,31 @@ function _updateUnsavedStar() {
     coverStar.style.color = 'var(--color-button-text-yellow, #f1c40f)';
     coverStar.title = 'Изменения в обложке';
   }
+
+  // Общий механизм: три звезды под дискеткой (слева направо: жёлтый/зелёный/фиолетовый)
+  _updateEditorSaveBtnStars(flags, audioDirty);
+}
+
+function _updateEditorSaveBtnStars(flags, audioDirty) {
+  try {
+    var saveBtn = document.getElementById('dictationEditorModalSaveBtn');
+    if (!saveBtn) return;
+
+    if (!window.UnsavedStars || typeof window.UnsavedStars.attach !== 'function') return;
+
+    if (!saveBtn.__editorUnsavedStarsCtrl) {
+      saveBtn.__editorUnsavedStarsCtrl = window.UnsavedStars.attach(saveBtn, 3);
+    }
+
+    // Порядок слева направо: жёлтый (аватар/обложка), зелёный (текст/БД), фиолетовый (аудио)
+    saveBtn.__editorUnsavedStarsCtrl.setStates([
+      { on: !!flags.cover, color: 'var(--color-button-text-yellow, #f1c40f)' },
+      { on: !!flags.db, color: 'var(--color-button-text-lightgreen, #2ecc71)' },
+      { on: !!audioDirty, color: 'var(--color-button-purple, #9b59b6)' },
+    ]);
+  } catch (e) {
+    try { console.warn('[dictationEditorModal] _updateEditorSaveBtnStars error:', e); } catch (e2) {}
+  }
 }
 
 /* ===== SET BUTTON STATE (AUDIO PLAYBACK) ===== */
