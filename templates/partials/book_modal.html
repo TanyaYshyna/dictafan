@@ -41,7 +41,6 @@
             <div class="book-edit-form-container">
                 <div class="book-edit-form-left">
                     <div class="book-cover-upload-section">
-                        <label class="book-cover-label"></label>
                         <div class="book-cover-preview-wrapper" id="book-cover-clickable">
                             <img id="book-cover-preview" src="" alt="" class="book-cover-preview">
                             <div id="book-cover-placeholder" class="book-cover-placeholder">
@@ -50,71 +49,71 @@
                             </div>
                         </div>
                         <input type="file" id="book-cover-upload" accept="image/*">
-                        <button type="button" id="book-cover-upload-btn" class="btn-secondary"></button>
+                        <button type="button" id="book-cover-upload-btn" class="button-color-yellow"></button>
                     </div>
                 </div>
                 <form id="book-edit-form" class="book-edit-form-right">
                     <input type="hidden" id="book-id-input" value="">
-                    <div class="form-row">
+                    <div class="form-row form-row-book-title">
                         <label for="book-title-input"></label>
                         <input type="text" id="book-title-input" required>
+                        <div id="book-language-selector" class="language-selector-wrapper"></div>
                     </div>
-                    <div class="form-row">
+                    <div class="form-row form-row-book-author">
                         <label for="book-author-text-input"></label>
                         <input type="text" id="book-author-text-input">
+                        <input type="hidden" id="book-visibility-input" value="private">
+                        <button type="button" id="book-visibility-toggle" class="book-visibility-toggle" title="Приватная" aria-pressed="false" data-checked="0">
+                            <i data-lucide="circle"></i>
+                        </button>
                     </div>
-                    <div class="form-row">
+                    <div class="form-row form-row-author-url">
                         <label for="book-author-materials-url-input"></label>
-                        <input type="url" id="book-author-materials-url-input" placeholder="">
-                    </div>
-                    <div class="form-row">
-                        <label></label>
-                        <div id="book-language-selector" class="language-selector-wrapper"></div>
+                        <div class="book-author-url-row">
+                            <input type="url" id="book-author-materials-url-input" placeholder="">
+                            <button type="button" id="book-author-url-check" class="book-author-url-check" title="Открыть ссылку" aria-label="Открыть ссылку" disabled>
+                                <i data-lucide="external-link"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="form-row">
                         <label for="book-theme-input"></label>
                         <input type="text" id="book-theme-input" placeholder="">
                     </div>
-                    <div class="form-row">
-                        <label for="book-visibility-input"></label>
-                        <select id="book-visibility-input">
-                            <option value="private"></option>
-                            <option value="public"></option>
-                        </select>
-                    </div>
-                    <div class="form-row form-row-textarea">
-                        <label for="book-description-input"></label>
-                        <textarea id="book-description-input" rows="3"></textarea>
-                    </div>
                 </form>
             </div>
-            <!-- Панель оглавлений книги (несколько независимых оглавлений) -->
-            <div class="book-edit-toc-panel" id="book-edit-toc-panel">
-                <div class="book-edit-toc-tabs-row">
-                    <div class="book-edit-toc-tabs" id="book-edit-toc-tabs"></div>
-                    <div class="book-edit-toc-tab-actions">
+            <!-- Панель закладок: Описание + независимые оглавления -->
+            <div class="book-edit-tabs-panel" id="book-edit-tabs-panel">
+                <div class="book-edit-tabs-row">
+                    <div class="book-edit-tabs" id="book-edit-tabs"></div>
+                    <div class="book-edit-tab-actions">
                         <button type="button" class="toc-tab-action-btn" id="book-edit-toc-add" title="Добавить оглавление">
                             <i data-lucide="plus"></i>
                         </button>
-                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-delete" title="Удалить оглавление">
+                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-delete" title="Удалить оглавление" disabled>
                             <i data-lucide="trash-2"></i>
                         </button>
                     </div>
                 </div>
-                <div class="book-edit-toc-editor" id="book-edit-toc-editor" style="display: none;">
-                    <div class="book-edit-toc-root-row">
-                        <label for="book-edit-toc-root-title">Оглавление</label>
-                        <input type="text" id="book-edit-toc-root-title" placeholder="Оглавление">
+                <div class="book-edit-tabs-body">
+                    <div class="book-edit-tab-content book-edit-tab-content--description active" id="book-edit-tab-description">
+                        <textarea id="book-description-input" rows="3"></textarea>
                     </div>
-                    <div class="book-edit-toc-table-toolbar">
-                        <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
-                            <i data-lucide="plus"></i>
-                        </button>
-                        <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
-                            <i data-lucide="trash-2"></i>
-                        </button>
+                    <div class="book-edit-tab-content" id="book-edit-tab-toc">
+                        <div class="book-edit-toc-root-row">
+                            <label for="book-edit-toc-root-title">Оглавление</label>
+                            <input type="text" id="book-edit-toc-root-title" placeholder="Оглавление">
+                        </div>
+                        <div class="book-edit-toc-table-toolbar">
+                            <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
+                                <i data-lucide="plus"></i>
+                            </button>
+                            <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
+                                <i data-lucide="trash-2"></i>
+                            </button>
+                        </div>
+                        <div class="book-edit-toc-table" id="book-edit-toc-table"></div>
                     </div>
-                    <div class="book-edit-toc-table" id="book-edit-toc-table"></div>
                 </div>
             </div>
         </div>

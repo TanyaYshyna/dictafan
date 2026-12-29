@@ -222,6 +222,9 @@
       /** true, когда в модалке редактируется новая книга с уже зарезервированным id */
       bookEditIsNewReserved: false,
 
+      /** Панель закладок в модалке: 'description' (Описание) или 'toc' (оглавление). */
+      activeBookTab: 'description',
+
       /** Панель оглавлений (books_sections) в модалке редактирования книги. */
       tocBookId: null,
       tocList: [],
@@ -269,19 +272,6 @@
         setTextIfEmpty('label[for="book-author-text-input"]', 'Автор');
         setTextIfEmpty('label[for="book-author-materials-url-input"]', 'Ссылка на материалы автора');
         setTextIfEmpty('label[for="book-theme-input"]', 'Тема');
-        setTextIfEmpty('label[for="book-visibility-input"]', 'Видимость');
-        setTextIfEmpty('label[for="book-description-input"]', 'Описание');
-
-        try {
-          const visibility = document.getElementById('book-visibility-input');
-          if (visibility) {
-            const privateOpt = visibility.querySelector('option[value="private"]');
-            if (privateOpt && !(privateOpt.textContent || '').trim()) privateOpt.textContent = 'Приватная';
-            const publicOpt = visibility.querySelector('option[value="public"]');
-            if (publicOpt && !(publicOpt.textContent || '').trim()) publicOpt.textContent = 'Публичная';
-          }
-        } catch (e) {
-        }
 
         setTextIfEmpty('label[for="section-number-input"]', 'Номер');
         setTextIfEmpty('label[for="section-title-input"]', 'Название');
@@ -786,28 +776,63 @@
     }
 
     function renderTocTabs() {
-      const tabs = document.getElementById('book-edit-toc-tabs');
-      const editor = document.getElementById('book-edit-toc-editor');
+      const tabs = document.getElementById('book-edit-tabs');
+      const descContent = document.getElementById('book-edit-tab-description');
+      const tocContent = document.getElementById('book-edit-tab-toc');
+      const deleteBtn = document.getElementById('book-edit-toc-delete');
       if (!tabs) return;
+
+      const isDescriptionActive = state.activeBookTab !== 'toc';
+      const hasActiveToc = state.activeTocId != null && Number.isFinite(Number(state.activeTocId));
+
       tabs.innerHTML = '';
+
+      // Фиксированная закладка «Описание» — всегда первая.
+      const descBtn = document.createElement('button');
+      descBtn.type = 'button';
+      descBtn.className = 'book-edit-tab';
+      descBtn.setAttribute('data-book-tab', 'description');
+      if (isDescriptionActive) descBtn.classList.add('active');
+      descBtn.textContent = 'Описание';
+      descBtn.addEventListener('click', () => selectDescriptionTab());
+      tabs.appendChild(descBtn);
+
       for (const toc of state.tocList) {
         const id = Number(toc && toc.id);
         if (!Number.isFinite(id)) continue;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'book-edit-toc-tab';
+        btn.className = 'book-edit-tab';
         btn.setAttribute('data-toc-id', String(id));
-        if (id === state.activeTocId) btn.classList.add('active');
+        if (!isDescriptionActive && id === Number(state.activeTocId)) btn.classList.add('active');
         btn.textContent = String(toc.title || 'Оглавление');
         btn.addEventListener('click', () => selectTocTab(id));
         tabs.appendChild(btn);
       }
-      if (editor) editor.style.display = state.activeTocId != null ? '' : 'none';
+
+      if (descContent) descContent.classList.toggle('active', isDescriptionActive);
+      if (tocContent) tocContent.classList.toggle('active', !isDescriptionActive);
+
+      // Кнопка удаления оглавления доступна только на закладке конкретного оглавления.
+      if (deleteBtn) deleteBtn.disabled = isDescriptionActive || !hasActiveToc;
+
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ root: tabs.parentElement || tabs });
+        }
+      } catch (e) {
+      }
+    }
+
+    function selectDescriptionTab() {
+      state.activeBookTab = 'description';
+      renderTocTabs();
     }
 
     async function selectTocTab(tocId) {
       const idNum = Number(tocId);
       if (!Number.isFinite(idNum)) return;
+      state.activeBookTab = 'toc';
       state.activeTocId = idNum;
       state.selectedTocSectionId = null;
       renderTocTabs();
@@ -1292,6 +1317,68 @@
       }
     }
 
+    function renderBookVisibilityToggle() {
+      const btn = document.getElementById('book-visibility-toggle');
+      const hidden = document.getElementById('book-visibility-input');
+      if (!btn) return;
+      const isPublic = hidden && hidden.value === 'public';
+      btn.dataset.checked = isPublic ? '1' : '0';
+      btn.setAttribute('aria-pressed', isPublic ? 'true' : 'false');
+      btn.title = isPublic ? 'Публичная' : 'Приватная';
+      btn.setAttribute('aria-label', isPublic ? 'Публичная' : 'Приватная');
+      btn.innerHTML = '<i data-lucide="' + (isPublic ? 'circle-check-big' : 'circle') + '"></i>';
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons({ root: btn });
+        }
+      } catch (e) {
+      }
+    }
+
+    function toggleBookVisibility() {
+      const btn = document.getElementById('book-visibility-toggle');
+      const hidden = document.getElementById('book-visibility-input');
+      if (!hidden) return;
+      const nextPublic = hidden.value !== 'public';
+      hidden.value = nextPublic ? 'public' : 'private';
+      if (btn) btn.dataset.checked = nextPublic ? '1' : '0';
+      renderBookVisibilityToggle();
+      setBookEditDirty(true);
+    }
+
+    function _normalizeBookAuthorUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (!/^https?:\/\//i.test(raw)) {
+        return 'https://' + raw;
+      }
+      return raw;
+    }
+
+    function updateBookAuthorUrlCheckButton() {
+      const input = document.getElementById('book-author-materials-url-input');
+      const btn = document.getElementById('book-author-url-check');
+      if (!btn) return;
+      const url = _normalizeBookAuthorUrl(input ? input.value : '');
+      btn.disabled = !url;
+    }
+
+    function openBookAuthorUrlInNewTab() {
+      const input = document.getElementById('book-author-materials-url-input');
+      const url = _normalizeBookAuthorUrl(input ? input.value : '');
+      if (!url) return;
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      try {
+        a.click();
+      } finally {
+        document.body.removeChild(a);
+      }
+    }
+
     function bindCoverHandlers() {
       try {
         const m = window.CoverManager;
@@ -1484,14 +1571,20 @@
         modal.style.display = 'flex';
         modal.classList.add('show');
 
-        // Панель оглавлений доступна только для уже сохранённой книги.
-        // Для новой (зарезервированной) книги скрываем панель до сохранения.
-        const tocPanel = document.getElementById('book-edit-toc-panel');
+        // Панель закладок видна всегда (минимум закладка «Описание»).
+        // Оглавления доступны только для уже сохранённой книги: для новой
+        // (зарезервированной) книги кнопка «+» (добавить оглавление) недоступна.
+        const tocPanel = document.getElementById('book-edit-tabs-panel');
         const isNewReserved = state.bookEditIsNewReserved;
         const hasRealId = book && book.id != null && !isNewReserved;
         if (tocPanel) {
-          tocPanel.style.display = hasRealId ? '' : 'none';
+          tocPanel.style.display = '';
         }
+        const tocAddBtn = document.getElementById('book-edit-toc-add');
+        if (tocAddBtn) {
+          tocAddBtn.disabled = !hasRealId;
+        }
+        state.activeBookTab = 'description';
         if (hasRealId) {
           loadTocs(Number(book.id));
         } else {
@@ -1503,6 +1596,9 @@
           renderTocTabs();
           renderTocSections();
         }
+
+        renderBookVisibilityToggle();
+        updateBookAuthorUrlCheckButton();
 
         // Для новой книги (book.__isNewReserved с original_language: null) берём дефолт
         // из активного языка в шапке стола, а не из профильного значения.
@@ -1764,10 +1860,12 @@
         const wasNewReserved = !!state.bookEditIsNewReserved;
         state.bookEditIsNewReserved = false;
 
-        // После сохранения книга получает реальный id — показываем панель оглавлений.
+        // После сохранения книга получает реальный id — активируем панель оглавлений.
         if (savedBookId && Number(savedBookId) > 0) {
-          const tocPanel = document.getElementById('book-edit-toc-panel');
+          const tocPanel = document.getElementById('book-edit-tabs-panel');
           if (tocPanel) tocPanel.style.display = '';
+          const tocAddBtn = document.getElementById('book-edit-toc-add');
+          if (tocAddBtn) tocAddBtn.disabled = false;
           if (idInput) idInput.value = String(savedBookId);
           await loadTocs(Number(savedBookId));
         }
@@ -2484,6 +2582,25 @@
       if (form && form.dataset.bound !== '1') {
         form.dataset.bound = '1';
         form.addEventListener('submit', handleSaveBook);
+      }
+
+      const visibilityToggle = document.getElementById('book-visibility-toggle');
+      if (visibilityToggle && visibilityToggle.dataset.bound !== '1') {
+        visibilityToggle.dataset.bound = '1';
+        visibilityToggle.addEventListener('click', toggleBookVisibility);
+      }
+
+      const authorUrlInput = document.getElementById('book-author-materials-url-input');
+      if (authorUrlInput && authorUrlInput.dataset.urlBound !== '1') {
+        authorUrlInput.dataset.urlBound = '1';
+        authorUrlInput.addEventListener('input', updateBookAuthorUrlCheckButton);
+        authorUrlInput.addEventListener('change', updateBookAuthorUrlCheckButton);
+      }
+
+      const authorUrlCheck = document.getElementById('book-author-url-check');
+      if (authorUrlCheck && authorUrlCheck.dataset.bound !== '1') {
+        authorUrlCheck.dataset.bound = '1';
+        authorUrlCheck.addEventListener('click', openBookAuthorUrlInNewTab);
       }
 
       const tocAdd = document.getElementById('book-edit-toc-add');

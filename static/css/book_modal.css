@@ -187,28 +187,18 @@
  }
 
  #book-edit-modal .form-row {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   gap: 12px;
  }
 
- #book-edit-modal .form-row.form-row-textarea {
-  flex-direction: column;
-  align-items: flex-start;
- }
-
  #book-edit-modal .form-row label {
-  flex: 0 0 200px;
+  flex: 0 0 110px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary, #1f2933);
   margin: 0;
- }
-
- #book-edit-modal .form-row.form-row-textarea label {
-  flex: none;
-  margin-bottom: 8px;
  }
 
  #book-edit-modal .form-row input[type="text"],
@@ -216,6 +206,7 @@
  #book-edit-modal .form-row textarea,
  #book-edit-modal .form-row select {
   flex: 1;
+  min-width: 0;
   padding: 12px 16px;
   font-size: 16px;
   border: 1px solid var(--border, #dee2e6);
@@ -236,21 +227,130 @@
   height: 44px;
  }
 
- #book-edit-modal .form-row #book-visibility-input {
-  height: 44px;
- }
-
- #book-edit-modal .language-selector-wrapper {
-  flex: 0 0 200px;
-  width: 200px;
- }
-
  #book-edit-modal .form-row input[type="text"]:focus,
  #book-edit-modal .form-row input[type="url"]:focus,
  #book-edit-modal .form-row textarea:focus,
  #book-edit-modal .form-row select:focus {
   outline: none;
   border-color: var(--color-button-text-yellow, #f9c609);
+ }
+
+ /* Строка «Название»: лейбл + поле + компактный селектор языка (флаг + погон, без подписи) */
+ #book-edit-modal .form-row.form-row-book-title {
+  align-items: center;
+ }
+
+ #book-edit-modal .form-row-book-title .language-selector-wrapper {
+  flex: 0 0 auto;
+  width: auto;
+ }
+
+ #book-edit-modal #book-language-selector .custom-select-wrapper {
+  width: 76px;
+ }
+
+ #book-edit-modal #book-language-selector .custom-select-trigger {
+  padding: 9px 12px;
+  justify-content: center;
+  border-radius: 8px;
+ }
+
+ /* В компактном «флаг + погон» скрываем текстовую подпись языка */
+ #book-edit-modal #book-language-selector .custom-select-trigger .custom-select-text {
+  display: none;
+ }
+
+ #book-edit-modal #book-language-selector .custom-select-trigger i[data-lucide] {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+ }
+
+ /* Строка «Автор»: лейбл + поле + кружок приватная/публичная */
+ .book-visibility-toggle {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border, #dee2e6);
+  border-radius: 8px;
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+ }
+
+ .book-visibility-toggle:hover {
+  border-color: var(--color-button-text-yellow, #f9c609);
+ }
+
+ .book-visibility-toggle[data-checked="1"] {
+  color: var(--color-button-text-yellow, #f9c609);
+  border-color: var(--color-button-text-yellow, #f9c609);
+ }
+
+ .book-visibility-toggle svg {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+ }
+
+ /* Строка «Ссылка на материалы автора»: лейбл над полем, поле на всю ширину + кнопка открытия */
+ .form-row.form-row-author-url {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+ }
+
+ .form-row.form-row-author-url label {
+  flex: none;
+  width: 100%;
+ }
+
+ .book-author-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+ }
+
+ .book-author-url-row input[type="url"] {
+  flex: 1;
+  min-width: 0;
+ }
+
+ .book-author-url-check {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border, #dee2e6);
+  background: var(--bg-panel, #fff);
+  color: var(--text-primary, #1f2933);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+ }
+
+ .book-author-url-check:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+ }
+
+ .book-author-url-check:not(:disabled):hover {
+  border-color: var(--color-button-text-yellow, #f9c609);
+ }
+
+ .book-author-url-check svg {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
  }
 
  .book-edit-form-container {
@@ -276,20 +376,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
- }
-
- .book-cover-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary, #1f2933);
+  gap: 0;
  }
 
  .book-cover-preview-wrapper {
   width: 200px;
   height: 200px;
   border: 2px dashed var(--border-strong, #dee2e6);
-  border-radius: 8px;
+  border-radius: 8px 8px 0 0;
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.2s ease;
@@ -301,6 +395,15 @@
 
  .book-cover-preview-wrapper:hover {
   border-color: var(--color-primary, #2563eb);
+ }
+
+ /* Кнопка «Загрузить обложку» — прижата к низу превью, скругления снизу */
+ .book-cover-upload-section .button-color-yellow {
+  height: 38px;
+  width: 200px;
+  border-radius: 0 0 8px 8px;
+  align-items: center;
+  justify-content: center;
  }
 
  .book-cover-preview {
@@ -1283,88 +1386,144 @@
   color: var(--text-primary, #1f2933);
 }
 
-.book-edit-toc-panel {
-  margin-top: 20px;
-  border-top: 1px solid var(--border, #dee2e6);
-  padding-top: 16px;
+/* ===== Панель закладок (Описание / Оглавление N) ===== */
+.book-edit-tabs-panel {
+ margin-top: 20px;
+ border-top: 1px solid var(--border, #dee2e6);
+ padding: 16px 24px 24px;
+ display: flex;
+ flex-direction: column;
 }
 
-.book-edit-toc-tabs-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.book-edit-tabs-row {
+ display: flex;
+ align-items: center;
+ gap: 12px;
 }
 
-.book-edit-toc-tabs {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
+.book-edit-tabs {
+ flex: 1;
+ display: flex;
+ flex-wrap: wrap;
+ align-items: flex-end;
+ gap: 4px;
+ min-width: 0;
 }
 
-.book-edit-toc-tab {
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary, #1f2933);
-  background-color: var(--bg-panel, #fff);
-  border: 1px solid var(--border, #dee2e6);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+.book-edit-tab {
+ padding: 9px 20px;
+ font-size: 14px;
+ font-weight: 500;
+ color: var(--text-primary, #1f2933);
+ background: var(--bg-hover, #f8f9fa);
+ border: 1px solid var(--border, #dee2e6);
+ border-radius: 6px 6px 0 0;
+ border-bottom: 2px solid transparent;
+ cursor: pointer;
+ transition: all 0.2s ease;
+ position: relative;
+ z-index: 1;
+ flex-shrink: 0;
 }
 
-.book-edit-toc-tab:hover {
-  background-color: var(--bg-hover, #f8f9fa);
+.book-edit-tab:hover {
+ background: var(--bg-hover, #f8f9fa);
 }
 
-.book-edit-toc-tab.active {
-  background-color: var(--color-button-text-yellow, #f9c609);
-  border-color: var(--color-button-text-yellow, #f9c609);
+.book-edit-tab.active {
+ background: var(--bg-panel, #fff);
+ border-bottom: 2px solid var(--bg-panel, #fff);
+ margin-bottom: -1px;
+ z-index: 2;
 }
 
-.book-edit-toc-tab-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
+.book-edit-tab-actions {
+ display: flex;
+ gap: 8px;
+ flex-shrink: 0;
+ align-self: flex-end;
+ margin-bottom: 0;
 }
 
 .toc-tab-action-btn,
 .toc-table-action-btn {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border, #dee2e6);
-  border-radius: 6px;
-  background-color: var(--bg-panel, #fff);
-  color: var(--text-primary, #1f2933);
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+ width: 32px;
+ height: 32px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ border: 1px solid var(--border, #dee2e6);
+ border-radius: 6px;
+ background-color: var(--bg-panel, #fff);
+ color: var(--text-primary, #1f2933);
+ cursor: pointer;
+ transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.toc-tab-action-btn:hover,
-.toc-table-action-btn:hover {
-  background-color: var(--bg-hover, #f8f9fa);
-  border-color: var(--color-button-text-yellow, #f9c609);
+.toc-tab-action-btn:disabled,
+.toc-table-action-btn:disabled {
+ opacity: 0.45;
+ cursor: not-allowed;
+}
+
+.toc-tab-action-btn:hover:not(:disabled),
+.toc-table-action-btn:hover:not(:disabled) {
+ background-color: var(--bg-hover, #f8f9fa);
+ border-color: var(--color-button-text-yellow, #f9c609);
 }
 
 .toc-tab-action-btn i,
 .toc-tab-action-btn svg,
 .toc-table-action-btn i,
 .toc-table-action-btn svg {
-  width: 16px;
-  height: 16px;
+ width: 16px;
+ height: 16px;
 }
 
-.book-edit-toc-editor {
-  margin-top: 14px;
-  padding: 14px;
-  background-color: var(--bg-panel, #fff);
-  border: 1px solid var(--border, #dee2e6);
-  border-radius: 8px;
+.book-edit-tabs-body {
+ background: var(--bg-panel, #fff);
+ border: 1px solid var(--border, #dee2e6);
+ border-radius: 0 8px 8px 8px;
+ padding: 16px;
+ flex: 1;
+ min-height: 0;
+}
+
+.book-edit-tab-content {
+ display: none;
+}
+
+.book-edit-tab-content.active {
+ display: block;
+}
+
+/* Закладка «Описание» — поле на всю ширину/высоту без подписей */
+.book-edit-tab-content--description {
+ display: none;
+}
+
+.book-edit-tab-content--description.active {
+ display: block;
+}
+
+.book-edit-tab-content--description textarea {
+ width: 100%;
+ min-height: 180px;
+ height: 100%;
+ resize: vertical;
+ padding: 12px 16px;
+ font-size: 15px;
+ border: 1px solid var(--border, #dee2e6);
+ border-radius: 8px;
+ background-color: var(--bg-panel, #fff);
+ color: var(--text-primary, #1f2933);
+ box-sizing: border-box;
+ transition: border-color 0.2s ease;
+}
+
+.book-edit-tab-content--description textarea:focus {
+ outline: none;
+ border-color: var(--color-button-text-yellow, #f9c609);
 }
 
 .book-edit-toc-root-row {

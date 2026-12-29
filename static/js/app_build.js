@@ -1,6 +1,6 @@
 (function () {
   try {
-    var v = '1486';
+    var v = '1487';
      window.__APP_BUILD = v;
     window.__APP_CACHE_REVISION = v;
   } catch (e) {
