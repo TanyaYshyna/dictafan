@@ -254,18 +254,6 @@
           el.textContent = text;
         };
 
-        try {
-          const btn = document.querySelector('.book-edit-save-header');
-          if (btn) {
-            const label = (window.I18n && typeof window.I18n.t === 'function')
-              ? window.I18n.t('common.save')
-              : 'Сохранить';
-            btn.title = String(label || 'Сохранить');
-            btn.setAttribute('aria-label', String(label || 'Сохранить'));
-          }
-        } catch (e) {
-        }
-
         setTextIfEmptyById('book-cover-upload-btn', 'Загрузить обложку');
 
         setTextIfEmpty('label[for="book-title-input"]', 'Название');
@@ -275,16 +263,46 @@
 
         setTextIfEmpty('label[for="section-number-input"]', 'Номер');
         setTextIfEmpty('label[for="section-title-input"]', 'Название');
+        // Кнопка «Сохранить» в модалке раздела: i18n-словарь загружается
+        // асинхронно, поэтому на момент initStaticTexts() t('private_library.common.save')
+        // может вернуть сырой ключ. Обновляем подпись и после фактической загрузки.
         try {
-          const btn = document.getElementById('section-edit-save');
-          if (btn) {
-            const label = (window.I18n && typeof window.I18n.t === 'function')
+          const applySectionSaveLabel = () => {
+            const btn = document.getElementById('section-edit-save');
+            if (!btn) return;
+            const raw = (window.I18n && typeof window.I18n.t === 'function')
               ? window.I18n.t('private_library.common.save')
               : 'Сохранить';
-            const text = String(label || 'Сохранить');
-            if (!(btn.textContent || '').trim()) btn.textContent = text;
+            const text = (raw && raw !== 'private_library.common.save') ? String(raw) : 'Сохранить';
+            btn.textContent = text;
             btn.title = text;
             btn.setAttribute('aria-label', text);
+          };
+          applySectionSaveLabel();
+          if (window.I18n && typeof window.I18n.ensureLoaded === 'function') {
+            window.I18n.ensureLoaded()
+              .then(applySectionSaveLabel)
+              .catch(applySectionSaveLabel);
+          }
+        } catch (e) {
+        }
+
+        try {
+          const applyHeaderSaveTooltip = () => {
+            const btn = document.querySelector('.book-edit-save-header');
+            if (!btn) return;
+            const raw = (window.I18n && typeof window.I18n.t === 'function')
+              ? window.I18n.t('private_library.common.save')
+              : 'Сохранить';
+            const text = (raw && raw !== 'private_library.common.save') ? String(raw) : 'Сохранить';
+            btn.title = text;
+            btn.setAttribute('aria-label', text);
+          };
+          applyHeaderSaveTooltip();
+          if (window.I18n && typeof window.I18n.ensureLoaded === 'function') {
+            window.I18n.ensureLoaded()
+              .then(applyHeaderSaveTooltip)
+              .catch(applyHeaderSaveTooltip);
           }
         } catch (e) {
         }
@@ -715,6 +733,10 @@
           return;
         }
 
+        // Изменение структуры оглавления — тоже «грязное» состояние книги:
+        // звезда под дискетой должна появиться, а при закрытии — диалог.
+        setBookEditDirty(true);
+
         closeSectionModal();
         if (state.tocBookId != null && state.activeTocId != null) {
           await loadTocSections(state.tocBookId, state.activeTocId);
@@ -986,6 +1008,28 @@
       openSectionModal(null, parentId);
     }
 
+    async function handleTocSectionMove(direction) {
+      const sectionId = state.selectedTocSectionId;
+      if (!sectionId || !Number.isFinite(Number(sectionId))) {
+        showToast('Выберите раздел для перемещения', { durationMs: 2500 });
+        return;
+      }
+      try {
+        const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(sectionId))}/move`, {
+          method: 'POST',
+          body: JSON.stringify({ direction }),
+        });
+        if (!data || !data.success) {
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка перемещения раздела');
+          return;
+        }
+        setBookEditDirty(true);
+        await loadTocSections(state.tocBookId, state.activeTocId);
+      } catch (e) {
+        showToast('Ошибка перемещения раздела');
+      }
+    }
+
     async function handleTocSectionDelete() {
       const sectionId = state.selectedTocSectionId;
       if (!sectionId || !Number.isFinite(Number(sectionId))) {
@@ -1006,6 +1050,7 @@
             return;
           }
           state.selectedTocSectionId = null;
+          setBookEditDirty(true);
           await loadTocSections(state.tocBookId, state.activeTocId);
         } catch (e) {
           showToast('Ошибка удаления раздела');
@@ -1054,6 +1099,7 @@
         }
         const idx = state.tocList.findIndex(t => Number(t && t.id) === Number(tocId));
         if (idx >= 0 && data.section) state.tocList[idx] = data.section;
+        setBookEditDirty(true);
         renderTocTabs();
       } catch (e) {
         showToast('Ошибка переименования оглавления');
@@ -2617,6 +2663,16 @@
         form.dataset.bound = '1';
         form.addEventListener('submit', handleSaveBook);
 
+        // Enter в текстовых полях не должен отправлять форму и сохранять книгу —
+        // только регистрировать изменение (звезда под дискетой).
+        form.addEventListener('keydown', (e) => {
+          if (!e || e.key !== 'Enter') return;
+          const tgt = e && e.target;
+          if (tgt && tgt.tagName && String(tgt.tagName).toLowerCase() === 'input') {
+            e.preventDefault();
+          }
+        });
+
         // Делегированный слушатель изменений на уровне формы — гарантирует
         // регистрацию «грязного» состояния (звезда + диалог при закрытии),
         // даже если отдельные поля не были привязаны в openBookModal.
@@ -2663,6 +2719,18 @@
       if (tocDelete && tocDelete.dataset.bound !== '1') {
         tocDelete.dataset.bound = '1';
         tocDelete.addEventListener('click', handleTocDelete);
+      }
+
+      const tocSectionUp = document.getElementById('book-edit-toc-section-up');
+      if (tocSectionUp && tocSectionUp.dataset.bound !== '1') {
+        tocSectionUp.dataset.bound = '1';
+        tocSectionUp.addEventListener('click', () => handleTocSectionMove('up'));
+      }
+
+      const tocSectionDown = document.getElementById('book-edit-toc-section-down');
+      if (tocSectionDown && tocSectionDown.dataset.bound !== '1') {
+        tocSectionDown.dataset.bound = '1';
+        tocSectionDown.addEventListener('click', () => handleTocSectionMove('down'));
       }
 
       const tocSectionAdd = document.getElementById('book-edit-toc-section-add');

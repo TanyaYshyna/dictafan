@@ -237,6 +237,68 @@ def create_section(
         conn.close()
 
 
+def move_section(section_id: int, direction: str) -> Optional[Dict[str, Any]]:
+    """Перемещает раздел на одну позицию вверх/вниз среди соседей с тем же parent_id.
+
+    order_index нормализуется для всех соседей (0..n-1), после чего выбранный
+    раздел меняется местами со смежным. Возвращает обновлённый раздел или None.
+    """
+    conn, cur = get_db_cursor()
+    try:
+        cur.execute(
+            "SELECT id, parent_id FROM books_sections WHERE id = %s",
+            (int(section_id),),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        parent_id = row["parent_id"]
+
+        if parent_id is None:
+            cur.execute(
+                """
+                SELECT id FROM books_sections
+                WHERE parent_id IS NULL
+                ORDER BY COALESCE(order_index, 0) ASC, id ASC
+                """
+            )
+        else:
+            cur.execute(
+                """
+                SELECT id FROM books_sections
+                WHERE parent_id = %s
+                ORDER BY COALESCE(order_index, 0) ASC, id ASC
+                """,
+                (int(parent_id),),
+            )
+        ordered = [int(r["id"]) for r in cur.fetchall()]
+        sid = int(section_id)
+        if sid not in ordered:
+            return None
+
+        idx = ordered.index(sid)
+        if direction == "up" and idx > 0:
+            ordered[idx], ordered[idx - 1] = ordered[idx - 1], ordered[idx]
+        elif direction == "down" and idx < len(ordered) - 1:
+            ordered[idx], ordered[idx + 1] = ordered[idx + 1], ordered[idx]
+        else:
+            return get_section(sid)
+
+        for i, oid in enumerate(ordered):
+            cur.execute(
+                "UPDATE books_sections SET order_index = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s",
+                (i, oid),
+            )
+        conn.commit()
+        return get_section(sid)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
 def get_sections_tree(root_section_id: int) -> List[Dict[str, Any]]:
     """Плоский список всех разделов оглавления (исключая сам корень)."""
     conn, cur = get_db_cursor()

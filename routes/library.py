@@ -35,6 +35,7 @@ from helpers.db_sections import (
     update_section,
     create_section,
     delete_section,
+    move_section,
     get_dictations_section,
     get_sections_dictation,
     set_dictation_sections,
@@ -431,6 +432,30 @@ def api_create_section():
         return jsonify({"success": True, "section": section})
     except Exception as exc:
         logger.error("Ошибка создания раздела в оглавлении %s: %s", root_section_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/section/<int:section_id>/move", methods=["POST"])
+@jwt_required()
+def api_move_section(section_id: int):
+    """Перемещает раздел на одну позицию вверх/вниз среди соседей."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    direction = payload.get("direction")
+    if direction not in ("up", "down"):
+        return jsonify({"success": False, "error": "direction must be 'up' or 'down'"}), 400
+
+    try:
+        section = move_section(section_id, direction)
+        if not section:
+            return jsonify({"success": False, "error": "Раздел не найден"}), 404
+        return jsonify({"success": True, "section": section})
+    except Exception as exc:
+        logger.error("Ошибка перемещения раздела %s: %s", section_id, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 

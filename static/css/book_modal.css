@@ -309,12 +309,13 @@
  }
 
  .book-visibility-toggle:hover {
-  border-color: var(--color-button-text-yellow, #f9c609);
+   border-color: transparent;
+   background-color: var(--bg-hover, #f8f9fa);
  }
 
  .book-visibility-toggle[data-checked="1"] {
-  color: var(--color-button-text-yellow, #f9c609);
-  border-color: var(--color-button-text-yellow, #f9c609);
+   color: var(--text-primary, #1f2933);
+   border-color: transparent;
  }
 
  .book-visibility-toggle svg {
@@ -325,9 +326,9 @@
 
  /* Строка «Ссылка на материалы автора»: лейбл над полем, поле на всю ширину + кнопка открытия */
  .form-row.form-row-author-url {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+   flex-direction: column;
+   align-items: stretch;
+   gap: 2px;
  }
 
  #book-edit-modal .form-row.form-row-author-url label {
