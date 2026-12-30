@@ -234,6 +234,7 @@
       /** Выбранный оглавление/режим в окне просмотра книги: null = весь список. */
       bookViewTocId: null,
       bookViewTocList: [],
+      bookViewTocListLoadedFor: null,
     };
 
     function initStaticTexts() {
@@ -1114,13 +1115,17 @@
         selector.style.display = 'none';
         return;
       }
+      const bookKey = Number(bookId);
       let tocs = state.bookViewTocList || [];
-      try {
-        const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(bookId))}/tocs`);
-        tocs = (data && data.success && Array.isArray(data.tocs)) ? data.tocs : [];
+      if (state.bookViewTocListLoadedFor !== bookKey) {
+        try {
+          const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(bookId))}/tocs`);
+          tocs = (data && data.success && Array.isArray(data.tocs)) ? data.tocs : [];
+        } catch (e) {
+          tocs = [];
+        }
         state.bookViewTocList = tocs;
-      } catch (e) {
-        tocs = [];
+        state.bookViewTocListLoadedFor = bookKey;
       }
 
       select.innerHTML = '';
@@ -2026,6 +2031,10 @@
           </div>
 
           <div class="book-card-max-info">
+            <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
+              <label for="book-view-toc-select"></label>
+              <select id="book-view-toc-select" class="form-control"></select>
+            </div>
             <div class="book-card-max-header">
               <div class="book-card-max-header-left">
                 ${visibilityBadge}
@@ -2069,6 +2078,18 @@
           e.preventDefault();
           e.stopPropagation();
           if (typeof opts.onClose === 'function') opts.onClose();
+        });
+      }
+
+      const tocSelect = target.querySelector('#book-view-toc-select');
+      if (tocSelect && tocSelect.dataset.bound !== '1') {
+        tocSelect.dataset.bound = '1';
+        tocSelect.addEventListener('change', (e) => {
+          const val = e && e.target ? e.target.value : '';
+          state.bookViewTocId = (val === '' || val == null) ? null : Number(val);
+          if (state.bookViewActiveBookId != null) {
+            openBookViewBook(state.bookViewActiveBookId, false);
+          }
         });
       }
 
@@ -2437,15 +2458,6 @@
 
       const wbFlag = !!isWorkbook;
 
-      // Селектор оглавлений: для обычной книги — выпадающий список корней,
-      // для рабочей тетради — скрываем (всегда плоский список диктантов).
-      if (!wbFlag) {
-        await renderBookViewTocSelector(idNum);
-      } else {
-        const selector = document.getElementById('bookViewTocSelector');
-        if (selector) selector.style.display = 'none';
-      }
-
       const selectedTocId = (state.bookViewTocId != null && !wbFlag) ? Number(state.bookViewTocId) : null;
 
       // Принцип «сначала кеш»: если данные книги уже есть в IndexedDB —
@@ -2462,6 +2474,7 @@
             }
           } catch (e) {}
           renderActiveBookCard(cached.book, card, { onClose: closeBookViewModal });
+          await renderBookViewTocSelector(idNum);
           renderBookContentTo(structure, [], cached.dictations || [], wbFlag, null);
           renderedFromCache = true;
         } catch (e) {
@@ -2508,6 +2521,7 @@
           if (freshBook) {
             renderActiveBookCard(freshBook, card, { onClose: closeBookViewModal });
           }
+          await renderBookViewTocSelector(idNum);
           renderBookContentTo(structure, sections, dictations, wbFlag, selectedTocId);
         }
 
@@ -2735,18 +2749,6 @@
       if (tocRootTitle && tocRootTitle.dataset.bound !== '1') {
         tocRootTitle.dataset.bound = '1';
         tocRootTitle.addEventListener('change', handleTocRootTitleChange);
-      }
-
-      const bookViewTocSelect = document.getElementById('book-view-toc-select');
-      if (bookViewTocSelect && bookViewTocSelect.dataset.bound !== '1') {
-        bookViewTocSelect.dataset.bound = '1';
-        bookViewTocSelect.addEventListener('change', (e) => {
-          const val = e && e.target ? e.target.value : '';
-          state.bookViewTocId = (val === '' || val == null) ? null : Number(val);
-          if (state.bookViewActiveBookId != null) {
-            openBookViewBook(state.bookViewActiveBookId, false);
-          }
-        });
       }
 
       const sectionClose = document.getElementById('section-edit-close');

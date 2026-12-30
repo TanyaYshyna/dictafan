@@ -128,12 +128,17 @@
   padding-right: 44px;
 }
 
-/* Селектор оглавления — на карточке: влево к обложке (с воздухом), вправо до меню «...». */
+/* Селектор оглавления — в колонке инфо карточки: влево к обложке (воздух от gap), вправо до меню «...». */
 #book-view-modal #bookViewTocSelector {
-  margin: 0 0 12px 216px; /* 200px обложка + 16px gap */
+  margin: 0 0 12px 0;
   background-color: var(--bg-hover, #f8f9fa);
   border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
+}
+
+/* Поле с названиями разделов — тот же фон, что и карточка. */
+#book-view-modal #bookViewTocSelector select {
+  background-color: var(--bg-hover, #f8f9fa);
 }
 
 #book-edit-modal {
