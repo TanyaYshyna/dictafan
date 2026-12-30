@@ -616,7 +616,7 @@ html[dir="rtl"] .topbar-save-group {
 
 .unsaved-star-dot {
     display: none;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 900;
     line-height: 1;
     height: 10px;

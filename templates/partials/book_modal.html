@@ -1,18 +1,14 @@
 <!-- book-view-modal: просмотр структуры книги (разделы/диктанты) -->
 <div id="book-view-modal" class="modal-overlay">
     <div class="modal-content book-view-modal-content">
-        <div class="modal-header">
-            <h3 id="book-view-title"></h3>
-            <button class="modal-close" id="book-view-close" type="button" aria-label="" title="">
-                <i data-lucide="x"></i>
-            </button>
-        </div>
         <div class="modal-body book-view-modal-body">
-            <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
-                <label for="book-view-toc-select"></label>
-                <select id="book-view-toc-select" class="form-control"></select>
+            <div class="active-book-card" id="bookViewCard">
+                <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
+                    <label for="book-view-toc-select"></label>
+                    <select id="book-view-toc-select" class="form-control"></select>
+                </div>
+                <div class="book-view-card-inner" id="bookViewCardInner"></div>
             </div>
-            <div class="active-book-card" id="bookViewCard"></div>
             <div class="active-book-content">
                 <div class="book-structure" id="bookViewStructure"></div>
             </div>

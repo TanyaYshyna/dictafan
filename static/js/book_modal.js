@@ -1980,7 +1980,7 @@
     }
 
     function renderActiveBookCard(book, container, options) {
-      const target = container || document.getElementById('bookViewCard');
+      const target = container || document.getElementById('bookViewCardInner');
       if (!target) return;
 
       const opts = options && typeof options === 'object' ? options : {};
@@ -2003,7 +2003,7 @@
         ? `<span class="badge badge--${escapeHtml(visibility)}">${escapeHtml(visibility)}</span>`
         : '';
 
-      const closeButton = '';
+      const closeButton = '<button class="btn-close-active-book" type="button" aria-label="Закрыть" title="Закрыть"><i data-lucide="x"></i></button>';
 
       const coverContent = coverUrl
         ? `<img src="${escapeHtml(coverUrl)}" alt="" class="book-card-max-cover-img" onerror="this.onerror=null;this.src='/static/data/covers/cover_en.webp'">`
@@ -2426,11 +2426,11 @@
       state.activeBookId = idNum;
       state.activeBookIsWorkbook = !!isWorkbook;
 
-      const card = document.getElementById('bookViewCard');
+      const card = document.getElementById('bookViewCardInner');
       const structure = document.getElementById('bookViewStructure');
       if (!card || !structure) {
-        try { console.warn('[BookModal] Missing #bookViewCard or #bookViewStructure element in DOM'); } catch (e) {}
-        try { showToast('Не найдены элементы окна книги (bookViewCard/bookViewStructure)', { durationMs: 3500 }); } catch (e) {}
+        try { console.warn('[BookModal] Missing #bookViewCardInner or #bookViewStructure element in DOM'); } catch (e) {}
+        try { showToast('Не найдены элементы окна книги (bookViewCardInner/bookViewStructure)', { durationMs: 3500 }); } catch (e) {}
         try { closeBookViewModal(); } catch (e) {}
         return;
       }
@@ -2456,8 +2456,6 @@
       let renderedFromCache = false;
       if (cached && cached.book && selectedTocId == null) {
         try {
-          const titleEl = document.getElementById('book-view-title');
-          if (titleEl) titleEl.textContent = cached.book.title || 'Книга';
           try {
             if (cached.book.original_language) {
               state.activeBookOriginalLanguage = cached.book.original_language;
@@ -2508,8 +2506,6 @@
         // Перерисовываем DOM только если данных ещё нет на экране или они изменились.
         if (!renderedFromCache || freshStr !== cachedStr) {
           if (freshBook) {
-            const titleEl = document.getElementById('book-view-title');
-            if (titleEl) titleEl.textContent = freshBook.title || 'Книга';
             renderActiveBookCard(freshBook, card, { onClose: closeBookViewModal });
           }
           renderBookContentTo(structure, sections, dictations, wbFlag, selectedTocId);
@@ -2621,16 +2617,6 @@
 
     function _bindOnce() {
       initStaticTexts();
-
-      const viewClose = document.getElementById('book-view-close');
-      if (viewClose && viewClose.dataset.bound !== '1') {
-        viewClose.dataset.bound = '1';
-        viewClose.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          closeBookViewModal();
-        });
-      }
 
       const viewModal = document.getElementById('book-view-modal');
       if (viewModal && viewModal.dataset.bound !== '1') {
