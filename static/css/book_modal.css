@@ -129,9 +129,12 @@
   padding-right: 44px;
 }
 
-/* Селектор оглавления — в колонке инфо карточки: влево к обложке (воздух от gap), вправо до меню «...». */
+/* Селектор оглавления — в колонке инфо карточки: прижать влево к обложке
+   и растянуть на всю ширину (вправо до меню «...»). */
 #book-view-modal #bookViewTocSelector {
-  /* margin: 0 0 12px 0; */
+  flex: 1;
+  min-width: 0;
+  width: 100%;
   background-color: var(--bg-hover, #f8f9fa);
   border: 1px solid var(--border-strong, #dee2e6);
   border-radius: 8px;
@@ -142,6 +145,41 @@
   background-color: var(--bg-hover, #f8f9fa);
   border: 0px;
   font-size: 16px;
+}
+
+/* Бигунок цели 0 над селектором оглавления — визуал как у прогресс-бара
+   выполнения диктанта (нижнее общее табло). */
+#book-view-modal .book-view-goal0-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+#book-view-modal .book-view-goal0-progress-bar {
+  flex: 1 1 auto;
+  height: 8px;
+  background: var(--color-button-gray, #eeede8);
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+#book-view-modal .book-view-goal0-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--color-button-lightgreen, #bbf1ca);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+#book-view-modal .book-view-goal0-progress-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-button-text-gray, rgb(168, 167, 155));
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 #book-edit-modal {
@@ -617,24 +655,37 @@
 .book-card-max-info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
   position: relative;
-  padding-bottom: 40px;
   overflow: visible;
 }
 
+/* Блок действий внизу карточки: бигунок цели 0 сверху, ниже — ряд
+   «селектор оглавления + меню «...»». Тянем на всю ширину инфо-колонки,
+   селектор прижимаем влево к обложке и растягиваем до меню. */
 #book-view-modal .book-card-max-actions {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: 6px;
+  margin-top: auto;
+  padding: 0;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+#book-view-modal .book-card-max-actions-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 #book-view-modal .book-card-max-actions .dropdown-menu-wrapper {
   position: relative;
   overflow: visible;
+  flex-shrink: 0;
 }
 
 #book-view-modal .book-card-max-actions .book-actions-menu {

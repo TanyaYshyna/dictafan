@@ -791,3 +791,43 @@ def mark_partial_start(user_id: int, dictation_id) -> Optional[dict]:
     finally:
         conn.close()
     return get_state(user_id, dictation_id)
+
+
+def get_book_goal0_progress(user_id: int, book_id: int) -> dict:
+    """Прогресс книги по цели 0.
+
+    Возвращает {'done_rows': int, 'total_rows': int}, где:
+    - done_rows  — суммарное число строк (предложений) в диктантах книги,
+      у которых цель 0 выполнена (goal0_result_datetime IS NOT NULL);
+    - total_rows — суммарное число строк во всех диктантах книги.
+    """
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    COALESCE(SUM(
+                        CASE WHEN dw.goal0_result_datetime IS NOT NULL
+                             THEN COALESCE(d.sentences_count, 0)
+                             ELSE 0 END
+                    ), 0) AS done_rows,
+                    COALESCE(SUM(COALESCE(d.sentences_count, 0)), 0) AS total_rows
+                FROM book_dictations bd
+                JOIN dictations d ON d.id = bd.dictation_id
+                LEFT JOIN dictation_work dw
+                       ON dw.dictation_id = bd.dictation_id
+                      AND dw.user_id = %s
+                WHERE bd.book_id = %s
+                """,
+                (int(user_id), int(book_id)),
+            )
+            row = cur.fetchone()
+            return {
+                'done_rows': int(row[0] or 0),
+                'total_rows': int(row[1] or 0),
+            }
+    except Exception:
+        return {'done_rows': 0, 'total_rows': 0}
+    finally:
+        conn.close()

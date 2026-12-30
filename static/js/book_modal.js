@@ -1150,6 +1150,30 @@
       selector.style.display = '';
     }
 
+    async function renderBookViewGoal0Progress(bookId) {
+      const wrap = document.getElementById('bookViewGoal0Progress');
+      const fill = document.getElementById('bookViewGoal0ProgressFill');
+      const label = document.getElementById('bookViewGoal0ProgressLabel');
+      if (!wrap) return;
+      if (state.activeBookIsWorkbook) {
+        wrap.style.display = 'none';
+        return;
+      }
+      let doneRows = 0;
+      let totalRows = 0;
+      try {
+        const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(bookId))}/goal0-progress`);
+        doneRows = (data && data.success) ? Number(data.done_rows) || 0 : 0;
+        totalRows = (data && data.success) ? Number(data.total_rows) || 0 : 0;
+      } catch (e) {
+        doneRows = 0;
+        totalRows = 0;
+      }
+      if (label) label.textContent = `${doneRows}/${totalRows}`;
+      if (fill) fill.style.width = totalRows > 0 ? `${Math.round((doneRows / totalRows) * 100)}%` : '0%';
+      wrap.style.display = '';
+    }
+
     async function deleteBook(bookId) {
       const idNum = Number(bookId);
       if (!Number.isFinite(idNum) || idNum <= 0) return;
@@ -2044,28 +2068,37 @@
             ${book && book.short_description ? `<p class="book-card-max-description">${escapeHtml(book.short_description)}</p>` : ''}
 
             <div class="book-card-max-actions">
-              <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
-                <label for="book-view-toc-select"></label>
-                <select id="book-view-toc-select" class="form-control"></select>
+              <div class="book-view-goal0-progress" id="bookViewGoal0Progress" style="display: none;">
+                <div class="book-view-goal0-progress-bar">
+                  <div class="book-view-goal0-progress-fill" id="bookViewGoal0ProgressFill"></div>
+                </div>
+                <div class="book-view-goal0-progress-label" id="bookViewGoal0ProgressLabel"></div>
               </div>
 
-              <div class="dropdown-menu-wrapper">
-                <button class="book-card-max-btn dropdown-toggle btn-book-actions" type="button" title="Действия">
-                  <i data-lucide="more-vertical"></i>
-                </button>
-                <div class="dropdown-menu book-actions-menu" style="display: none;">
-                  <button class="dropdown-menu-item" data-action="add-dictation" type="button">
-                    <i data-lucide="plus"></i>
-                    <span>Добавить диктант</span>
+              <div class="book-card-max-actions-row">
+                <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
+                  <label for="book-view-toc-select"></label>
+                  <select id="book-view-toc-select" class="form-control"></select>
+                </div>
+
+                <div class="dropdown-menu-wrapper">
+                  <button class="book-card-max-btn dropdown-toggle btn-book-actions" type="button" title="Действия">
+                    <i data-lucide="more-vertical"></i>
                   </button>
-                  <button class="dropdown-menu-item" data-action="edit-book" type="button">
-                    <i data-lucide="edit-3"></i>
-                    <span>Редактировать книгу</span>
-                  </button>
-                  <button class="dropdown-menu-item dropdown-menu-item-danger" data-action="delete-book" type="button">
-                    <i data-lucide="trash-2"></i>
-                    <span>Удалить книгу</span>
-                  </button>
+                  <div class="dropdown-menu book-actions-menu" style="display: none;">
+                    <button class="dropdown-menu-item" data-action="add-dictation" type="button">
+                      <i data-lucide="plus"></i>
+                      <span>Добавить диктант</span>
+                    </button>
+                    <button class="dropdown-menu-item" data-action="edit-book" type="button">
+                      <i data-lucide="edit-3"></i>
+                      <span>Редактировать книгу</span>
+                    </button>
+                    <button class="dropdown-menu-item dropdown-menu-item-danger" data-action="delete-book" type="button">
+                      <i data-lucide="trash-2"></i>
+                      <span>Удалить книгу</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2476,6 +2509,7 @@
           } catch (e) {}
           renderActiveBookCard(cached.book, card, { onClose: closeBookViewModal });
           await renderBookViewTocSelector(idNum);
+          await renderBookViewGoal0Progress(idNum);
           renderBookContentTo(structure, [], cached.dictations || [], wbFlag, null);
           renderedFromCache = true;
         } catch (e) {
@@ -2523,6 +2557,7 @@
             renderActiveBookCard(freshBook, card, { onClose: closeBookViewModal });
           }
           await renderBookViewTocSelector(idNum);
+          await renderBookViewGoal0Progress(idNum);
           renderBookContentTo(structure, sections, dictations, wbFlag, selectedTocId);
         }
 

@@ -41,6 +41,7 @@ from helpers.db_sections import (
     set_dictation_sections,
 )
 from helpers.db_dictations import get_dictation_sentences
+from helpers.db_memory_curve import get_book_goal0_progress
 from routes.index import get_cover_url_for_id
 
 
@@ -253,6 +254,26 @@ def api_book_dictations(book_id: int):
         return jsonify({"success": True, "dictations": enriched_dictations})
     except Exception as exc:
         logger.error("Ошибка получения диктантов книги %s: %s", book_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/book/<int:book_id>/goal0-progress", methods=["GET"])
+@jwt_required()
+def api_book_goal0_progress(book_id: int):
+    """
+    Прогресс книги по цели 0: число строк в диктантах с выполненной целью 0
+    и общее число строк во всех диктантах книги.
+    """
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    try:
+        progress = get_book_goal0_progress(int(user["id"]), book_id)
+        return jsonify({"success": True, **progress})
+    except Exception as exc:
+        logger.error("Ошибка получения прогресса книги %s: %s", book_id, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
