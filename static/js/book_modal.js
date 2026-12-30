@@ -2044,7 +2044,10 @@
             ${book && book.short_description ? `<p class="book-card-max-description">${escapeHtml(book.short_description)}</p>` : ''}
 
             <div class="book-card-max-actions">
-              <select id="book-view-toc-select" class="form-control"></select>
+              <div class="book-view-toc-selector" id="bookViewTocSelector" style="display: none;">
+                <label for="book-view-toc-select"></label>
+                <select id="book-view-toc-select" class="form-control"></select>
+              </div>
 
               <div class="dropdown-menu-wrapper">
                 <button class="book-card-max-btn dropdown-toggle btn-book-actions" type="button" title="Действия">
