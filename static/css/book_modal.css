@@ -160,7 +160,7 @@
 #book-view-modal .book-view-goal0-progress-bar {
   flex: 1 1 auto;
   height: 8px;
-  background: var(--color-button-gray, #eeede8);
+  background: var(--border-strong, #dee2e6);
   border-radius: 4px;
   overflow: hidden;
   min-width: 0;
