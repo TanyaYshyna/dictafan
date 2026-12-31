@@ -88,8 +88,152 @@
   height: 40px;
 }
 
+.student-plan-panel-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  flex-wrap: wrap;
+}
+
+.student-plan-panel-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary, rgba(0, 0, 0, 0.55));
+}
+
+.student-plan-panel-select {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #222);
+  font-size: 13px;
+  min-width: 160px;
+  max-width: 260px;
+}
+
 .student-plan-panel-list {
   padding: 14px;
   overflow: auto;
   flex: 1;
+}
+
+.student-plan-loading,
+.student-plan-empty {
+  padding: 10px 0;
+  color: var(--text-muted, rgba(0, 0, 0, 0.55));
+  font-size: 13px;
+}
+
+.student-plan-section {
+  margin-bottom: 18px;
+}
+
+.student-plan-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--text-primary, #222);
+  margin-bottom: 8px;
+}
+
+.student-plan-section-title i {
+  width: 16px;
+  height: 16px;
+}
+
+.student-plan-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 10px;
+  background: var(--bg-surface, #fff);
+}
+
+.student-plan-card-cover {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  background: var(--bg-subtle, #eee);
+  flex-shrink: 0;
+}
+
+.student-plan-card-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.student-plan-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.student-plan-card-text {
+  min-width: 0;
+}
+
+.student-plan-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.student-plan-card-num {
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--text-secondary, rgba(0, 0, 0, 0.55));
+  flex-shrink: 0;
+}
+
+.student-plan-card-name {
+  font-weight: 900;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-plan-card-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted, rgba(0, 0, 0, 0.55));
+}
+
+.student-plan-card-badges {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-primary, #111827);
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.student-plan-badge i {
+  width: 12px;
+  height: 12px;
 }

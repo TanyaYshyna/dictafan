@@ -11,6 +11,8 @@ from helpers.db_assignments import (
     get_plan_user_assignment_for_teacher,
     list_group_assignments_for_teacher,
     list_my_plan_user_assignments_for_student,
+    list_plan_journal_for_teacher,
+    list_teacher_day_summary,
     update_plan_user_assignment_for_teacher,
 )
 
@@ -18,6 +20,70 @@ from helpers.db_assignments import (
 logger = logging.getLogger(__name__)
 
 assignments_bp = Blueprint("assignments", __name__, url_prefix="/api/assignments")
+
+
+@assignments_bp.route("/teacher/journal", methods=["GET"])
+@jwt_required()
+def api_teacher_journal():
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    def _arg(name):
+        v = request.args.get(name)
+        if v in (None, "", "null", "undefined"):
+            return None
+        return v
+
+    try:
+        items = list_plan_journal_for_teacher(
+            user["id"],
+            group_id=_arg("group_id"),
+            student_user_id=_arg("student_id") or _arg("student_user_id"),
+            date_from=_arg("date_from"),
+            date_to=_arg("date_to"),
+            dictation_id=_arg("dictation_id"),
+        )
+        return jsonify({"success": True, "assignments": items})
+    except Exception as exc:
+        logger.error("Ошибка получения журнала планов: %s", exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@assignments_bp.route("/teacher/summary", methods=["GET"])
+@jwt_required()
+def api_teacher_day_summary():
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    for_date = request.args.get("date") or request.args.get("for_date")
+    if not for_date:
+        return jsonify({"success": False, "error": "date is required"}), 400
+
+    def _arg(name):
+        v = request.args.get(name)
+        if v in (None, "", "null", "undefined"):
+            return None
+        return v
+
+    try:
+        result = list_teacher_day_summary(
+            user["id"],
+            for_date=for_date,
+            group_id=_arg("group_id"),
+            student_user_id=_arg("student_id") or _arg("student_user_id"),
+        )
+        return jsonify({"success": True, **result})
+    except PermissionError:
+        return jsonify({"success": False, "error": "Forbidden"}), 403
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception as exc:
+        logger.error("Ошибка получения сводки на дату: %s", exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
 
 
 @assignments_bp.route("/teacher/group/<int:group_id>", methods=["GET"])

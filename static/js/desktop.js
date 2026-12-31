@@ -1189,6 +1189,7 @@ window.Desktop = window.Desktop || {
       'desktop-public': ['desktop.tooltips.public', 'Глобальная библиотека'],
       'desktop-all-dictations': ['desktop.tooltips.all_dictations', 'Все диктанты'],
       'desktop-plan': ['desktop.tooltips.plan', 'План'],
+      'desktop-plan-journal': ['desktop.tooltips.plan_journal', 'Журнал планов'],
       'desktop-zoom-in': ['desktop.tooltips.zoom_in', 'Увеличить'],
       'desktop-zoom-out': ['desktop.tooltips.zoom_out', 'Уменьшить'],
     };
@@ -1277,6 +1278,19 @@ window.Desktop = window.Desktop || {
             }
           } catch (e2) {
             console.error('[desktop] desktop-plan error', e2);
+          }
+          return;
+        }
+
+        if (action === 'desktop-plan-journal') {
+          try {
+            if (window.PlanJournalModal && typeof window.PlanJournalModal.open === 'function') {
+              window.PlanJournalModal.open();
+            } else {
+              console.warn('[desktop] PlanJournalModal not available');
+            }
+          } catch (e2) {
+            console.error('[desktop] desktop-plan-journal error', e2);
           }
           return;
         }

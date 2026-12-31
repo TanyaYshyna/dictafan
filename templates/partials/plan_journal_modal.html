@@ -1,0 +1,61 @@
+<!-- plan-journal-modal: журнал планов учителя (зеркало таблицы plan_user) -->
+<div id="plan-journal-modal" class="modal plan-journal-modal" style="display: none;">
+    <div class="modal-content plan-journal-content">
+        <div class="modal-header plan-journal-header">
+            <div class="plan-journal-header-left">
+                <div class="plan-journal-title-icon"><i data-lucide="workflow"></i></div>
+                <div class="plan-journal-title" id="plan-journal-title">Журнал планов</div>
+            </div>
+            <div class="plan-journal-header-actions">
+                <button type="button" id="plan-journal-refresh" class="topbar-icon-btn" title="Обновить">
+                    <i data-lucide="refresh-cw"></i>
+                </button>
+                <button type="button" id="plan-journal-close" class="modal-close plan-journal-close-btn" title="Закрыть">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="modal-body plan-journal-body">
+            <div class="plan-journal-filters">
+                <label class="plan-journal-filter">
+                    <span class="plan-journal-filter-label">Группа</span>
+                    <select id="plan-journal-group" class="plan-journal-select"></select>
+                </label>
+                <label class="plan-journal-filter">
+                    <span class="plan-journal-filter-label">Юзер</span>
+                    <select id="plan-journal-user" class="plan-journal-select"></select>
+                </label>
+                <label class="plan-journal-filter">
+                    <span class="plan-journal-filter-label">Период с</span>
+                    <input id="plan-journal-date-from" type="date" class="plan-journal-date" />
+                </label>
+                <label class="plan-journal-filter">
+                    <span class="plan-journal-filter-label">по</span>
+                    <input id="plan-journal-date-to" type="date" class="plan-journal-date" />
+                </label>
+                <label class="plan-journal-filter">
+                    <span class="plan-journal-filter-label">Диктант</span>
+                    <input id="plan-journal-dictation" type="number" class="plan-journal-dictation" placeholder="ID" min="1" step="1" />
+                </label>
+            </div>
+
+            <div class="plan-journal-table-wrap">
+                <table class="plan-journal-table">
+                    <thead>
+                        <tr class="plan-journal-tr-head">
+                            <th class="plan-journal-th plan-journal-th-date">Дата старта/закрытия</th>
+                            <th class="plan-journal-th plan-journal-th-num">№ диктанта</th>
+                            <th class="plan-journal-th plan-journal-th-cover">Ковер</th>
+                            <th class="plan-journal-th">Название</th>
+                            <th class="plan-journal-th">Группа</th>
+                            <th class="plan-journal-th">Юзер</th>
+                            <th class="plan-journal-th plan-journal-th-status">Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody id="plan-journal-body-rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,4 +1,4 @@
-<!-- student-plan-panel: панель заданий для ученика -->
+<!-- student-plan-panel: сводка на дату (учитель: группа + юзер, по умолчанию «по себе») -->
 <div id="student-plan-panel" class="modal student-plan-panel" style="display: none;">
     <div id="student-plan-panel-drawer" class="student-plan-panel-drawer" tabindex="-1">
         <div class="student-plan-panel-header">
@@ -32,6 +32,17 @@
                     <i data-lucide="refresh-cw"></i>
                 </button>
             </div>
+        </div>
+
+        <div class="student-plan-panel-filters">
+            <label class="student-plan-panel-filter">
+                <span class="student-plan-panel-filter-label"></span>
+                <select id="student-plan-group" class="student-plan-panel-select"></select>
+            </label>
+            <label class="student-plan-panel-filter">
+                <span class="student-plan-panel-filter-label"></span>
+                <select id="student-plan-user" class="student-plan-panel-select"></select>
+            </label>
         </div>
 
         <div id="student-plan-list" class="student-plan-panel-list"></div>

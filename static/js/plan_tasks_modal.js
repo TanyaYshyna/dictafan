@@ -166,6 +166,12 @@
       return (Array.isArray(res.students) ? res.students : []).filter(s => s && s.kind !== 'email_invite');
     }
 
+    async function _loadAssignments(groupId) {
+      const res = await apiRequest(`/api/assignments/teacher/group/${encodeURIComponent(String(groupId))}`, { method: 'GET' });
+      if (!res || !res.success) return [];
+      return Array.isArray(res.assignments) ? res.assignments : [];
+    }
+
     function _selectedStudentIds(modal) {
       return _ensureStore(modal).selectedStudentIds;
     }
@@ -221,11 +227,27 @@
         tdStatus.style.padding = '10px';
         tdStatus.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
         const a = _findAssignmentForStudent(sid);
-        tdStatus.textContent = a
-          ? (a.state === 'cancelled' ? t('private_library.assignments.state_cancelled', 'Отменено')
-            : a.state === 'done' ? t('private_library.assignments.state_done', 'Выполнено')
-            : String(a.assigned_date || ''))
-          : t('private_library.assignments.no_assignment', 'Нет задания');
+        if (!a) {
+          tdStatus.textContent = t('private_library.assignments.no_assignment', 'Нет задания');
+        } else {
+          const wrap = document.createElement('div');
+          wrap.style.display = 'flex';
+          wrap.style.alignItems = 'center';
+          wrap.style.gap = '8px';
+          const label = document.createElement('span');
+          label.textContent = _assignmentStateLabel(a) + (a.assigned_date ? ' · ' + String(a.assigned_date) : '');
+          wrap.appendChild(label);
+          if (a.state !== 'cancelled') {
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'topbar-icon-btn plan-tasks-tool-btn';
+            editBtn.title = t('private_library.assignments.edit_assignment', 'Редактировать');
+            editBtn.innerHTML = '<i data-lucide="pencil"></i>';
+            editBtn.addEventListener('click', () => { _openAssignmentEditor(Number(a.id)); });
+            wrap.appendChild(editBtn);
+          }
+          tdStatus.appendChild(wrap);
+        }
 
         tr.appendChild(tdCheck);
         tr.appendChild(tdName);
@@ -233,6 +255,7 @@
         body.appendChild(tr);
       });
 
+      renderLucide(body);
       _syncStudentsToggleAll();
     }
 
@@ -252,89 +275,6 @@
       const store = _ensureStore(modal);
       const sid = Number(studentId);
       return (Array.isArray(store.assignments) ? store.assignments : []).find(a => Number(a && a.student_user_id) === sid) || null;
-    }
-
-    // ---------------------------------------------------------------------
-    // Assignments list (right panel)
-    // ---------------------------------------------------------------------
-
-    async function _loadAssignments(groupId) {
-      const res = await apiRequest(`/api/assignments/teacher/group/${encodeURIComponent(String(groupId))}`, { method: 'GET' });
-      if (!res || !res.success) return [];
-      return Array.isArray(res.assignments) ? res.assignments : [];
-    }
-
-    function _renderAssignmentsTable(modal, assignments) {
-      const body = document.getElementById('plan-tasks-assignments-body');
-      if (!body) return;
-
-      const store = _ensureStore(modal);
-      store.assignments = Array.isArray(assignments) ? assignments.slice() : [];
-      const selected = store.selectedAssignmentIds;
-      body.innerHTML = '';
-
-      if (!store.assignments.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 5;
-        td.style.padding = '12px 10px';
-        td.style.color = 'var(--text-muted, rgba(0,0,0,0.55))';
-        td.textContent = t('private_library.assignments.no_assignments', 'Заданий ещё нет');
-        tr.appendChild(td);
-        body.appendChild(tr);
-        return;
-      }
-
-      store.assignments.forEach(a => {
-        const id = Number(a && a.id);
-        const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid var(--border, rgba(0,0,0,0.06))';
-        tr.dataset.assignmentId = String(id);
-
-        const tdCheck = document.createElement('td');
-        tdCheck.style.padding = '6px 10px';
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.className = 'plan-tasks-assignment-check';
-        cb.checked = selected.has(id);
-        cb.addEventListener('change', () => {
-          if (cb.checked) selected.add(id);
-          else selected.delete(id);
-        });
-        tdCheck.appendChild(cb);
-
-        const tdName = document.createElement('td');
-        tdName.style.padding = '10px';
-        tdName.textContent = a && a.student_username ? String(a.student_username) : '';
-
-        const tdDate = document.createElement('td');
-        tdDate.style.padding = '10px';
-        tdDate.style.whiteSpace = 'nowrap';
-        tdDate.textContent = a && a.assigned_date ? String(a.assigned_date) : '';
-
-        const tdState = document.createElement('td');
-        tdState.style.padding = '10px';
-        tdState.textContent = _assignmentStateLabel(a);
-
-        const tdEdit = document.createElement('td');
-        tdEdit.style.padding = '6px 10px';
-        tdEdit.style.textAlign = 'right';
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'topbar-icon-btn plan-tasks-tool-btn';
-        editBtn.title = t('private_library.assignments.edit_assignment', 'Редактировать');
-        editBtn.innerHTML = '<i data-lucide="pencil"></i>';
-        editBtn.addEventListener('click', () => { _openAssignmentEditor(id); });
-        tdEdit.appendChild(editBtn);
-
-        tr.appendChild(tdCheck);
-        tr.appendChild(tdName);
-        tr.appendChild(tdDate);
-        tr.appendChild(tdState);
-        tr.appendChild(tdEdit);
-        body.appendChild(tr);
-      });
-      renderLucide(body);
     }
 
     function _assignmentStateLabel(a) {
@@ -498,7 +438,6 @@
         _ensureStore(modal).students = [];
         _ensureStore(modal).assignments = [];
         _renderStudentsTable(modal, []);
-        _renderAssignmentsTable(modal, []);
         return;
       }
 
@@ -511,9 +450,13 @@
 
       try {
         const assignments = await _loadAssignments(groupId);
-        _renderAssignmentsTable(modal, assignments);
+        _ensureStore(modal).assignments = Array.isArray(assignments) ? assignments.slice() : [];
+        const body = document.getElementById('plan-tasks-students-body');
+        if (body) {
+          _renderStudentsTable(modal, _ensureStore(modal).students);
+        }
       } catch (e) {
-        _renderAssignmentsTable(modal, []);
+        _ensureStore(modal).assignments = [];
       }
     }
 
@@ -569,31 +512,6 @@
       }
     }
 
-    async function _cancelSelectedAssignments() {
-      const modal = ensurePlanTasksModal();
-      const store = _ensureStore(modal);
-      const ids = Array.from(store.selectedAssignmentIds).filter(id => Number.isFinite(Number(id)));
-      if (!ids.length) {
-        showToast(t('private_library.assignments.select_assignment_to_cancel', 'Выбери задания для отмены'), { durationMs: 2200 });
-        return;
-      }
-
-      const ok = window.confirm(t('private_library.assignments.cancel_confirm', 'Отменить выбранные задания?'));
-      if (!ok) return;
-
-      try {
-        await apiRequest('/api/assignments/teacher/cancel', {
-          method: 'POST',
-          body: JSON.stringify({ ids }),
-        });
-        showToast(t('private_library.assignments.cancelled', 'Задания отменены'), { durationMs: 2000 });
-        store.selectedAssignmentIds.clear();
-        await _reload();
-      } catch (e) {
-        showToast(e && e.message ? String(e.message) : t('private_library.assignments.cancel_failed', 'Не удалось отменить'), { durationMs: 3000 });
-      }
-    }
-
     // ---------------------------------------------------------------------
     // Open modal
     // ---------------------------------------------------------------------
@@ -612,9 +530,7 @@
 
       const store = _ensureStore(modal);
       store.selectedStudentIds.clear();
-      store.selectedAssignmentIds.clear();
       _renderStudentsTable(modal, []);
-      _renderAssignmentsTable(modal, []);
 
       try {
         const meta = await _loadDictationMeta(dictationIdNum);
@@ -665,14 +581,10 @@
         const assignBtn = document.getElementById('plan-tasks-assign');
         if (assignBtn) assignBtn.addEventListener('click', () => { void _createAssignment(); });
 
-        const cancelSelBtn = document.getElementById('plan-tasks-cancel-selected');
-        if (cancelSelBtn) cancelSelBtn.addEventListener('click', () => { void _cancelSelectedAssignments(); });
-
         const groupSel = document.getElementById('plan-tasks-group');
         if (groupSel) groupSel.addEventListener('change', () => {
           const store2 = _ensureStore(modal);
           store2.selectedStudentIds.clear();
-          store2.selectedAssignmentIds.clear();
           void _reload();
         });
 
