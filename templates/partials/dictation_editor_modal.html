@@ -42,11 +42,12 @@
       <!-- Панель с закладками -->
       <div class="dictation-editor-modal__tabs-panel">
         <div class="dictation-editor-modal__tabs-header">
-          <button class="dictation-editor-modal__tab-btn active" data-tab="general" type="button">1. Общие данные</button>
-          <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-have" data-voice-mode="have" type="button">2. Озвучка оригинала (є аудіо)</button>
-          <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-self" data-voice-mode="self" type="button">3. Озвучка оригинала (сам)</button>
-          <button class="dictation-editor-modal__tab-btn" data-tab="voice-translations" type="button">4. Озвучка перевода (авто)</button>
-          <button class="dictation-editor-modal__tab-btn" data-tab="info" type="button">5. Информация</button>
+          <button class="dictation-editor-modal__tab-btn active" data-tab="general" type="button">Общие данные</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="toc" type="button">Оглавление</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-have" data-voice-mode="have" type="button">Озвучка оригинала (є аудіо)</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="voice-original-self" data-voice-mode="self" type="button">Озвучка оригинала (сам)</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="voice-translations" type="button">Озвучка перевода (авто)</button>
+          <button class="dictation-editor-modal__tab-btn" data-tab="info" type="button">Информация</button>
         </div>
 
         <div class="dictation-editor-modal__tabs-body">
@@ -86,7 +87,7 @@
                   </div>
                   <div class="dictation-editor-modal__form-group-line dictation-editor-modal__form-group-line--author-url">
                     <div class="dictation-editor-modal__author-url-header">
-                      <label>Посилання на матеріали автора</label>
+                      <label class="dictation-editor-modal__author-url-label" for="dictationEditorModalAuthorUrl">Посилання на матеріали автора</label>
                       <button type="button" id="dictationEditorModalFirstLoadToggle" class="dictation-editor-modal__first-load-toggle" title="Диктант для первой загрузки" aria-pressed="false" data-checked="0">
                         <i data-lucide="circle"></i>
                       </button>
@@ -100,30 +101,42 @@
                   </div>
                   <div class="dictation-editor-modal__form-group-line dictation-editor-modal__form-group-line--critical-errors">
                     <label for="dictationEditorModalCriticalErrorCount">Поріг критичних помилок</label>
-                    <input type="number" id="dictationEditorModalCriticalErrorCount" class="text-input" min="0" max="999" step="1" placeholder="авто (половина речень)" />
+                    <input type="number" id="dictationEditorModalCriticalErrorCount" class="text-input" min="0" max="999" step="1" />
                     <button type="button" id="dictationEditorModalCriticalErrorOverride" class="dictation-editor-modal__critical-override" title="Авторське значення порога" aria-pressed="false" data-checked="0" data-label="авторське">
                       <i data-lucide="circle"></i>
                       <span>авторське</span>
                     </button>
-                  </div>
-                  <div class="dictation-editor-modal__voice-mode-group">
-                    <span class="dictation-editor-modal__voice-mode-label">Режим озвучки оригинала:</span>
-                    <div class="dictation-editor-modal__voice-mode-options">
-                      <label class="dictation-editor-modal__voice-mode-radio">
-                        <input type="radio" name="editorModalVoiceMode" value="auto" checked />
-                        <span>Авто (а)</span>
-                      </label>
-                      <label class="dictation-editor-modal__voice-mode-radio">
-                        <input type="radio" name="editorModalVoiceMode" value="have" />
-                        <span>Є аудіо (f)</span>
-                      </label>
-                      <label class="dictation-editor-modal__voice-mode-radio">
-                        <input type="radio" name="editorModalVoiceMode" value="self" />
-                        <span>Озвучу сам (m)</span>
-                      </label>
+                    <div class="dictation-editor-modal__voice-mode-select-wrap">
+                      <label class="dictation-editor-modal__voice-mode-label" for="dictationEditorModalVoiceMode">Режим озвучки оригинала:</label>
+                      <select id="dictationEditorModalVoiceMode" name="editorModalVoiceMode" class="dictation-editor-modal__voice-mode-select">
+                        <option value="auto">Авто (а)</option>
+                        <option value="have">Є аудіо (f)</option>
+                        <option value="self">Озвучу сам (m)</option>
+                      </select>
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Вкладка: Оглавление -->
+          <div id="tab-toc" class="dictation-editor-modal__tab-content">
+            <div class="dictation-editor-modal__toc-content">
+              <div class="dictation-editor-modal__toc-header">
+                <span class="dictation-editor-modal__toc-title">Оглавления</span>
+                <span id="dictationEditorModalTocStatus" class="dictation-editor-modal__toc-status"></span>
+              </div>
+              <div class="dictation-editor-modal__toc-table-wrap">
+                <table id="dictationEditorModalTocTable" class="dictation-editor-modal__toc-table">
+                  <thead>
+                    <tr>
+                      <th class="col-toc-title">Название оглавления</th>
+                      <th class="col-toc-select">Входит</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
               </div>
             </div>
           </div>

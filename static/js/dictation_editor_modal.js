@@ -50,6 +50,13 @@ const state = {
   /** Флаг: волна на закладке "have" уже инициализирована */
   _waveformInitialized: false,
 
+  /** Закладка "Оглавление": загружены ли данные */
+  tocLoaded: false,
+  /** Закладка "Оглавление": список оглавлений книги */
+  tocSections: [],
+  /** Закладка "Оглавление": id разделов, в которые входит диктант */
+  tocSelectedIds: [],
+
   /** true, если во время текущей сессии редактирования диктант был успешно сохранён.
    *  Нужно, чтобы при закрытии через крестик (когда грязные флаги уже сброшены)
    *  книжная модалка всё равно обновила список новым диктантом. */
@@ -588,11 +595,41 @@ function _toggleCreateAudioColumns(show) {
   });
 }
 
+function _getVoiceMode() {
+  var select = document.getElementById('dictationEditorModalVoiceMode');
+  if (select && select.value) return select.value;
+  return 'auto';
+}
+
+function _setVoiceMode(mode, opts) {
+  opts = opts || {};
+  var normalized = mode;
+  if (normalized === 'file') normalized = 'have';
+  if (normalized !== 'auto' && normalized !== 'have' && normalized !== 'self') normalized = 'auto';
+  var select = document.getElementById('dictationEditorModalVoiceMode');
+  if (!select) return;
+  if (select.value !== normalized) {
+    select.value = normalized;
+  }
+  if (opts.dispatch !== false) {
+    var evt = document.createEvent('HTMLEvents');
+    evt.initEvent('change', true, false);
+    select.dispatchEvent(evt);
+  }
+}
+
 function _applyTableViewForTab(tabName) {
   var table = document.getElementById(EDITOR_TABLE_ID);
   if (!table) return;
 
   state.currentTabName = tabName;
+
+  // На закладке "Оглавление" таблица предложений полностью скрывается,
+  // т.к. колонки предложений там не нужны (осталась бы только колонка №).
+  var tableSection = document.querySelector('.dictation-editor-modal__table-section');
+  if (tableSection) {
+    tableSection.style.display = (tabName === 'toc') ? 'none' : '';
+  }
 
   // Сбрасываем все колонки в display:none (кроме базовых: №, scrolling)
   var allCols = table.querySelectorAll('th, td');
@@ -605,9 +642,8 @@ function _applyTableViewForTab(tabName) {
     }
   });
 
-  // Определяем, какое радио выбрано (для закладок general и voice-translations)
-  var checkedRadio = document.querySelector('input[name="editorModalVoiceMode"]:checked');
-  var voiceMode = checkedRadio ? checkedRadio.value : 'auto';
+  // Определяем выбранный режим озвучки (для закладок general и voice-translations)
+  var voiceMode = _getVoiceMode();
 
   // Функция показать колонки по селектору
   function showCols(selector) {
@@ -661,6 +697,8 @@ function _applyTableViewForTab(tabName) {
     if (hasTranslationInfo) {
       showCols('.panel-translation');
     }
+  } else if (tabName === 'toc') {
+    // На закладке "Оглавление" таблица предложений не нужна
   } else if (tabName === 'create-audio') {
     showCols('.panel-original');
     showCols('.panel-translation');
@@ -2065,9 +2103,11 @@ async function _handleAddRowCreate() {
   // Пересчитываем position для всех строк
   _recalcPositions();
 
+  // Пересчитываем порог критических ошибок (если флаг «авторське» не установлен)
+  _recomputeCriticalErrorField();
+
   // Генерируем аудио: оригинал — если voiceMode auto, переводы — всегда если есть текст
-  var checkedRadio = document.querySelector('input[name="editorModalVoiceMode"]:checked');
-  var voiceMode = checkedRadio ? checkedRadio.value : 'auto';
+  var voiceMode = _getVoiceMode();
   var dictationId = state.config ? state.config.dictationId : '';
 
   if (voiceMode === 'auto' && origText && dictationId) {
@@ -2381,6 +2421,9 @@ function _deleteRow(row) {
 
   // Пересчитываем position для всех строк
   _recalcPositions();
+
+  // Пересчитываем порог критических ошибок (если флаг «авторське» не установлен)
+  _recomputeCriticalErrorField();
 
   _setDirtyFlags({ db: true });
   // Помечаем аудио удалённой строки как изменённое (фиолетовая звезда).
@@ -2782,8 +2825,7 @@ function _updateAutoRegenerateAllBtnVisibility() {
   var btn = document.getElementById('editorModalAutoRegenerateAllBtn');
   if (!btn) return;
 
-  var checkedRadio = document.querySelector('input[name="editorModalVoiceMode"]:checked');
-  var voiceMode = checkedRadio ? checkedRadio.value : 'auto';
+  var voiceMode = _getVoiceMode();
 
   if (voiceMode !== 'auto') {
     btn.style.display = 'none';
@@ -3748,15 +3790,70 @@ function _renderCriticalOverrideToggle() {
   } catch (e) { }
 }
 
+/**
+ * Автоматическое значение порога критических ошибок: половина строк оригинала,
+ * минимум 1. Совпадает с формулой на бэкенде (save_dictation_final).
+ */
+function _computeCriticalErrorAutoValue() {
+  var n = 0;
+  if (state.content && state.content.langBlocks && state.content.langBlocks.length > 0) {
+    var origBlock = state.content.langBlocks[0];
+    if (origBlock && origBlock.sentences) {
+      n = origBlock.sentences.length;
+    }
+  }
+  if (n <= 0) return 0;
+  return Math.max(1, Math.floor(n / 2));
+}
+
+/**
+ * Пересчитывает порог критических ошибок:
+ * - если флаг «авторське» НЕ установлен — подставляем автоматическое значение;
+ * - если установлен — оставляем введённое автором число без изменений.
+ */
+function _recomputeCriticalErrorField() {
+  var input = document.getElementById('dictationEditorModalCriticalErrorCount');
+  if (!input) return;
+
+  var overridden = !!(state.config && state.config.criticalErrorAuthorOverridden);
+
+  if (!overridden) {
+    var autoValue = _computeCriticalErrorAutoValue();
+    if (state.config) {
+      state.config.criticalErrorCount = autoValue;
+    }
+    input.value = String(autoValue);
+  } else {
+    // Авторское значение — просто показываем то, что есть (число)
+    var count = state.config ? state.config.criticalErrorCount : null;
+    input.value = (count === null || count === undefined || isNaN(Number(count))) ? '0' : String(Number(count));
+  }
+  _renderCriticalOverrideToggle();
+}
+
 function _renderCriticalErrorField() {
   var input = document.getElementById('dictationEditorModalCriticalErrorCount');
   if (!input) return;
 
   var count = state.config ? state.config.criticalErrorCount : null;
+  var overridden = !!(state.config && state.config.criticalErrorAuthorOverridden);
 
-  // ВАЖНО: всегда присваиваем (в том числе пустую строку), чтобы значение
-  // предыдущего диктанта не «протекало» в следующий.
-  input.value = (count === null || count === undefined || isNaN(Number(count))) ? '' : String(Number(count));
+  if (!overridden) {
+    // Без авторского флага — всегда показываем автоматически рассчитанное число
+    var autoValue = _computeCriticalErrorAutoValue();
+    if (state.config) {
+      state.config.criticalErrorCount = autoValue;
+    }
+    input.value = String(autoValue);
+  } else {
+    // Автор задал значение сам — показываем число (всегда число, не текст)
+    if (count === null || count === undefined || isNaN(Number(count))) {
+      input.value = '0';
+      if (state.config) state.config.criticalErrorCount = 0;
+    } else {
+      input.value = String(Number(count));
+    }
+  }
   _renderCriticalOverrideToggle();
 }
 
@@ -3792,7 +3889,8 @@ function _bindCriticalErrorField() {
       if (state.config) {
         state.config.criticalErrorAuthorOverridden = next;
       }
-      _renderCriticalOverrideToggle();
+      // Пересчитываем/показываем актуальное число в зависимости от флага
+      _recomputeCriticalErrorField();
       _setDirtyFlags({ db: true });
     });
   }
@@ -3896,13 +3994,13 @@ function _initLevelSelector() {
   });
 }
 
-function _initVoiceModeRadios() {
-  const radios = document.querySelectorAll('input[name="editorModalVoiceMode"]');
-  if (!radios.length) return;
+function _initVoiceModeSelect() {
+  var select = document.getElementById('dictationEditorModalVoiceMode');
+  if (!select) return;
 
-  // Радио больше не меняет видимость вкладок — только видимость колонок в таблице.
+  // Список больше не меняет видимость вкладок — только видимость колонок в таблице.
 
-  // Сначала сбрасываем радио в значение из config.
+  // Сначала выставляем значение из config.
   // config.voice_mode может быть 'auto', 'have', 'self' (старый формат)
   // или config.audio_order может быть 'f', 'm', '' (новый формат из БД).
   // Маппинг: '' → 'auto', 'f' → 'have', 'm' → 'self'
@@ -3920,53 +4018,40 @@ function _initVoiceModeRadios() {
     }
   }
 
-  if (voiceMode) {
-    radios.forEach(function (radio) {
-      radio.checked = (radio.value === voiceMode);
-    });
-  } else {
-    // Если voice_mode не указан, выбираем радио "auto" по умолчанию
-    radios.forEach(function (radio) {
-      if (radio.value === 'auto') {
-        radio.checked = true;
-      } else {
-        radio.checked = false;
-      }
-    });
+  if (!voiceMode || (voiceMode !== 'auto' && voiceMode !== 'have' && voiceMode !== 'self')) {
+    voiceMode = 'auto';
   }
 
-  // Удаляем старые обработчики и вешаем новые (чтобы не было дублирования при повторном открытии)
+  select.value = voiceMode;
+
+  // Вешаем обработчики один раз (защита от дублирования при повторном открытии)
   var handlerAttr = 'data-voice-mode-handler';
-  radios.forEach(function (radio) {
-    if (radio.getAttribute(handlerAttr)) return; // уже есть обработчик
-    radio.setAttribute(handlerAttr, '1');
-    radio.addEventListener('change', function () {
-      if (this.checked) {
-        // Обновляем таблицу, если мы на закладке, где радио влияет на колонки
-        if (state.currentTabName === 'general' || state.currentTabName === 'voice-translations') {
-          _applyTableViewForTab(state.currentTabName);
-        }
-        // Показываем/скрываем кнопку "Перезаполнить все авто" в шапке таблицы
-        _updateAutoRegenerateAllBtnVisibility();
-        // Изменение режима голоса — это изменение в БД (voice_mode), зажигаем звезду.
-        // НО только для реальных кликов пользователя: программный dispatchEvent('change')
-        // (например, из _updateEditorFromFillConfig после заполнения формы или из _refillAndApply)
-        // не должен помечать редактор "грязным".
-        if (this.__userClickedVoiceMode) {
-          _setDirtyFlags({ db: true });
-        }
-      }
-    });
-    // Ловим именно действия пользователя (мышь/клавиатура), а не программные dispatchEvent.
-    radio.addEventListener('click', function () {
-      radio.__userClickedVoiceMode = true;
-    });
-    radio.addEventListener('keydown', function (e) {
-      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown' ||
-          e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        radio.__userClickedVoiceMode = true;
-      }
-    });
+  if (select.getAttribute(handlerAttr)) return;
+  select.setAttribute(handlerAttr, '1');
+
+  select.addEventListener('change', function () {
+    // Обновляем таблицу, если мы на закладке, где режим влияет на колонки
+    if (state.currentTabName === 'general' || state.currentTabName === 'voice-translations') {
+      _applyTableViewForTab(state.currentTabName);
+    }
+    // Показываем/скрываем кнопку "Перезаполнить все авто" в шапке таблицы
+    _updateAutoRegenerateAllBtnVisibility();
+    // Изменение режима голоса — это изменение в БД (voice_mode), зажигаем звезду.
+    // НО только для реальных кликов пользователя: программный dispatchEvent('change')
+    // (например, из _updateEditorFromFillConfig после заполнения формы или из _refillAndApply)
+    // не должен помечать редактор "грязным".
+    if (select.__userClickedVoiceMode) {
+      _setDirtyFlags({ db: true });
+    }
+  });
+  // Ловим именно действия пользователя (мышь/клавиатура), а не программные dispatchEvent.
+  select.addEventListener('click', function () {
+    select.__userClickedVoiceMode = true;
+  });
+  select.addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      select.__userClickedVoiceMode = true;
+    }
   });
 }
 
@@ -4875,6 +4960,228 @@ async function _smartSplitOnServer(filename, audio_b64, mime) {
   }
 }
 
+/* ===== ВКЛАДКА "ОГЛАВЛЕНИЕ" ===== */
+
+function _getTocToken() {
+  if (window.UM && window.UM.token) return window.UM.token;
+  try {
+    return localStorage.getItem('jwt_token');
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Возвращает числовой id диктанта из state.config (dbId или числовая часть dictationId).
+ */
+function _getTocDictationDbId() {
+  if (!state.config) return null;
+  var dbId = state.config.dbId;
+  if (dbId !== null && dbId !== undefined && dbId !== '') {
+    var n = Number(dbId);
+    if (!isNaN(n) && n > 0) return n;
+  }
+  var dictationId = String(state.config.dictationId || '').trim();
+  var digits = dictationId.replace(/^dict_/, '');
+  if (digits && /^\d+$/.test(digits)) {
+    return Number(digits);
+  }
+  return null;
+}
+
+/**
+ * Возвращает book_id из sessionStorage (dictationTargetBook) или из config.book_id.
+ */
+function _getTocBookIdFromSession() {
+  try {
+    var raw = sessionStorage.getItem('dictationTargetBook');
+    if (raw) {
+      var parsed = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (e) {
+        parsed = null;
+      }
+      if (parsed && typeof parsed === 'object' && parsed.book_id != null) {
+        var bid = Number(parsed.book_id);
+        if (!isNaN(bid) && bid > 0) return bid;
+      } else {
+        var legacy = Number(raw);
+        if (!isNaN(legacy) && legacy > 0) return legacy;
+      }
+    }
+  } catch (e) {}
+  if (state.config && state.config.book_id != null) {
+    var cbid = Number(state.config.book_id);
+    if (!isNaN(cbid) && cbid > 0) return cbid;
+  }
+  return null;
+}
+
+/**
+ * Рендерит таблицу оглавлений и проставляет чекбоксы выбора.
+ */
+function _renderTocTable() {
+  var tbody = document.querySelector('#dictationEditorModalTocTable tbody');
+  var statusEl = document.getElementById('dictationEditorModalTocStatus');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  if (!state.tocSections || state.tocSections.length === 0) {
+    if (statusEl) statusEl.textContent = 'Нет оглавлений в книге';
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = '';
+
+  var selected = {};
+  (state.tocSelectedIds || []).forEach(function (id) {
+    selected[Number(id)] = true;
+  });
+
+  state.tocSections.forEach(function (toc) {
+    var tr = document.createElement('tr');
+
+    var tdTitle = document.createElement('td');
+    tdTitle.className = 'col-toc-title';
+    tdTitle.textContent = toc.title || ('Оглавление #' + toc.id);
+    tr.appendChild(tdTitle);
+
+    var tdSelect = document.createElement('td');
+    tdSelect.className = 'col-toc-select';
+    var checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.dataset.sectionId = String(toc.id);
+    checkbox.checked = !!selected[Number(toc.id)];
+    tdSelect.appendChild(checkbox);
+    tr.appendChild(tdSelect);
+
+    tbody.appendChild(tr);
+  });
+
+  // Один обработчик на всю таблицу (делегирование)
+  if (!tbody.getAttribute('data-toc-handler')) {
+    tbody.setAttribute('data-toc-handler', '1');
+    tbody.addEventListener('change', function (e) {
+      var target = e.target;
+      if (target && target.type === 'checkbox' && target.dataset.sectionId) {
+        var sectionId = Number(target.dataset.sectionId);
+        if (target.checked) {
+          if (state.tocSelectedIds.indexOf(sectionId) === -1) {
+            state.tocSelectedIds.push(sectionId);
+          }
+        } else {
+          state.tocSelectedIds = state.tocSelectedIds.filter(function (id) {
+            return id !== sectionId;
+          });
+        }
+        _setDirtyFlags({ db: true });
+      }
+    });
+  }
+}
+
+/**
+ * Лениво загружает данные закладки "Оглавление" (список оглавлений + текущий выбор).
+ */
+async function _loadTocTab() {
+  var dbId = _getTocDictationDbId();
+  var token = _getTocToken();
+  var statusEl = document.getElementById('dictationEditorModalTocStatus');
+
+  if (state.tocLoaded) {
+    _renderTocTable();
+    return;
+  }
+
+  if (!dbId || !token) {
+    if (statusEl) statusEl.textContent = 'Нет доступа к данным диктанта';
+    _renderTocTable();
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = 'Загрузка…';
+
+  var bookId = _getTocBookIdFromSession();
+  if (!bookId) {
+    // Пробуем получить book_id с сервера
+    try {
+      var bookResp = await _fetchWithTimeout('/library/api/dictation/' + dbId + '/book', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token }
+      }, 10000);
+      if (bookResp && bookResp.ok) {
+        var bookJson = await bookResp.json();
+        if (bookJson && bookJson.success && bookJson.book_id != null) {
+          bookId = Number(bookJson.book_id);
+        }
+      }
+    } catch (e) {
+      console.warn('[dictationEditorModal] Не удалось получить book_id:', e);
+    }
+  }
+
+  try {
+    var tocs = [];
+    if (bookId) {
+      var tocsResp = await _fetchWithTimeout('/library/api/book/' + bookId + '/tocs', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token }
+      }, 10000);
+      if (tocsResp && tocsResp.ok) {
+        var tocsJson = await tocsResp.json();
+        if (tocsJson && tocsJson.success && Array.isArray(tocsJson.tocs)) {
+          tocs = tocsJson.tocs;
+        }
+      }
+    }
+
+    var selectedIds = [];
+    var sectionsResp = await _fetchWithTimeout('/library/api/dictation/' + dbId + '/sections', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + token }
+    }, 10000);
+    if (sectionsResp && sectionsResp.ok) {
+      var sectionsJson = await sectionsResp.json();
+      if (sectionsJson && sectionsJson.success && Array.isArray(sectionsJson.section_ids)) {
+        selectedIds = sectionsJson.section_ids.map(function (id) { return Number(id); });
+      }
+    }
+
+    state.tocSections = tocs;
+    state.tocSelectedIds = selectedIds;
+    state.tocLoaded = true;
+    _renderTocTable();
+  } catch (e) {
+    console.warn('[dictationEditorModal] Ошибка загрузки оглавлений:', e);
+    if (statusEl) statusEl.textContent = 'Ошибка загрузки';
+    _renderTocTable();
+  }
+}
+
+/**
+ * Отправляет выбранный набор разделов на сервер (PUT /sections).
+ */
+async function _saveTocSelection() {
+  var dbId = _getTocDictationDbId();
+  var token = _getTocToken();
+  if (!dbId || !token) return;
+
+  try {
+    await _fetchWithTimeout('/library/api/dictation/' + dbId + '/sections', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ section_ids: state.tocSelectedIds || [] })
+    }, 10000);
+  } catch (e) {
+    console.warn('[dictationEditorModal] Ошибка сохранения оглавлений:', e);
+  }
+}
+
 function _setupTabs() {
   const panel = document.querySelector('.dictation-editor-modal__tabs-panel');
   if (!panel) return;
@@ -4901,6 +5208,11 @@ function _setupTabs() {
       }
 
       _applyTableViewForTab(tabName);
+
+      // Ленивая загрузка закладки "Оглавление"
+      if (tabName === 'toc') {
+        _loadTocTab();
+      }
 
       // Ленивая инициализация волны — только при первом открытии закладки
       if (tabName === 'voice-original-have' && !state._waveformInitialized) {
@@ -5092,18 +5404,16 @@ async function _handleSave() {
       normalizedId = 'dict_' + normalizedId;
     }
 
-    // Определяем audio_order из выбранного радио
+    // Определяем audio_order из выбранного режима озвучки
     // Маппинг: 'auto' → '', 'have' → 'f', 'self' → 'm'
-    var selectedRadio = document.querySelector('input[name="editorModalVoiceMode"]:checked');
+    var selectedVoiceMode = _getVoiceMode();
     var audioOrderValue = '';
-    if (selectedRadio) {
-      if (selectedRadio.value === 'have') {
-        audioOrderValue = 'f';
-      } else if (selectedRadio.value === 'self') {
-        audioOrderValue = 'm';
-      } else {
-        audioOrderValue = '';
-      }
+    if (selectedVoiceMode === 'have') {
+      audioOrderValue = 'f';
+    } else if (selectedVoiceMode === 'self') {
+      audioOrderValue = 'm';
+    } else {
+      audioOrderValue = '';
     }
 
     // Читаем book_id из sessionStorage (устанавливается при создании нового диктанта
@@ -5582,6 +5892,10 @@ async function _handleSave() {
     console.log('[dictationEditorModal] _handleSave finally');
     if (saved) {
       state._savedInSession = true;
+      // Сохраняем выбранные оглавления, если закладка уже загружалась и есть изменения
+      if (state.tocLoaded) {
+        _saveTocSelection();
+      }
     }
     window.__DICTATION_EDITOR_SAVE_IN_PROGRESS = false;
     saveBtn.disabled = false;
@@ -5726,6 +6040,11 @@ function open(config) {
   console.log('[dictationEditorModal] [TRACE] open(): config.audio_user_shared=' + (config && config.audio_user_shared));
   state.isOpen = true;
   state.dirtyFlags = { db: false, cover: false, audio: { dirty: new Set() } };
+
+  // Сбрасываем состояние закладки "Оглавление" для текущего диктанта
+  state.tocLoaded = false;
+  state.tocSections = [];
+  state.tocSelectedIds = [];
 
   // Определяем режим редактора:
   // - isNewDictation === true → "Начальное заполнение" (fill)
@@ -5984,7 +6303,7 @@ function open(config) {
   _initFormFields();
   _initLevelSelector();
   _initAuthorUrlCheckButton();
-  _initVoiceModeRadios();
+  _initVoiceModeSelect();
   _initCoverUpload();
   _initHaveAudioTab();
   _initSelfAudioTab();
@@ -7623,15 +7942,8 @@ window.NewDictationFillModal = {
     // Переключаем закладку
     this._switchTabByVoiceMode(newMode);
 
-    // Обновляем radio в редакторе, если они есть
-    var editorRadio = document.querySelector('input[name="editorModalVoiceMode"][value="' + newMode + '"]');
-    if (editorRadio) {
-      editorRadio.checked = true;
-      // Триггерим change event для обновления видимости закладок
-      var evt = document.createEvent('HTMLEvents');
-      evt.initEvent('change', true, false);
-      editorRadio.dispatchEvent(evt);
-    }
+    // Обновляем режим озвучки в редакторе ('file' → 'have')
+    _setVoiceMode(newMode, { dispatch: true });
   },
 
   /**
@@ -7944,19 +8256,16 @@ function _updateEditorFromFillConfig(config) {
   }
 
 
-  // Обновляем audio_order radio
+  // Обновляем режим озвучки в select
   var audioOrder = config.audio_order || '';
-  var radioValue = 'auto';
-  if (audioOrder === 'f') radioValue = 'have';
-  else if (audioOrder === 'm') radioValue = 'self';
+  var voiceValue = 'auto';
+  if (audioOrder === 'f') voiceValue = 'have';
+  else if (audioOrder === 'm') voiceValue = 'self';
 
-  var radio = document.querySelector('input[name="editorModalVoiceMode"][value="' + radioValue + '"]');
-  if (radio) {
-    radio.checked = true;
-    var evt = document.createEvent('HTMLEvents');
-    evt.initEvent('change', true, false);
-    radio.dispatchEvent(evt);
-  }
+  _setVoiceMode(voiceValue, { dispatch: true });
+
+  // Пересчитываем порог критических ошибок после заполнения из fill-модалки
+  _recomputeCriticalErrorField();
 
   // Если state.content был обнулён (например, после close()), восстанавливаем его из config.sentences
   if (!state.content && config.sentences && config.sentences.length > 0) {

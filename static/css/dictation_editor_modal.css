@@ -385,6 +385,12 @@
 .dictation-editor-modal__form-group-line--author-url label {
   white-space: normal;
 }
+.dictation-editor-modal__author-url-label {
+  /* Лейбл — это подпись к полю ввода: приближаем его вплотную (~2px) */
+  margin-bottom: 2px;
+  line-height: 1.2;
+  cursor: pointer;
+}
 .dictation-editor-modal__author-url-header {
   display: flex;
   align-items: center;
@@ -616,13 +622,13 @@
   color: #fff;
 }
 
-/* ===== РАДИО-КНОПКИ (Voice Mode) ===== */
-.dictation-editor-modal__voice-mode-group {
+/* ===== ВЫПАДАЮЩИЙ СПИСОК (Voice Mode) ===== */
+.dictation-editor-modal__voice-mode-select-wrap {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border, #eee);
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .dictation-editor-modal__voice-mode-label {
@@ -630,57 +636,114 @@
   font-weight: 500;
   white-space: nowrap;
   color: var(--text-primary, #224156);
-  padding-top: 0;
 }
 
-.dictation-editor-modal__voice-mode-options {
+.dictation-editor-modal__voice-mode-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 34px;
+  padding: 0 28px 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary, #224156);
+  background-color: var(--bg-panel, #ffffff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352606d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.dictation-editor-modal__voice-mode-select:hover,
+.dictation-editor-modal__voice-mode-select:focus {
+  border-color: var(--color-button-text-yellow, #f9c609);
+}
+
+/* ===== ВКЛАДКА "ОГЛАВЛЕНИЕ" ===== */
+.dictation-editor-modal__toc-content {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
 }
 
-.dictation-editor-modal__voice-mode-radio {
+.dictation-editor-modal__toc-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
+  gap: 12px;
+}
+
+.dictation-editor-modal__toc-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary, #224156);
+}
+
+.dictation-editor-modal__toc-status {
+  font-size: 12px;
+  color: var(--text-muted, #9ca3af);
+}
+
+.dictation-editor-modal__toc-table-wrap {
+  border: 1px solid var(--border, #ddd);
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 400px;
+}
+
+.dictation-editor-modal__toc-table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 14px;
   color: var(--text-primary, #224156);
 }
 
-.dictation-editor-modal__voice-mode-radio input[type="radio"] {
-  appearance: none;
-  -webkit-appearance: none;
+.dictation-editor-modal__toc-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-hover, #f1f5f9);
+  color: var(--text-secondary, #52606d);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, #ddd);
+}
+
+.dictation-editor-modal__toc-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, #eee);
+  vertical-align: middle;
+}
+
+.dictation-editor-modal__toc-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dictation-editor-modal__toc-table tbody tr:hover {
+  background: var(--bg-hover, #f1f5f9);
+}
+
+.dictation-editor-modal__toc-table .col-toc-title {
+  width: auto;
+}
+
+.dictation-editor-modal__toc-table .col-toc-select {
+  width: 80px;
+  text-align: center;
+}
+
+.dictation-editor-modal__toc-table input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--border, #bbb);
-  border-radius: 50%;
-  outline: none;
   cursor: pointer;
-  position: relative;
-  flex-shrink: 0;
-  transition: border-color 0.2s;
-}
-
-.dictation-editor-modal__voice-mode-radio input[type="radio"]:checked {
-  border-color: var(--color-button-text-yellow, #f9c609);
-}
-
-.dictation-editor-modal__voice-mode-radio input[type="radio"]:checked::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 8px;
-  height: 8px;
-  background: var(--color-button-text-yellow, #f9c609);
-  border-radius: 50%;
-}
-
-.dictation-editor-modal__voice-mode-radio input[type="radio"]:hover {
-  border-color: var(--color-button-text-yellow, #f9c609);
+  accent-color: var(--color-button-text-yellow, #f9c609);
 }
 
 /* ===== АДАПТИВНОСТЬ ===== */

@@ -547,6 +547,22 @@ def api_section_dictations(section_id: int):
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
+@library_bp.route("/api/dictation/<int:dictation_id>/sections", methods=["GET"])
+@jwt_required()
+def api_get_dictation_sections(dictation_id: int):
+    """Возвращает список id разделов (оглавлений), в которые входит диктант."""
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    try:
+        return jsonify({"success": True, "section_ids": get_sections_dictation(dictation_id)})
+    except Exception as exc:
+        logger.error("Ошибка получения разделов диктанта %s: %s", dictation_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
 @library_bp.route("/api/dictation/<int:dictation_id>/sections", methods=["PUT"])
 @jwt_required()
 def api_set_dictation_sections(dictation_id: int):
