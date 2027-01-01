@@ -3,7 +3,7 @@
     return;
   }
 
-  const DB_VERSION = 4;
+  const DB_VERSION = 5;
 
   async function openDraftDb() {
     return await new Promise((resolve, reject) => {
@@ -75,6 +75,12 @@
         try {
           if (!db.objectStoreNames.contains('book_view')) {
             db.createObjectStore('book_view', { keyPath: 'key' });
+          }
+        } catch (e) {
+        }
+        try {
+          if (!db.objectStoreNames.contains('tinyasr_packages')) {
+            db.createObjectStore('tinyasr_packages', { keyPath: 'key' });
           }
         } catch (e) {
         }

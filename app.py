@@ -67,6 +67,7 @@ def get_app_cache_revision() -> str:
             # не было в хеше ревизии, поэтому service worker мог продолжать
             # отдавать старую версию language_selector.js после деплоя.
             os.path.join('static', 'js', 'language_selector.js'),
+            os.path.join('static', 'css', 'language_selector.css'),
             os.path.join('static', 'js', 'language_manager.js'),
             os.path.join('static', 'js', 'user_manager.js'),
             # Файлы модалки редактирования книги и зависимые от неё модули. Раньше
@@ -88,6 +89,14 @@ def get_app_cache_revision() -> str:
             os.path.join('static', 'js', 'idb_manager.js'),
             os.path.join('static', 'js', 'save_queue_batcher.js'),
             os.path.join('static', 'js', 'dictation_runtime', 'dictation_store.js'),
+            # TinyASR: единый реестр пакетов и интеграция в карусель режимов.
+            os.path.join('static', 'data', 'tinyasr_packages.json'),
+            os.path.join('static', 'js', 'tinyasr_packages.js'),
+            os.path.join('static', 'js', 'tinyasr_model_manager.js'),
+            os.path.join('static', 'js', 'tinyasr_worker.js'),
+            os.path.join('static', 'js', 'speech_recognition_unified.js'),
+            os.path.join('static', 'js', 'speech_recognition_mode_selector.js'),
+            os.path.join('static', 'js', 'user_profile_modal.js'),
         ]
         parts = []
         for rel in candidates:
@@ -117,6 +126,7 @@ def inject_app_cache_revision():
             'ui_dir': get_ui_dir(ui_lang),
             'monobank_jar_url': (os.getenv('MONOBANK_JAR_URL') or '').strip(),
             'telegram_bot_name': (os.getenv('TELEGRAM_BOT_NAME') or 'dictafan_user_bot').strip(),
+            'tinyasr_server_enabled': (os.getenv('TINYASR_SERVER_ENABLED', '1') not in ('0', 'false', 'False', 'no')),
         }
     except Exception:
         return {
@@ -126,6 +136,7 @@ def inject_app_cache_revision():
             'ui_dir': 'ltr',
             'monobank_jar_url': (os.getenv('MONOBANK_JAR_URL') or '').strip(),
             'telegram_bot_name': (os.getenv('TELEGRAM_BOT_NAME') or 'dictafan_user_bot').strip(),
+            'tinyasr_server_enabled': True,
         }
 
 # Нужен валидный app.static_folder для логики бэкенда, где используются пути

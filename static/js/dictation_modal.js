@@ -7220,26 +7220,89 @@
     return false;
   }
 
+  // Проверка, включён ли серверный TinyASR (env TINYASR_SERVER_ENABLED).
+  function _isTinyAsrServerEnabled() {
+    try {
+      if (window.__DICTAFAN_TINYASR_SERVER_ENABLED === false) return false;
+    } catch (e) {}
+    return true;
+  }
+
+  // Поддерживает ли TinyASR язык текущего диктанта (по единому реестру).
+  function _isTinyAsrLangSupported() {
+    var lang = _getDictationLanguageCode();
+    if (!lang) return true;
+    try {
+      if (window.TinyAsrPackages && typeof window.TinyAsrPackages.isSupportedSync === 'function') {
+        var res = window.TinyAsrPackages.isSupportedSync(lang);
+        if (res === true) return true;
+        if (res === false) return false;
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function _isWasmSupported() {
+    try {
+      if (window.TinyAsrModelManager && typeof window.TinyAsrModelManager.isSupported === 'function') {
+        return window.TinyAsrModelManager.isSupported();
+      }
+    } catch (e) {}
+    try {
+      return typeof WebAssembly === 'object' && !!WebAssembly && typeof WebAssembly.instantiate === 'function';
+    } catch (e) {}
+    return false;
+  }
+
+  // Локальный TinyASR доступен: WASM + язык поддерживается + пакет для языка скачан.
+  function _isTinyAsrLocalAvailable() {
+    if (!_isWasmSupported()) return false;
+    if (!_isTinyAsrLangSupported()) return false;
+    var lang = _getDictationLanguageCode();
+    if (!lang) return false;
+    try {
+      if (window.TinyAsrModelManager) {
+        var mm = new window.TinyAsrModelManager();
+        if (typeof mm.isLangAvailableSync === 'function') {
+          return mm.isLangAvailableSync(lang) === true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
   // Список режимов распознавания, доступных прямо сейчас:
   // без интернета недоступны 'route' и 'server'; без загруженной модели
-  // недоступен локальный 'route-off|tiny'.
+  // недоступен локальный 'route-off|tiny'; TinyASR-сервер только онлайн +
+  // включён (env) + язык поддерживается; локальный TinyASR — если пакет
+  // скачан + WASM + язык поддерживается (интернет не требуется).
   function _computeAvailableSpeechRecModes() {
     var online = !_isDictationOffline();
     var hasDevice = _isWhisperModelDownloaded();
     var available = [];
     if (online) available.push('route', 'server');
+    if (online && _isTinyAsrServerEnabled() && _isTinyAsrLangSupported()) {
+      available.push('tinyasr-server');
+    }
     if (hasDevice) available.push('route-off|tiny');
+    if (_isTinyAsrLocalAvailable()) available.push('route-off|tinyasr');
     return available;
   }
 
   function _dictationRecModeIconName(mode) {
     if (mode === 'server') return 'server';
+    if (mode === 'tinyasr-server') return 'bot';
+    if (mode === 'route-off|tinyasr' || String(mode).startsWith('route-off|tinyasr|')) return 'cpu';
     if (String(mode).startsWith('route-off')) return 'house-heart';
     return 'route';
   }
 
   function _dictationRecModeLabel(mode) {
     if (mode === 'server') return dictationT('models.method_server_whisper_tiny', 'На сервері Whisper Tiny');
+    if (mode === 'tinyasr-server') return dictationT('models.method_server_tinyasr', 'Telegram — інтернет (Railway)');
+    if (mode === 'route-off|tinyasr' || String(mode).startsWith('route-off|tinyasr|')) {
+      return dictationT('models.method_device_tinyasr', 'Telegram — на пристрої');
+    }
     if (String(mode).startsWith('route-off')) return dictationT('models.method_device_whisper_tiny', 'На пристрої Whisper Tiny') + ' · 75 MB';
     return dictationT('models.method_google', 'Google Сервіси');
   }
@@ -7415,6 +7478,7 @@
             radioName: 'modal-speechRecMode',
             autoPersist: false,
             onChange: null,
+            getLanguage: function () { return _getDictationLanguageCode(); },
           });
         }
       }

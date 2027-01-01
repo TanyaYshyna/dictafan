@@ -1,0 +1,190 @@
+{
+  "engine": "tinyasr",
+  "version": 10,
+  "base_url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/",
+  "helpers": {
+    "silero_vad": {
+      "file": "silero_vad.onnx",
+      "size_bytes": 1936861,
+      "version": 10,
+      "required": true
+    },
+    "tinypar": {
+      "file": "tinypar.tpar",
+      "size_bytes": 714848,
+      "version": 10,
+      "required": false
+    },
+    "tinylid": {
+      "file": "tinylid.bin",
+      "size_bytes": 3878012,
+      "version": 10,
+      "required": false
+    }
+  },
+  "packages": [
+    {
+      "key": "en-ru-uk",
+      "file": "en-ru-uk.tzf",
+      "name": {
+        "en": "English, Russian, Ukrainian",
+        "ru": "Английский, русский, украинский",
+        "uk": "Англійська, російська, українська",
+        "tr": "İngilizce, Rusça, Ukraynaca",
+        "ar": "الإنجليزية، الروسية، الأوكرانية"
+      },
+      "langs": ["en", "ru", "uk"],
+      "dictafan_langs": {
+        "en": "en",
+        "ru": "ru",
+        "uk": "uk"
+      },
+      "size_bytes": 33400935,
+      "version": 10,
+      "priority": 1
+    },
+    {
+      "key": "en-es-it-pt",
+      "file": "en-es-it-pt.tzf",
+      "name": {
+        "en": "Spanish, Italian, Portuguese",
+        "ru": "Испанский, итальянский, португальский",
+        "uk": "Іспанська, італійська, португальська",
+        "tr": "İspanyolca, İtalyanca, Portekizce",
+        "ar": "الإسبانية، الإيطالية، البرتغالية"
+      },
+      "langs": ["es", "it", "pt"],
+      "dictafan_langs": {
+        "es": "es",
+        "it": "it"
+      },
+      "size_bytes": 32201841,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "fr-de",
+      "file": "fr-de.tzf",
+      "name": {
+        "en": "French, German",
+        "ru": "Французский, немецкий",
+        "uk": "Французька, німецька",
+        "tr": "Fransızca, Almanca",
+        "ar": "الفرنسية، الألمانية"
+      },
+      "langs": ["fr", "de"],
+      "dictafan_langs": {
+        "fr": "fr",
+        "de": "de"
+      },
+      "size_bytes": 32274593,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "pl-cs-sk",
+      "file": "pl-cs-sk.tzf",
+      "name": {
+        "en": "Polish, Czech, Slovak",
+        "ru": "Польский, чешский, словацкий",
+        "uk": "Польська, чеська, словацька",
+        "tr": "Lehçe, Çekçe, Slovakça",
+        "ar": "البولندية، التشيكية، السلوفاكية"
+      },
+      "langs": ["pl", "cs", "sk"],
+      "dictafan_langs": {
+        "pl": "pl"
+      },
+      "size_bytes": 31813790,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "nl-sv-no-da-is-af",
+      "file": "nl-sv-no-da-is-af.tzf",
+      "name": {
+        "en": "Dutch, Swedish, Norwegian, Danish, Icelandic, Afrikaans",
+        "ru": "Нидерландский, шведский, норвежский, датский, исландский, африкаанс",
+        "uk": "Нідерландська, шведська, норвезька, данська, ісландська, африкаанс",
+        "tr": "Felemenkçe, İsveççe, Norveççe, Danca, İzlandaca, Afrikaanca",
+        "ar": "الهولندية، السويدية، النرويجية، الدنماركية، الآيسلندية، الأفريقانية"
+      },
+      "langs": ["nl", "sv", "no-Bokmål", "no-Nynorsk", "da", "is", "af"],
+      "dictafan_langs": {
+        "nl": "nl",
+        "sv": "sv",
+        "no": "no-Bokmål"
+      },
+      "size_bytes": 38278216,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "be",
+      "file": "be.tzf",
+      "name": {
+        "en": "Belarusian",
+        "ru": "Белорусский",
+        "uk": "Білоруська",
+        "tr": "Belarusça",
+        "ar": "البيلاروسية"
+      },
+      "langs": ["be"],
+      "dictafan_langs": {
+        "be": "be"
+      },
+      "size_bytes": 36771925,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "tr-az",
+      "file": "tr-az.tzf",
+      "name": {
+        "en": "Turkish, Azerbaijani",
+        "ru": "Турецкий, азербайджанский",
+        "uk": "Турецька, азербайджанська",
+        "tr": "Türkçe, Azerice",
+        "ar": "التركية، الأذربيجانية"
+      },
+      "langs": ["tr", "az"],
+      "dictafan_langs": {
+        "tr": "tr"
+      },
+      "size_bytes": 31313514,
+      "version": 10,
+      "priority": 10
+    },
+    {
+      "key": "ar",
+      "file": "ar.tzf",
+      "name": {
+        "en": "Arabic (standard + dialects)",
+        "ru": "Арабский (литературный + диалекты)",
+        "uk": "Арабська (літературна + діалекти)",
+        "tr": "Arapça (standart + lehçeler)",
+        "ar": "العربية (الفصحى + اللهجات)"
+      },
+      "langs": [
+        "ar",
+        "ar-EG",
+        "ar-Levantine",
+        "ar-Gulf",
+        "ar-IQ",
+        "ar-MA",
+        "ar-DZ",
+        "ar-TN",
+        "ar-LY",
+        "ar-SD",
+        "ar-YE",
+        "ar-MR"
+      ],
+      "dictafan_langs": {
+        "ar": "ar"
+      },
+      "size_bytes": 31288207,
+      "version": 10,
+      "priority": 10
+    }
+  ]
+}

@@ -481,6 +481,10 @@
         let iconName = 'route';
         if (m === 'server') {
           iconName = 'server';
+        } else if (m === 'tinyasr-server') {
+          iconName = 'bot';
+        } else if (m === 'route-off|tinyasr' || m.startsWith('route-off|tinyasr|')) {
+          iconName = 'cpu';
         } else if (m.startsWith('route-off')) {
           // Определяем размер модели. Приоритет: значение из самого режима
           // (например 'route-off|tiny'), затем localStorage.

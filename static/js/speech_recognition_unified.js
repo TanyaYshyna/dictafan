@@ -255,7 +255,13 @@
         }
 
         // Offline Whisper mode: ensure model is loaded before recording ends.
-        if (this.state.mode && this.state.mode.startsWith('route-off|') && window.WhisperModelManager) {
+        // Локальный TinyASR не использует Whisper — не предзагружаем.
+        if (
+          this.state.mode &&
+          this.state.mode.startsWith('route-off|') &&
+          !(this.state.mode === 'route-off|tinyasr' || this.state.mode.startsWith('route-off|tinyasr|')) &&
+          window.WhisperModelManager
+        ) {
           try {
             var parts = this.state.mode.split('|');
             var modelSize = parts.length > 1 ? parts[1] : 'tiny';
@@ -293,7 +299,11 @@
 
         var isOnline = this.state.mode === 'online' || this.state.mode === 'route';
         var isServer = this.state.mode === 'server';
-        var isOffline = this.state.mode && this.state.mode.startsWith('route-off|');
+        var isTinyAsrServer = this.state.mode === 'tinyasr-server';
+        var isTinyAsrLocal =
+          this.state.mode === 'route-off|tinyasr' ||
+          (this.state.mode && this.state.mode.startsWith('route-off|tinyasr|'));
+        var isOffline = this.state.mode && this.state.mode.startsWith('route-off|') && !isTinyAsrLocal;
         var rec = this._recognition;
         var mySessionId = this._sessionId;
 
@@ -396,6 +406,92 @@
             }
           } catch (e) {
             try { console.error('[UnifiedSpeechRecognition] Server transcribe error:', e); } catch (e2) {}
+            if (typeof this.callbacks.onError === 'function') {
+              this.callbacks.onError(e);
+            }
+          }
+        }
+
+        // TinyASR server mode (Telegram engine on Railway).
+        if (isTinyAsrServer && this._audioBlob) {
+          try {
+            var tinyLangCode = this.state.language ? this.state.language.split('-')[0].toLowerCase() : 'en';
+
+            if (typeof this.callbacks.onProcessingStart === 'function') {
+              this.callbacks.onProcessingStart();
+            }
+
+            var tinyFormData = new FormData();
+            tinyFormData.append('audio', this._audioBlob, 'recording.webm');
+            tinyFormData.append('lang', tinyLangCode);
+
+            var tinyResp = await fetch('/api/speech-recognition/tinyasr/transcribe', {
+              method: 'POST',
+              body: tinyFormData,
+            });
+
+            if (!tinyResp.ok) {
+              throw new Error('TinyASR server transcribe failed: ' + tinyResp.status);
+            }
+
+            var tinyData = await tinyResp.json();
+            if (!tinyData || tinyData.success === false) {
+              throw new Error((tinyData && tinyData.error) || 'TinyASR server transcribe failed');
+            }
+
+            var tinyText = tinyData && tinyData.text ? String(tinyData.text).trim() : '';
+            this._finalText = tinyText;
+            this._lastText = tinyText;
+
+            if (tinyText && typeof this.callbacks.onFinalTranscript === 'function') {
+              this.callbacks.onFinalTranscript(tinyText);
+            }
+            if (tinyText && typeof this.callbacks.onTranscript === 'function') {
+              this.callbacks.onTranscript(tinyText, true);
+            }
+
+            if (typeof this.callbacks.onProcessingEnd === 'function') {
+              this.callbacks.onProcessingEnd();
+            }
+          } catch (e) {
+            try { console.error('[UnifiedSpeechRecognition] TinyASR server transcribe error:', e); } catch (e2) {}
+            if (typeof this.callbacks.onError === 'function') {
+              this.callbacks.onError(e);
+            }
+          }
+        }
+
+        // Local TinyASR mode (Telegram engine on device, WASM).
+        if (isTinyAsrLocal && this._audioBlob) {
+          try {
+            var tinyLocalLang = this.state.language ? this.state.language.split('-')[0].toLowerCase() : 'en';
+
+            if (typeof this.callbacks.onProcessingStart === 'function') {
+              this.callbacks.onProcessingStart();
+            }
+
+            if (window.TinyAsrModelManager) {
+              var tmm = new window.TinyAsrModelManager();
+              var tinyLocalResult = await tmm.transcribe(this._audioBlob, tinyLocalLang, null);
+              var tinyLocalText = tinyLocalResult && tinyLocalResult.text ? String(tinyLocalResult.text).trim() : '';
+              this._finalText = tinyLocalText;
+              this._lastText = tinyLocalText;
+
+              if (tinyLocalText && typeof this.callbacks.onFinalTranscript === 'function') {
+                this.callbacks.onFinalTranscript(tinyLocalText);
+              }
+              if (tinyLocalText && typeof this.callbacks.onTranscript === 'function') {
+                this.callbacks.onTranscript(tinyLocalText, true);
+              }
+            } else {
+              try { console.warn('[UnifiedSpeechRecognition] TinyAsrModelManager not available for local mode'); } catch (e) {}
+            }
+
+            if (typeof this.callbacks.onProcessingEnd === 'function') {
+              this.callbacks.onProcessingEnd();
+            }
+          } catch (e) {
+            try { console.error('[UnifiedSpeechRecognition] TinyASR local transcribe error:', e); } catch (e2) {}
             if (typeof this.callbacks.onError === 'function') {
               this.callbacks.onError(e);
             }

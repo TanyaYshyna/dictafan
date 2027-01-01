@@ -21,6 +21,10 @@
   var DEVICE_MODEL_KEY = 'whisper:Xenova/whisper-tiny';
   var DEVICE_MODE_VALUE = 'route-off|tiny';
   var DOWNLOAD_CHANGE_EVENT = 'dictafan:whisper-download-change';
+  // Локальный TinyASR (Telegram на устройстве, WASM). Пакет разрешается по приоритету
+  // внутри TinyAsrModelManager.transcribe(), поэтому значение режима без <package>.
+  var TINYASR_LOCAL_MODE_VALUE = 'route-off|tinyasr';
+  var TINYASR_DOWNLOAD_CHANGE_EVENT = 'dictafan:tinyasr-download-change';
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -38,11 +42,22 @@
     this.onChange = typeof options.onChange === 'function' ? options.onChange : null;
     // При false класс не пишет в localStorage при клике (диктант пишет при сохранении).
     this.autoPersist = options.autoPersist !== false;
+    // Язык диктанта (код DictaFan, напр. 'en', 'no'). Нужен для проверки доступности
+    // TinyASR-режимов. Либо функция-провайдер getLanguage(), либо фиксированное значение.
+    if (typeof options.getLanguage === 'function') {
+      this._getLanguage = options.getLanguage;
+    } else if (options.language) {
+      var fixedLang = String(options.language);
+      this._getLanguage = function () { return fixedLang; };
+    } else {
+      this._getLanguage = null;
+    }
     this._bound = false;
 
     if (!this.container) return;
     this._render();
     this._bind();
+    this._subscribeTinyAsrRegistry();
     this.refresh();
   }
 
@@ -77,6 +92,40 @@
     return true;
   };
 
+  // TinyASR server-режим выключен глобально (env TINYASR_SERVER_ENABLED=0)?
+  SpeechRecognitionModeSelector.prototype._isTinyAsrServerEnabled = function () {
+    try {
+      if (window.__DICTAFAN_TINYASR_SERVER_ENABLED === false) return false;
+    } catch (e) {}
+    return true;
+  };
+
+  // Поддерживает ли TinyASR язык текущего диктанта.
+  // Возвращает true (показывать), false (скрывать); при неизвестном языке/реестре — true.
+  SpeechRecognitionModeSelector.prototype._isTinyAsrLangSupported = function () {
+    var lang = this._getLanguage ? this._getLanguage() : null;
+    if (!lang) return true;
+    try {
+      if (window.TinyAsrPackages && typeof window.TinyAsrPackages.isSupportedSync === 'function') {
+        var res = window.TinyAsrPackages.isSupportedSync(lang);
+        if (res === true) return true;
+        if (res === false) return false;
+        // null — реестр ещё загружается: показываем оптимистично.
+      }
+    } catch (e) {}
+    return true;
+  };
+
+  // Перерисовываем доступность, когда реестр TinyASR загрузился (тогда известен список языков).
+  SpeechRecognitionModeSelector.prototype._subscribeTinyAsrRegistry = function () {
+    var self = this;
+    try {
+      if (window.TinyAsrPackages && typeof window.TinyAsrPackages.whenReady === 'function') {
+        window.TinyAsrPackages.whenReady(function () { self.refresh(); });
+      }
+    } catch (e) {}
+  };
+
   SpeechRecognitionModeSelector.prototype._isWhisperDownloaded = function () {
     // 1) Модель в памяти (window.WhisperModels)
     try {
@@ -105,6 +154,42 @@
     return false;
   };
 
+  SpeechRecognitionModeSelector.prototype._isWasmSupported = function () {
+    try {
+      if (window.TinyAsrModelManager && typeof window.TinyAsrModelManager.isSupported === 'function') {
+        return window.TinyAsrModelManager.isSupported();
+      }
+    } catch (e) {}
+    try {
+      return typeof WebAssembly === 'object' && !!WebAssembly && typeof WebAssembly.instantiate === 'function';
+    } catch (e) {}
+    return false;
+  };
+
+  // Доступен ли локальный TinyASR: WASM + язык поддерживается + пакет для языка скачан.
+  SpeechRecognitionModeSelector.prototype._isTinyAsrLocalAvailable = function () {
+    if (!this._isWasmSupported()) return false;
+    if (!this._isTinyAsrLangSupported()) return false;
+    var lang = this._getLanguage ? this._getLanguage() : null;
+    if (!lang) return false;
+    try {
+      if (window.TinyAsrModelManager) {
+        var mm = new window.TinyAsrModelManager();
+        if (typeof mm.isLangAvailableSync === 'function') {
+          return mm.isLangAvailableSync(lang) === true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  };
+
+  SpeechRecognitionModeSelector.prototype._isTinyAsrLocalDownloading = function () {
+    try {
+      if (window.__tinyasrDownloadsInFlight && window.__tinyasrDownloadsInFlight.size) return true;
+    } catch (e) {}
+    return false;
+  };
+
   SpeechRecognitionModeSelector.prototype._isDownloading = function () {
     try {
       if (window.__dictafanWhisperDownloadsInFlight && window.__dictafanWhisperDownloadsInFlight.size) {
@@ -126,11 +211,17 @@
     return name + ' · 75 MB';
   };
 
+  SpeechRecognitionModeSelector.prototype._tinyasrLocalLabel = function () {
+    return this._t('profile.models.method_device_tinyasr', 'Telegram — on device');
+  };
+
   SpeechRecognitionModeSelector.prototype._render = function () {
     this.container.classList.add('speech-rec-mode-selector');
 
     var routeLabel = this._t('profile.models.method_google', 'Google services');
     var serverLabel = this._t('profile.models.method_server_whisper_tiny', 'Whisper Tiny on server');
+    var tinyasrServerLabel = this._t('profile.models.method_server_tinyasr', 'Telegram — internet (Railway)');
+    var tinyasrLocalLabel = this._tinyasrLocalLabel();
     var deviceLabel = this._deviceLabel();
     var name = escapeHtml(this.radioName);
 
@@ -142,6 +233,14 @@
       '<label class="speech-rec-mode-option" data-mode="server">' +
         '<input type="radio" name="' + name + '" value="server" />' +
         '<span class="speech-rec-mode-inline"><i data-lucide="server"></i><span>' + escapeHtml(serverLabel) + '</span></span>' +
+      '</label>' +
+      '<label class="speech-rec-mode-option speech-rec-mode-option-tinyasr-server" data-mode="tinyasr-server">' +
+        '<input type="radio" name="' + name + '" value="tinyasr-server" />' +
+        '<span class="speech-rec-mode-inline"><i data-lucide="bot"></i><span>' + escapeHtml(tinyasrServerLabel) + '</span></span>' +
+      '</label>' +
+      '<label class="speech-rec-mode-option speech-rec-mode-option-tinyasr-local" data-mode="tinyasr-local">' +
+        '<input type="radio" name="' + name + '" value="' + TINYASR_LOCAL_MODE_VALUE + '" />' +
+        '<span class="speech-rec-mode-inline"><i data-lucide="cpu"></i><span>' + escapeHtml(tinyasrLocalLabel) + '</span></span>' +
       '</label>' +
       '<label class="speech-rec-mode-option speech-rec-mode-option-device" data-mode="route-off">' +
         '<input type="radio" name="' + name + '" value="' + DEVICE_MODE_VALUE + '" />' +
@@ -236,6 +335,10 @@
 
     var serverEl = this.container.querySelector('[data-mode="server"]');
     var serverInput = serverEl ? serverEl.querySelector('input') : null;
+    var tinyasrServerEl = this.container.querySelector('[data-mode="tinyasr-server"]');
+    var tinyasrServerInput = tinyasrServerEl ? tinyasrServerEl.querySelector('input') : null;
+    var tinyasrLocalEl = this.container.querySelector('[data-mode="tinyasr-local"]');
+    var tinyasrLocalInput = tinyasrLocalEl ? tinyasrLocalEl.querySelector('input') : null;
     var deviceEl = this.container.querySelector('[data-mode="route-off"]');
     var deviceInput = deviceEl ? deviceEl.querySelector('input') : null;
 
@@ -244,6 +347,21 @@
       var serverDisabled = !online;
       serverInput.disabled = serverDisabled;
       if (serverEl) serverEl.classList.toggle('is-unavailable', serverDisabled);
+    }
+
+    // TinyASR server доступен: онлайн + включён (env) + язык диктанта поддерживается.
+    if (tinyasrServerInput) {
+      var tinyasrDisabled = !online || !this._isTinyAsrServerEnabled() || !this._isTinyAsrLangSupported();
+      tinyasrServerInput.disabled = tinyasrDisabled;
+      if (tinyasrServerEl) tinyasrServerEl.classList.toggle('is-unavailable', tinyasrDisabled);
+    }
+
+    // Локальный TinyASR доступен: WASM + язык поддерживается + пакет скачан.
+    // Не требует интернета, поэтому онлайн не проверяем.
+    if (tinyasrLocalInput) {
+      var tinyasrLocalAvailable = this._isTinyAsrLocalAvailable() || this._isTinyAsrLocalDownloading();
+      tinyasrLocalInput.disabled = !tinyasrLocalAvailable;
+      if (tinyasrLocalEl) tinyasrLocalEl.classList.toggle('is-unavailable', !tinyasrLocalAvailable);
     }
 
     // device-режим: доступен если модель загружена ИЛИ идёт загрузка
@@ -321,6 +439,13 @@
 
     try {
       window.addEventListener(DOWNLOAD_CHANGE_EVENT, function () {
+        self.refresh();
+      });
+    } catch (e) {}
+
+    // Скачивание/удаление пакетов TinyASR меняет доступность локального режима.
+    try {
+      window.addEventListener(TINYASR_DOWNLOAD_CHANGE_EVENT, function () {
         self.refresh();
       });
     } catch (e) {}

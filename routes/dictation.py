@@ -1,6 +1,7 @@
 from flask import Blueprint, abort, after_this_request, current_app, jsonify, render_template, send_from_directory, url_for, request, redirect
 import os
 import re
+import subprocess
 import tempfile
 from werkzeug.utils import secure_filename
 from helpers.language_data import load_language_data
@@ -1045,5 +1046,94 @@ def transcribe_audio():
                 pass
     except Exception as e:
         current_app.logger.error(f"speech transcribe error: {e}", exc_info=True)
+        return jsonify({'success': False, 'error': 'transcribe_failed'}), 500
+
+
+# ==============================================================
+# API endpoint для server-side распознавания речи (TinyASR)
+# ==============================================================
+@dictation_bp.route('/api/speech-recognition/tinyasr/transcribe', methods=['POST'])
+def transcribe_tinyasr_audio():
+    """Распознавание через TinyASR (Telegram) на сервере.
+
+    Принимает multipart: audio (файл) + lang (код языка DictaFan).
+    Возвращает формат, аналогичный Whisper-эндпоинту.
+    """
+    from helpers import tinyasr_engine, tinyasr_data
+
+    if not tinyasr_engine.is_available():
+        current_app.logger.warning('TinyASR: серверный режим недоступен (библиотека не загружена)')
+        return jsonify({'success': False, 'error': 'tinyasr_unavailable'}), 503
+
+    try:
+        audio_file = request.files.get('audio')
+        if not audio_file:
+            return jsonify({'success': False, 'error': 'missing_audio'}), 400
+
+        lang = (request.form.get('lang') or request.args.get('lang') or '').strip().lower()
+        if not lang or not tinyasr_data.is_language_supported(lang):
+            return jsonify({'success': False, 'error': 'unsupported_language'}), 400
+
+        asr_code = tinyasr_data.resolve_tinyasr_lang_code(lang)
+        if not asr_code:
+            return jsonify({'success': False, 'error': 'unsupported_language'}), 400
+
+        suffix = None
+        try:
+            fn = (audio_file.filename or '').lower()
+            if '.' in fn:
+                suffix = '.' + fn.split('.')[-1]
+        except Exception:
+            suffix = None
+        if not suffix:
+            suffix = '.webm'
+
+        tmp_path = None
+        pcm_path = None
+        try:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                tmp_path = tmp.name
+                audio_file.save(tmp)
+
+            # Конвертация в mono/16k/f32le через ffmpeg (единый путь с Whisper-аудио).
+            pcm_fd, pcm_path = tempfile.mkstemp(suffix='.f32')
+            os.close(pcm_fd)
+            cmd = [
+                'ffmpeg', '-y', '-i', tmp_path,
+                '-ac', '1', '-ar', '16000', '-f', 'f32le', pcm_path,
+            ]
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if proc.returncode != 0 or not os.path.exists(pcm_path) or os.path.getsize(pcm_path) == 0:
+                current_app.logger.error(
+                    'TinyASR: ffmpeg conversion failed: %s',
+                    proc.stderr.decode(errors='ignore')[:500],
+                )
+                return jsonify({'success': False, 'error': 'audio_conversion_failed'}), 400
+
+            import numpy as np
+            with open(pcm_path, 'rb') as f:
+                raw = f.read()
+            pcm = np.frombuffer(raw, dtype='<f4').copy() if raw else np.empty(0, dtype='<f4')
+
+            result = tinyasr_engine.transcribe(pcm, asr_code)
+
+            return jsonify({
+                'success': True,
+                'text': result.get('text', ''),
+                'language': result.get('language', asr_code),
+                'duration': result.get('duration', 0.0),
+                'segments': [],
+            })
+        finally:
+            for p in (tmp_path, pcm_path):
+                if p:
+                    try:
+                        os.unlink(p)
+                    except Exception:
+                        pass
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    except Exception as e:
+        current_app.logger.error(f"tinyasr speech transcribe error: {e}", exc_info=True)
         return jsonify({'success': False, 'error': 'transcribe_failed'}), 500
 

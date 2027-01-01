@@ -1,3 +1,12 @@
+# 0. Стадия сборки разделяемой библиотеки TinyASR (Rust C API -> libtinyasr.so)
+#    Исходный манифест собирает только staticlib/rlib, поэтому через `cargo rustc`
+#    переопределяем crate-type на cdylib (общий .so для ctypes).
+FROM rust:1-bookworm AS tinyasr-builder
+WORKDIR /build
+RUN git clone --depth 1 https://github.com/dkaraush/tinyasr.git . \
+    && cargo rustc --lib --release --features c-api -- --crate-type cdylib
+# Результат: /build/target/release/libtinyasr.so
+
 # 1. Используем официальный, стабильный образ Python 3.11
 FROM python:3.11
 
@@ -8,13 +17,18 @@ WORKDIR /app
 # (Исправленный список пакетов!)
 RUN apt-get update && apt-get install -y \
     libsndfile1 \
-    libblas-dev \       
-    liblapack-dev \      
+    libblas-dev \
+    liblapack-dev \
     libjpeg-dev \
     zlib1g-dev \
     ffmpeg \
     build-essential \
+    curl \
     && rm -rf /var/lib/apt/lists/*
+
+# 3.1. Копируем собранную библиотеку TinyASR и регистрируем её в ldconfig
+COPY --from=tinyasr-builder /build/target/release/libtinyasr.so /usr/local/lib/libtinyasr.so
+RUN ldconfig
 
 # 4. Копируем файл зависимостей
 COPY requirements.txt .

@@ -2930,6 +2930,197 @@ function cycleSpeechRecMode() {
     }
 }
 
+// ==================== TINYASR PACKAGES UI ====================
+// Список локальных пакетов Telegram (TinyASR): имя, флаги языков, размер,
+// кнопки «Скачать»/«Удалить», прогресс загрузки и общий размер скачанного.
+
+function escapeProfileHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+        return '&#' + ch.charCodeAt(0) + ';';
+    });
+}
+
+function formatTinyAsrSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '0 MB';
+    const mb = n / (1024 * 1024);
+    if (mb < 1) return (Math.round(mb * 100) / 100) + ' MB';
+    if (mb < 1024) return (Math.round(mb * 10) / 10) + ' MB';
+    return (Math.round((mb / 1024) * 10) / 10) + ' GB';
+}
+
+function tinyasrUiLang() {
+    try {
+        if (window.LanguageManager && typeof window.LanguageManager.getCurrentInterfaceLang === 'function') {
+            return String(window.LanguageManager.getCurrentInterfaceLang() || 'en').toLowerCase();
+        }
+    } catch (e) { }
+    return 'en';
+}
+
+function tinyasrPackageDisplayName(pkgName) {
+    const m = pkgName || {};
+    const lang = tinyasrUiLang();
+    if (m[lang]) return m[lang];
+    if (m.en) return m.en;
+    const keys = Object.keys(m);
+    return keys.length ? m[keys[0]] : '';
+}
+
+function tinyasrFlagHtml(lang) {
+    let code = '';
+    try {
+        if (window.LanguageManager && typeof window.LanguageManager.getCountryCode === 'function') {
+            code = String(window.LanguageManager.getCountryCode(lang) || '').toLowerCase();
+        }
+    } catch (e) { }
+    if (!code) return '';
+    return '<img src="/static/flags/' + code + '.svg" alt="' + escapeProfileHtml(lang) + '" onerror="this.style.display=\'none\'">';
+}
+
+let tinyasrPkgManager = null;
+let tinyasrPkgRenderScheduled = false;
+let tinyasrPkgProgress = {};
+
+function getTinyAsrPackageManager() {
+    if (tinyasrPkgManager) return tinyasrPkgManager;
+    try {
+        if (window.TinyAsrModelManager) tinyasrPkgManager = new window.TinyAsrModelManager();
+    } catch (e) { }
+    return tinyasrPkgManager;
+}
+
+function updateTinyAsrTotalSize() {
+    const mgr = getTinyAsrPackageManager();
+    const el = document.querySelector('#user-profile-modal [data-role="tinyasr-total-size"]');
+    if (!el) return;
+    const total = (mgr && typeof mgr.getTotalDownloadedBytes === 'function') ? mgr.getTotalDownloadedBytes() : 0;
+    el.textContent = profileT('profile.models.tinyasr_total_downloaded', { size: formatTinyAsrSize(total) }, 'Downloaded: ' + formatTinyAsrSize(total));
+}
+
+async function renderTinyAsrPackages() {
+    const root = document.querySelector('#user-profile-modal [data-role="tinyasr-packages-root"]');
+    if (!root) return;
+    const list = root.querySelector('[data-role="tinyasr-packages-list"]');
+    if (!list) return;
+    const mgr = getTinyAsrPackageManager();
+    if (!mgr || !(window.TinyAsrModelManager && window.TinyAsrModelManager.isSupported())) {
+        root.style.display = 'none';
+        return;
+    }
+    root.style.display = '';
+    updateTinyAsrTotalSize();
+
+    let packages = [];
+    try {
+        packages = await mgr.listPackages();
+    } catch (e) {
+        list.innerHTML = '';
+        return;
+    }
+
+    if (!packages.length) {
+        list.innerHTML = '<div class="tinyasr-package-empty" style="padding:10px 12px;font-size:12px;color:var(--text-secondary, #6b7280);"></div>';
+        return;
+    }
+
+    const downloadLabel = profileT('profile.models.tinyasr_download', null, 'Download');
+    const deleteLabel = profileT('profile.models.tinyasr_delete', null, 'Delete');
+    const readyLabel = profileT('profile.models.tinyasr_ready', null, 'Downloaded');
+
+    let html = '';
+    packages.forEach(function (pkg) {
+        const flags = Object.keys(pkg.dictafanLangs || {}).map(tinyasrFlagHtml).join('');
+        const name = tinyasrPackageDisplayName(pkg.name);
+        const sizeLabel = formatTinyAsrSize(pkg.sizeBytes);
+        let stateHtml = '';
+        if (pkg.downloading) {
+            const pct = Math.max(0, Math.min(100, Math.round(Number(tinyasrPkgProgress[pkg.key]) || 0)));
+            stateHtml = '<span class="tinyasr-package-progress"><span class="tinyasr-package-progress-fill" style="width:' + pct + '%"></span></span>';
+        } else if (pkg.downloaded) {
+            stateHtml = '<span class="tinyasr-package-state"><i data-lucide="circle-check"></i>' + escapeProfileHtml(readyLabel) + '</span>'
+                + '<button type="button" class="tinyasr-package-btn" data-role="tinyasr-delete" data-key="' + escapeProfileHtml(pkg.key) + '">' + escapeProfileHtml(deleteLabel) + '</button>';
+        } else {
+            stateHtml = '<button type="button" class="tinyasr-package-btn" data-role="tinyasr-download" data-key="' + escapeProfileHtml(pkg.key) + '"><i data-lucide="download"></i>' + escapeProfileHtml(downloadLabel) + '</button>';
+        }
+        html += '<div class="tinyasr-package-row" data-key="' + escapeProfileHtml(pkg.key) + '">'
+            + '<span class="tinyasr-package-flags">' + flags + '</span>'
+            + '<span class="tinyasr-package-name">' + escapeProfileHtml(name) + '</span>'
+            + '<span class="tinyasr-package-size">' + sizeLabel + '</span>'
+            + '<span class="tinyasr-package-action">' + stateHtml + '</span>'
+            + '</div>';
+    });
+    list.innerHTML = html;
+    try { if (window.lucide) window.lucide.createIcons({ root: list }); } catch (e) { }
+}
+
+function scheduleTinyAsrPackagesRender() {
+    if (tinyasrPkgRenderScheduled) return;
+    tinyasrPkgRenderScheduled = true;
+    setTimeout(function () {
+        tinyasrPkgRenderScheduled = false;
+        renderTinyAsrPackages().catch(function () { });
+    }, 50);
+}
+
+function bindTinyAsrPackagesEvents() {
+    const root = document.querySelector('#user-profile-modal [data-role="tinyasr-packages-root"]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    root.addEventListener('click', async function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-role="tinyasr-download"], [data-role="tinyasr-delete"]') : null;
+        if (!btn) return;
+        const key = btn.getAttribute('data-key');
+        const mgr = getTinyAsrPackageManager();
+        if (!mgr) return;
+
+        if (btn.getAttribute('data-role') === 'tinyasr-download') {
+            if (btn.classList.contains('is-downloading')) return;
+            btn.classList.add('is-downloading');
+            tinyasrPkgProgress[key] = 0;
+            try {
+                await mgr.downloadPackage(key, function (p) {
+                    const pct = Math.round((Number(p && p.progress) || 0) * 100);
+                    tinyasrPkgProgress[key] = pct;
+                    const fill = root.querySelector('.tinyasr-package-row[data-key="' + key + '"] .tinyasr-package-progress-fill');
+                    if (fill) fill.style.width = pct + '%';
+                });
+            } catch (err) {
+                showError(String(err && err.message ? err.message : err));
+            } finally {
+                btn.classList.remove('is-downloading');
+                delete tinyasrPkgProgress[key];
+            }
+            renderTinyAsrPackages();
+        } else {
+            try {
+                await mgr.deletePackage(key);
+            } catch (err) {
+                showError(String(err && err.message ? err.message : err));
+            }
+            renderTinyAsrPackages();
+        }
+    });
+}
+
+function initializeTinyAsrPackagesUI() {
+    const root = document.querySelector('#user-profile-modal [data-role="tinyasr-packages-root"]');
+    if (!root) return;
+    bindTinyAsrPackagesEvents();
+    try {
+        window.addEventListener('dictafan:tinyasr-download-change', function () {
+            scheduleTinyAsrPackagesRender();
+        });
+    } catch (e) { }
+    renderTinyAsrPackages().catch(function () { });
+    try {
+        if (window.TinyAsrPackages && typeof window.TinyAsrPackages.whenReady === 'function') {
+            window.TinyAsrPackages.whenReady(function () { scheduleTinyAsrPackagesRender(); });
+        }
+    } catch (e) { }
+}
+
 function bindProfileTestRecording() {
     var btn = document.getElementById('profileTestRecordingBtn');
     var statusEl = document.getElementById('profileTestRecordingStatus');
@@ -3225,6 +3416,7 @@ async function initUserProfilePageOrModal() {
         initializeLanguageModelsSelector();
         console.log('=== LOG #1d1: calling initializeProfileSpeechRecModeSelector');
         initializeProfileSpeechRecModeSelector();
+        initializeTinyAsrPackagesUI();
         console.log('=== LOG #1e: calling initializeAudioSettings');
         await initializeAudioSettings();
         console.log('=== LOG #1f: calling initializeGroupsSection');
