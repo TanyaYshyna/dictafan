@@ -230,7 +230,7 @@ rating = points * 10.0 / points_max   (если points_max = 0, то 0)
 - [`static/js/desktop.js`](static/js/desktop.js) — `loadDeskItems()` кэширует ID диктантов (`window.__deskItemIds`) и книг (`window.__deskBookItemIds`, `window.__deskBookItemsMap`); `renderDeskCards()` рендерит оба типа.
 - [`static/js/dictation_kart.js`](static/js/dictation_kart.js) — `renderBookCard()` / `createBookDeskCardElement()` рисуют карточку книги на столе; `isBookOnDesk()` / `removeBookFromDesk()` управляют состоянием.
 - Кнопки добавления книги (в [`static/js/book_modal.js`](static/js/book_modal.js), [`static/js/private_library_modal.js`](static/js/private_library_modal.js), [`static/js/global_library_modal.js`](static/js/global_library_modal.js)) открывают `window.AddToDeskModal.open(id, { type: 'book' })`; удаление со стола остаётся прямым вызовом.
-- Визуальное отличие книги от диктанта на столе: у карточки `.desk-card--book` под обложкой через `box-shadow` рисуется «стопка из 3 листов» (сдвиг 1мм вправо и вниз) — см. [`static/css/dictation_kart.css`](static/css/dictation_kart.css).
+- Визуальное отличие книги от диктанта на столе: у карточки `.desk-card--book` под всей карточкой через `box-shadow` рисуется «стопка из 3 листов» (сдвиг 1мм вправо и вниз), рамка каждого листа контрастнее рамки карточки — см. [`static/css/dictation_kart.css`](static/css/dictation_kart.css).
 
 ## Принципы разделения ответственности
 

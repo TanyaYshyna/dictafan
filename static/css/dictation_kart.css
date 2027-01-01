@@ -74,17 +74,20 @@
   display: block;
 }
 
-/* Карточка книги на рабочем столе: под обложкой рисуем стопку из 3 листов
+/* Карточка книги на рабочем столе: под ВСЕЙ карточкой рисуем стопку из 3 листов
    (вид сверху), сдвинутую на 1мм вправо и вниз — визуально отличает книгу
-   от обычной карточки диктанта. */
-.page-index .desk-card.desk-card--book .short-thumb {
+   от обычной карточки диктанта. Порядок теней важен: сначала «заливка» листа
+   (спред -1px), затем его рамка (спред 0), иначе лист зальётся сплошным цветом
+   и сольётся с рамкой карточки. Цвет рамки листа — контрастный `--book-sheet-edge`. */
+.page-index .desk-card.desk-card--book {
   box-shadow:
-    3.8px 3.8px 0 0 var(--border-strong, #e2e8f0),
     3.8px 3.8px 0 -1px var(--bg-panel, #ffffff),
-    7.6px 7.6px 0 0 var(--border-strong, #e2e8f0),
+    3.8px 3.8px 0 0 var(--book-sheet-edge, #cbd5e1),
     7.6px 7.6px 0 -1px var(--bg-panel, #ffffff),
-    11.4px 11.4px 0 0 var(--border-strong, #e2e8f0),
-    11.4px 11.4px 0 -1px var(--bg-panel, #ffffff);
+    7.6px 7.6px 0 0 var(--book-sheet-edge, #cbd5e1),
+    11.4px 11.4px 0 -1px var(--bg-panel, #ffffff),
+    11.4px 11.4px 0 0 var(--book-sheet-edge, #cbd5e1),
+    0 6px 24px var(--shadow, rgba(0, 0, 0, .08));
 }
 
 .page-index .desk-card .short-meta.short-meta--row {

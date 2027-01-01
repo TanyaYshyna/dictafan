@@ -64,6 +64,7 @@
 
 .public-library-modal-content .modal-close:hover {
   background: var(--bg-panel, #fff);
+  filter: brightness(0.9);
 }
 
 .public-library-modal-content .library-modal-header-left {
@@ -98,6 +99,7 @@
 
 .public-library-modal-content .library-reload-btn:hover {
   background: var(--bg-panel, #fff);
+  filter: brightness(0.9);
 }
 
 .public-library-modal-content .btn-new-book {
@@ -120,6 +122,7 @@
 
 .public-library-modal-content .btn-new-book:hover {
   background: var(--bg-panel, #fff);
+  filter: brightness(0.9);
 }
 
 .public-library-modal-body {
