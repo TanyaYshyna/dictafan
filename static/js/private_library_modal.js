@@ -199,13 +199,7 @@
            </div>`
         : '';
 
-      const bookIdNum = book && book.id != null ? Number(book.id) : NaN;
-      const isBookOnDesk = Number.isFinite(bookIdNum)
-        && window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
-        ? window.DictationKart.isBookOnDesk(bookIdNum)
-        : false;
-
-      const deskBtnHtml = `<button type="button" class="book-card-mini-desk-btn ${isBookOnDesk ? 'on-desk' : ''}" data-book-desk-toggle="${book && book.id != null ? book.id : ''}" title="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}" aria-label="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}"><i data-lucide="${isBookOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i></button>`;
+      const deskBtnHtml = `<button type="button" class="book-card-mini-desk-btn" data-book-desk-toggle="${book && book.id != null ? book.id : ''}" title="Добавить на рабочий стол" aria-label="Добавить на рабочий стол"><i data-lucide="arrow-big-up-dash"></i></button>`;
 
       return `
         <div class="book-card-mini ${foreignClass} ${activeClass}" data-book-id="${book && book.id != null ? book.id : ''}">
@@ -225,33 +219,13 @@
 
     async function toggleBookOnDesk(card, bookId) {
       if (!Number.isFinite(Number(bookId))) return;
-      const DK = window.DictationKart;
-      if (!DK) return;
-      try {
-        if (DK.isBookOnDesk && DK.isBookOnDesk(bookId)) {
-          await DK.removeBookFromDesk(bookId);
-          if (card) updateMiniBookDeskBtn(card, bookId);
-        } else if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
+      // В списке книг кнопка только ДОБАВЛЯЕТ на рабочий стол (себе или ученикам
+      // группы через модалку). Удаление выполняется только с самого рабочего стола.
+      if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
+        try {
           window.AddToDeskModal.open(Number(bookId), { type: 'book' });
+        } catch (e) {
         }
-      } catch (e) {
-        try { console.warn('[PrivateLibraryModal] toggleBookOnDesk error', e); } catch (e2) {}
-      }
-    }
-
-    function updateMiniBookDeskBtn(card, bookId) {
-      const btn = card && card.querySelector ? card.querySelector('.book-card-mini-desk-btn') : null;
-      if (!btn) return;
-      const DK = window.DictationKart;
-      const isOn = !!(DK && typeof DK.isBookOnDesk === 'function' && DK.isBookOnDesk(bookId));
-      btn.classList.toggle('on-desk', isOn);
-      btn.setAttribute('title', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
-      btn.setAttribute('aria-label', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
-      const icon = btn.querySelector('i[data-lucide]');
-      if (icon) icon.setAttribute('data-lucide', isOn ? 'arrow-big-down-dash' : 'arrow-big-up-dash');
-      try {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(btn ? { root: btn } : undefined);
-      } catch (e) {
       }
     }
 

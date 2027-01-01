@@ -156,6 +156,10 @@
     }
 
     function updateBookOnDeskIndicators(bookId) {
+      // Кнопки в списке книг и в карточке книги остаются только «Добавить на рабочий
+      // стол» и никогда не превращаются в «Убрать». Удаление выполняется только
+      // непосредственно с рабочего стола. Здесь лишь запоминаем id книги, чтобы не
+      // переспрашивать состояние на столе.
       try {
         window.__deskBookItemIds = window.__deskBookItemIds || [];
         if (window.__deskBookItemIds.indexOf(bookId) === -1) {
@@ -163,24 +167,6 @@
         }
       } catch (e) {
       }
-
-      const applyToButton = (btn) => {
-        if (!btn) return;
-        btn.classList.add('on-desk');
-        btn.setAttribute('title', 'Убрать с рабочего стола');
-        btn.setAttribute('aria-label', 'Убрать с рабочего стола');
-        const icon = btn.querySelector('i[data-lucide]');
-        if (icon) icon.setAttribute('data-lucide', 'arrow-big-down-dash');
-        try {
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons({ root: btn });
-          }
-        } catch (e) {
-        }
-      };
-
-      document.querySelectorAll(`.book-card-mini-desk-btn[data-book-id="${String(bookId)}"]`).forEach(applyToButton);
-      document.querySelectorAll(`.book-card-max-desk-btn[data-book-desk-toggle="${String(bookId)}"]`).forEach(applyToButton);
     }
 
     async function submitAdd() {

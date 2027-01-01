@@ -326,21 +326,14 @@
   transition: background 0.15s ease, filter 0.15s ease;
 }
 
-.book-card-mini-desk-btn:hover,
-.book-card-mini-desk-btn.on-desk:hover {
+.book-card-mini-desk-btn:hover {
   background: var(--overlay-dark, rgba(0, 0, 0, 0.65));
   filter: brightness(0.9);
 }
 
-/* Состояние «книга уже на столе» — тот же нейтральный формат, что и «...»,
-   отличие только иконкой и подсказкой (никакой зелёной заливки). */
-.book-card-mini-desk-btn.on-desk {
-  background: var(--overlay, rgba(0, 0, 0, 0.45));
-}
-
 .book-card-mini-desk-btn i {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .book-card-mini-menu-btn {

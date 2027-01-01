@@ -2086,10 +2086,6 @@
         : `<div class="book-card-max-cover-placeholder"><i data-lucide="image"></i></div>`;
 
       const cardBookId = book && book.id != null ? Number(book.id) : null;
-      const isBookOnDesk = cardBookId != null
-        && window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
-        ? window.DictationKart.isBookOnDesk(cardBookId)
-        : false;
 
       target.innerHTML = `
         <div class="book-card-max">
@@ -2135,7 +2131,7 @@
                 </div>
 
                 ${cardBookId != null
-                  ? `<button type="button" class="book-card-max-desk-btn ${isBookOnDesk ? 'on-desk' : ''}" data-book-desk-toggle="${escapeHtml(String(cardBookId))}" title="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}" aria-label="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}"><i data-lucide="${isBookOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i></button>`
+                  ? `<button type="button" class="book-card-max-desk-btn" data-book-desk-toggle="${escapeHtml(String(cardBookId))}" title="Добавить на рабочий стол" aria-label="Добавить на рабочий стол"><i data-lucide="arrow-big-up-dash"></i></button>`
                   : ''}
 
                 <div class="dropdown-menu-wrapper">
@@ -2153,7 +2149,7 @@
                     </button>
                     <button class="dropdown-menu-item" data-action="toggle-book-on-desk" type="button">
                       <i data-lucide="arrow-big-up-dash"></i>
-                      <span>${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}</span>
+                      <span>Добавить на рабочий стол</span>
                     </button>
                     <button class="dropdown-menu-item dropdown-menu-item-danger" data-action="delete-book" type="button">
                       <i data-lucide="trash-2"></i>
@@ -2183,39 +2179,13 @@
           e.stopPropagation();
           const id = Number(deskToggleBtn.getAttribute('data-book-desk-toggle'));
           if (!Number.isFinite(id)) return;
-          const isOn = window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
-            ? window.DictationKart.isBookOnDesk(id)
-            : false;
-
-          if (isOn) {
-            // Убираем книгу со своего стола напрямую.
-            try {
-              if (window.DictationKart && typeof window.DictationKart.removeBookFromDesk === 'function') {
-                await window.DictationKart.removeBookFromDesk(id);
-              }
-            } catch (e2) {
-            }
-          } else {
-            // Добавление — через модалку (себе или ученикам группы).
-            try {
-              if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
-                window.AddToDeskModal.open(id, { type: 'book' });
-              }
-            } catch (e2) {
-            }
-            return;
-          }
-
+          // Кнопка в карточке книги только ДОБАВЛЯЕТ на рабочий стол (себе или
+          // ученикам группы через модалку). Удаление выполняется только с самого
+          // рабочего стола.
           try {
-            const nowOn = window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
-              ? window.DictationKart.isBookOnDesk(id)
-              : false;
-            deskToggleBtn.classList.toggle('on-desk', nowOn);
-            deskToggleBtn.setAttribute('title', nowOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
-            deskToggleBtn.setAttribute('aria-label', nowOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
-            const icon = deskToggleBtn.querySelector('i[data-lucide]');
-            if (icon) icon.setAttribute('data-lucide', nowOn ? 'arrow-big-down-dash' : 'arrow-big-up-dash');
-            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(deskToggleBtn ? { root: deskToggleBtn } : undefined);
+            if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
+              window.AddToDeskModal.open(id, { type: 'book' });
+            }
           } catch (e2) {
           }
         });
@@ -2282,28 +2252,14 @@
           if (action === 'toggle-book-on-desk') {
             const id = (book && book.id != null) ? Number(book.id) : state.bookViewActiveBookId;
             if (id != null) {
-              const isOn = window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
-                ? window.DictationKart.isBookOnDesk(Number(id))
-                : false;
-              if (isOn) {
-                try {
-                  if (window.DictationKart && typeof window.DictationKart.removeBookFromDesk === 'function') {
-                    await window.DictationKart.removeBookFromDesk(Number(id));
-                  }
-                } catch (e2) {
+              // Пункт меню только ДОБАВЛЯЕТ на рабочий стол (себе или ученикам
+              // группы через модалку). Удаление выполняется только с самого
+              // рабочего стола.
+              try {
+                if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
+                  window.AddToDeskModal.open(Number(id), { type: 'book' });
                 }
-                // Перерисовываем карточку книги, чтобы значок/пункт меню обновили состояние.
-                try {
-                  renderActiveBookCard(book, target, opts);
-                } catch (e2) {
-                }
-              } else {
-                try {
-                  if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
-                    window.AddToDeskModal.open(Number(id), { type: 'book' });
-                  }
-                } catch (e2) {
-                }
+              } catch (e2) {
               }
             }
             return;

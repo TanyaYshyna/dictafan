@@ -1058,11 +1058,6 @@
   color: var(--text-primary, #1f2933);
 }
 
-.book-card-max-desk-btn.on-desk {
-  background: var(--color-success-soft, rgba(47, 158, 68, 0.12));
-  color: var(--color-success, #2f9e44);
-}
-
 .book-card-max-desk-btn i {
   width: 18px;
   height: 18px;
