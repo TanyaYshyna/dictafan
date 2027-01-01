@@ -117,7 +117,7 @@ class ProgressPanel {
                     </td>
                     <td>
                         <button id="btn-${prefix}count-accuracy" class="pp-bug-goal" disabled title="Ошибки / Критический порог ошибок">
-                            <i data-lucide="bug"></i>
+                            <i data-lucide="crown"></i>
                             <span id="${prefix}count-accuracy">0 / 0</span>
                         </button>
                     </td>

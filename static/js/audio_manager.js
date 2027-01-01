@@ -64,8 +64,16 @@ class AudioManagerClass {
         }
 
         // Ensure no audio is playing while recording.
+        // Инвалидируем активный play-токен: если play() уже ушёл в
+        // resolvePlayableUrl (CacheStorage/fetch) и ещё не создал Audio-элемент,
+        // простого this.stop() недостаточно — после завершения await play()
+        // продолжил бы и запустил аудио поверх записи (баг «аудио доигрывается,
+        // а запись пишет идеальное произношение»). Сброс токена заставляет
+        // такой незавершённый play() прерваться на проверке токена.
         try {
             this.stop();
+            this._playToken = (Number(this._playToken) || 0) + 1;
+            this._autoPlayEnabled = false;
         } catch (e) {
         }
 

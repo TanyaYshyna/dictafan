@@ -686,6 +686,18 @@
   position: relative;
   overflow: visible;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+#book-view-modal .btn-book-actions {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
 }
 
 #book-view-modal .book-card-max-actions .book-actions-menu {
