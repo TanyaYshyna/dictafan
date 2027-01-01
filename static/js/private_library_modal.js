@@ -230,13 +230,13 @@
       try {
         if (DK.isBookOnDesk && DK.isBookOnDesk(bookId)) {
           await DK.removeBookFromDesk(bookId);
-        } else if (DK.addBookToDesk) {
-          await DK.addBookToDesk(bookId);
+          if (card) updateMiniBookDeskBtn(card, bookId);
+        } else if (window.AddToDeskModal && typeof window.AddToDeskModal.open === 'function') {
+          window.AddToDeskModal.open(Number(bookId), { type: 'book' });
         }
       } catch (e) {
         try { console.warn('[PrivateLibraryModal] toggleBookOnDesk error', e); } catch (e2) {}
       }
-      if (card) updateMiniBookDeskBtn(card, bookId);
     }
 
     function updateMiniBookDeskBtn(card, bookId) {

@@ -1037,35 +1037,35 @@
 }
 
 .book-card-max-desk-btn {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: var(--overlay, rgba(0, 0, 0, 0.45));
-  color: #ffffff;
-  display: flex;
+  position: static;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: var(--bg-panel, #ffffff);
+  color: var(--color-text-secondary, #52606d);
   cursor: pointer;
   padding: 0;
-  z-index: 5;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .book-card-max-desk-btn:hover {
-  background: var(--overlay-dark, rgba(0, 0, 0, 0.65));
+  background: var(--bg-hover, #f8f9fa);
+  color: var(--text-primary, #1f2933);
 }
 
 .book-card-max-desk-btn.on-desk {
-  background: var(--color-success, #2f9e44);
+  background: var(--color-success-soft, rgba(47, 158, 68, 0.12));
+  color: var(--color-success, #2f9e44);
 }
 
 .book-card-max-desk-btn i {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
 }
 
 #book-view-modal .dictation-kart--book-row.short-card {

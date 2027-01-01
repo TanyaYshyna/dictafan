@@ -1,4 +1,4 @@
-<!-- add-to-desk-modal: добавление диктанта на рабочий стол (себе или ученикам группы) -->
+<!-- add-to-desk-modal: добавление диктанта/книги на рабочий стол (себе или ученикам группы) -->
 <div id="add-to-desk-modal" class="modal add-to-desk-modal" style="display: none;">
     <div class="modal-content create-assignment-modal-content add-to-desk-modal-content">
         <div class="modal-header create-assignment-modal-header">
@@ -15,7 +15,8 @@
         </div>
 
         <div class="modal-body create-assignment-modal-body">
-            <input type="hidden" id="add-to-desk-dictation-id" value="">
+            <input type="hidden" id="add-to-desk-item-id" value="">
+            <input type="hidden" id="add-to-desk-item-type" value="dictation">
 
             <div class="create-assignment-top">
                 <div class="create-assignment-cover">
@@ -24,7 +25,7 @@
                     </div>
                 </div>
                 <div class="create-assignment-top-right">
-                    <div id="add-to-desk-dictation-title" class="create-assignment-dictation-title"></div>
+                    <div id="add-to-desk-item-title" class="create-assignment-dictation-title"></div>
                     <div id="add-to-desk-cover-meta" class="create-assignment-cover-meta"></div>
                     <div class="add-to-desk-form">
                         <label class="add-to-desk-label" for="add-to-desk-target">Куда добавить</label>

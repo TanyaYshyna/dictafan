@@ -28,6 +28,7 @@ from helpers.db_books import (
     add_dictation_to_book,
     remove_dictation_from_book,
     add_dictation_to_group_desks,
+    add_book_to_group_desks,
     _calc_book_cover_url,
 )
 from helpers.db_sections import (
@@ -798,6 +799,40 @@ def api_add_dictation_to_group_desks(dictation_id: int):
         return jsonify({"success": False, "error": "Forbidden"}), 403
     except Exception as exc:
         logger.error("Ошибка добавления диктанта %s на стол группы %s: %s", dictation_id, gid, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/book/<int:book_id>/add-to-desk-group", methods=["POST"])
+@jwt_required()
+def api_add_book_to_group_desks(book_id: int):
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    group_id = payload.get("group_id")
+    planned_date = payload.get("planned_date")
+    try:
+        gid = int(group_id)
+    except Exception:
+        gid = 0
+
+    if gid <= 0:
+        return jsonify({"success": False, "error": "Invalid group_id"}), 400
+
+    try:
+        res = add_book_to_group_desks(
+            teacher_user_id=int(user["id"]),
+            group_id=int(gid),
+            book_id=int(book_id),
+            planned_date=planned_date,
+        )
+        return jsonify(res)
+    except PermissionError:
+        return jsonify({"success": False, "error": "Forbidden"}), 403
+    except Exception as exc:
+        logger.error("Ошибка добавления книги %s на стол группы %s: %s", book_id, gid, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
