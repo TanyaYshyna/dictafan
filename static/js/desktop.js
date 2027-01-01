@@ -1682,12 +1682,27 @@ window.Desktop = window.Desktop || {
           },
         });
 
+        if (!res.ok) {
+          let errText = '';
+          try { errText = await res.text(); } catch (e2) { }
+          console.error('[Desktop.loadDeskItems] /desk/api/items HTTP', res.status, errText);
+          return null;
+        }
+
         try {
           return await res.json();
         } catch (e) {
+          console.error('[Desktop.loadDeskItems] failed to parse JSON from /desk/api/items');
           return null;
         }
       })();
+      if (!data) {
+        console.warn('[Desktop.loadDeskItems] no data (server returned non-OK or non-JSON)');
+      } else if (!data.success) {
+        console.error('[Desktop.loadDeskItems] server error:', data && data.error ? data.error : data);
+      } else if (!Array.isArray(data.items)) {
+        console.warn('[Desktop.loadDeskItems] success but items is not array:', data);
+      }
       if (data && data.success && Array.isArray(data.items)) {
         // Обновляем кеш ID диктантов на столе для isDictationOnDesk
         try {
@@ -1741,6 +1756,7 @@ window.Desktop = window.Desktop || {
         }
       }
     } catch (e) {
+      console.error('[Desktop.loadDeskItems] exception:', e);
       // keep cache render
     }
 

@@ -277,7 +277,7 @@ def api_desk_items():
                     b.title,
                     COALESCE(b.original_language, 'en') AS language_code,
                     b.creator_user_id AS owner_id,
-                    NULL::int AS level,
+                    NULL::text AS level,
                     {', '.join(['FALSE AS ' + col for col in ['tr_en','tr_uk','tr_sv','tr_be','tr_ru','tr_de','tr_fr','tr_es','tr_it','tr_tr','tr_ar','tr_pl','tr_nl','tr_no']])},
                     0 AS sentences_count,
                     '' AS audio_order,
@@ -407,7 +407,11 @@ def api_desk_items():
 
         return jsonify({"success": True, "items": items})
     except Exception as exc:
-        logger.error("Ошибка получения стола пользователя: %s", exc)
+        logger.error(
+            "Ошибка получения стола пользователя %s: %s | query=%s | params=%s",
+            user.get("id"), exc, items_query, params,
+            exc_info=True,
+        )
         return jsonify({"success": False, "error": str(exc)}), 500
     finally:
         cur.close()
