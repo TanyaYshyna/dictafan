@@ -407,11 +407,7 @@ def api_desk_items():
 
         return jsonify({"success": True, "items": items})
     except Exception as exc:
-        logger.error(
-            "Ошибка получения стола пользователя %s: %s | query=%s | params=%s",
-            user.get("id"), exc, items_query, params,
-            exc_info=True,
-        )
+        logger.error("Ошибка получения стола пользователя: %s", exc)
         return jsonify({"success": False, "error": str(exc)}), 500
     finally:
         cur.close()

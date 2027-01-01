@@ -74,6 +74,19 @@
   display: block;
 }
 
+/* Карточка книги на рабочем столе: под обложкой рисуем стопку из 3 листов
+   (вид сверху), сдвинутую на 1мм вправо и вниз — визуально отличает книгу
+   от обычной карточки диктанта. */
+.page-index .desk-card.desk-card--book .short-thumb {
+  box-shadow:
+    3.8px 3.8px 0 0 var(--border-strong, #e2e8f0),
+    3.8px 3.8px 0 -1px var(--bg-panel, #ffffff),
+    7.6px 7.6px 0 0 var(--border-strong, #e2e8f0),
+    7.6px 7.6px 0 -1px var(--bg-panel, #ffffff),
+    11.4px 11.4px 0 0 var(--border-strong, #e2e8f0),
+    11.4px 11.4px 0 -1px var(--bg-panel, #ffffff);
+}
+
 .page-index .desk-card .short-meta.short-meta--row {
   display: flex;
   flex-direction: row;

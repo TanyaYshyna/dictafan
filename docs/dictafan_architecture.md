@@ -182,6 +182,56 @@ rating = points * 10.0 / points_max   (если points_max = 0, то 0)
 - Модалка раздела (`#section-edit-modal`): создание/редактирование раздела с указанием родителя.
 - Перемещение диктанта (`#move-dictation-modal`): обязательная книга + опциональный множественный выбор разделов.
 
+## Рабочий стол (desk): карточки книг на столе
+
+Рабочий стол `/desktop` изначально содержал только карточки диктантов. Теперь на него можно помещать **целые книги** — как себе, так и ученикам группы (через модалку добавления на стол).
+
+### Таблица `desk_items` (актуальная структура)
+
+| Колонка | Тип | Описание |
+|---------|-----|----------|
+| `id` | SERIAL PK | Первичный ключ карточки на столе |
+| `user_id` | integer FK → users | Владелец стола |
+| `dictation_id` | integer FK → dictations, **NULL после миграции** | Диктант (если карточка — диктант) |
+| `book_id` | integer FK → books, **новая колонка** | Книга (если карточка — книга) |
+| `planned_date` | date | Плановая дата |
+| `created_at` | timestamp | Дата добавления |
+
+- **Ровно одна цель на карточку**: `dictation_id` ИЛИ `book_id` задано (CHECK-ограничение «exactly-one-target»).
+- **Частичный уникальный индекс** `desk_items_user_book_unique` на `(user_id, book_id) WHERE book_id IS NOT NULL` — защита от дублей книги на столе одного пользователя.
+- Лимит карточек: `DESK_MAX_CARDS = 25` (в [`helpers/db_books.py`](helpers/db_books.py)), ошибка `DeskLimitError`.
+
+### Миграция `migrations/002_desk_items_books.sql`
+
+- **Только ALTER** — данные не удаляются (`ADD COLUMN book_id`, `DROP NOT NULL` у `dictation_id`, частичный уникальный индекс, DO-блок для замены CHECK-ограничения). Существующие карточки диктантов не затрагиваются.
+
+### Backend endpoints
+
+| Метод | Путь | Назначение |
+|-------|------|------------|
+| GET | `/desk/api/items` | Возвращает карточки стола: `dictations_query UNION ALL books_query`, каждая с полем `item_type` (`dictation` / `book`) |
+| POST | `/library/api/dictation/<id>/add-to-desk` | Добавить диктант себе на стол |
+| POST | `/library/api/book/<id>/add-to-desk` | Добавить книгу себе на стол |
+| POST | `/library/api/dictation/<id>/add-to-desk-group` | Добавить диктант ученикам группы (на их столы) |
+| POST | `/library/api/book/<id>/add-to-desk-group` | Добавить книгу ученикам группы (на их столы) |
+| DELETE | `/desk/api/item/<item_id>` | Убрать карточку со стола |
+
+Хелперы в [`helpers/db_books.py`](helpers/db_books.py): `add_dictation_to_desk`, `add_book_to_desk`, `add_dictation_to_group_desks`, `add_book_to_group_desks`.
+
+Полезная нагрузка карточки книги формируется в [`routes/library.py`](routes/library.py) → `_build_book_desk_item_payload()`: `{ item_type: "book", book_id, dictation_id: null, title, language_code, cover_url, ... }`. Обложка — через `_calc_book_cover_url()` (`/library/api/book-cover?book_id=...&filename=...`).
+
+### Важный инвариант UNION ALL (типы колонок)
+
+В `GET /desk/api/items` обе части `UNION ALL` должны возвращать **совпадающие типы** для одноимённых колонок. Ошибка «UNION types text and integer cannot be matched» ломает стол для **всех** пользователей. В запросе книг уровень задаётся как `NULL::text AS level` (не `NULL::int`), поскольку в запросе диктантов `d.level` имеет тип `text`.
+
+### Frontend
+
+- [`static/js/add_to_desk_modal.js`](static/js/add_to_desk_modal.js) — модалка добавления на стол теперь работает для обоих типов (`item_type`: `dictation`/`book`). `open(itemId, { type: 'book' })` читает скрытые поля `#add-to-desk-item-id`, `#add-to-desk-item-type`, загружает метаданные (`loadDictationMeta`/`loadBookMeta`), ветвит отправку (`submitAdd`) на «себе» и «группе».
+- [`static/js/desktop.js`](static/js/desktop.js) — `loadDeskItems()` кэширует ID диктантов (`window.__deskItemIds`) и книг (`window.__deskBookItemIds`, `window.__deskBookItemsMap`); `renderDeskCards()` рендерит оба типа.
+- [`static/js/dictation_kart.js`](static/js/dictation_kart.js) — `renderBookCard()` / `createBookDeskCardElement()` рисуют карточку книги на столе; `isBookOnDesk()` / `removeBookFromDesk()` управляют состоянием.
+- Кнопки добавления книги (в [`static/js/book_modal.js`](static/js/book_modal.js), [`static/js/private_library_modal.js`](static/js/private_library_modal.js), [`static/js/global_library_modal.js`](static/js/global_library_modal.js)) открывают `window.AddToDeskModal.open(id, { type: 'book' })`; удаление со стола остаётся прямым вызовом.
+- Визуальное отличие книги от диктанта на столе: у карточки `.desk-card--book` под обложкой через `box-shadow` рисуется «стопка из 3 листов» (сдвиг 1мм вправо и вниз) — см. [`static/css/dictation_kart.css`](static/css/dictation_kart.css).
+
 ## Принципы разделения ответственности
 
 - **HTML = структура**
