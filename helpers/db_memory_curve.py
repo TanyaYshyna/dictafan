@@ -337,7 +337,7 @@ def process_full_completion(user_id: int, dictation_id, mistake_count: int) -> d
             )
             row = cur.fetchone()
 
-            success = threshold > 0 and mistake_count < threshold
+            success = threshold > 0 and mistake_count <= threshold
 
             # Случай 1: записи нет вообще.
             if row is None:
@@ -450,8 +450,8 @@ def process_full_completion(user_id: int, dictation_id, mistake_count: int) -> d
                     needs_confirmation=False, early_success=False, reset=False,
                 )
 
-            # Случай 4: провал (ошибки >= порога).
-            if effective_threshold > 0 and mistake_count >= effective_threshold:
+            # Случай 4: провал (ошибки > порога).
+            if effective_threshold > 0 and mistake_count > effective_threshold:
                 _clear_goals(cur, user_id, dictation_id)
                 cur.execute(
                     """
@@ -476,7 +476,7 @@ def process_full_completion(user_id: int, dictation_id, mistake_count: int) -> d
                     needs_confirmation=True, early_success=False, reset=False,
                 )
 
-            # Случай 6: in_progress + успех (ошибки < порога).
+            # Случай 6: in_progress + успех (ошибки <= порога).
             next_goal = _next_goal_index(row)
             if next_goal < 0:
                 # Все цели уже достигнуты, но state не closed — закрываем.
