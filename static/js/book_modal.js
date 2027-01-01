@@ -290,16 +290,12 @@
         const setTextIfEmptyById = (id, text) => {
           const el = document.getElementById(id);
           if (!el) return;
-          const current = (el.textContent || '').trim();
-          if (current) return;
           el.textContent = text;
         };
 
         const setTextIfEmpty = (selector, text) => {
           const el = document.querySelector(selector);
           if (!el) return;
-          const current = (el.textContent || '').trim();
-          if (current) return;
           el.textContent = text;
         };
 
@@ -2718,6 +2714,17 @@
 
     function _bindOnce() {
       initStaticTexts();
+
+      // i18n-словарь грузится асинхронно: на момент первого initStaticTexts()
+      // t() может вернуть русский fallback. Повторно применяем статические
+      // подписи/подсказки после фактической загрузки словаря, чтобы лейблы
+      // («Название», «Автор», «Ссылка на материалы автора», «Загрузить обложку»)
+      // и tooltips у кнопок +/-/ведра не оставались на русском.
+      if (window.I18n && typeof window.I18n.ensureLoaded === 'function') {
+        window.I18n.ensureLoaded()
+          .then(() => initStaticTexts())
+          .catch(() => {});
+      }
 
       try {
         window.addEventListener('ui-language-changed', () => {
