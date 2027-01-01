@@ -304,6 +304,38 @@
   border-radius: 0 0 12px 12px;
 }
 
+.book-card-mini-desk-btn {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--overlay, rgba(0, 0, 0, 0.45));
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 4;
+  transition: background 0.15s ease;
+}
+
+.book-card-mini-desk-btn:hover {
+  background: var(--overlay-dark, rgba(0, 0, 0, 0.65));
+}
+
+.book-card-mini-desk-btn.on-desk {
+  background: var(--color-success, #2f9e44);
+}
+
+.book-card-mini-desk-btn i {
+  width: 15px;
+  height: 15px;
+}
+
 .book-card-mini-menu-btn {
   position: absolute;
   top: 4px;

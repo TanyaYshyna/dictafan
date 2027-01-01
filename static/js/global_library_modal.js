@@ -185,6 +185,14 @@
         coverHtml = `<div class="book-card-mini-cover-placeholder"><i data-lucide="book"></i></div>`;
       }
 
+      const bookIdNum = book && book.id != null ? Number(book.id) : NaN;
+      const isBookOnDesk = Number.isFinite(bookIdNum)
+        && window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
+        ? window.DictationKart.isBookOnDesk(bookIdNum)
+        : false;
+
+      const deskBtnHtml = `<button type="button" class="book-card-mini-desk-btn ${isBookOnDesk ? 'on-desk' : ''}" data-book-desk-toggle="${book && book.id != null ? book.id : ''}" title="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}" aria-label="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}"><i data-lucide="${isBookOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i></button>`;
+
       return `
         <div class="book-card-mini ${foreignClass} ${activeClass}" data-book-id="${book && book.id != null ? book.id : ''}">
           <div class="book-card-mini-cover-wrapper">
@@ -193,10 +201,43 @@
               <div class="book-card-mini-creator">${creatorAvatarHtml}</div>
               <div class="book-card-mini-creator-name">${String(creatorName)}</div>
             </div>
+            ${deskBtnHtml}
           </div>
           <div class="book-card-mini-title">${String(book && book.title != null ? book.title : '')}</div>
         </div>
       `;
+    }
+
+    async function toggleBookOnDesk(card, bookId) {
+      if (!Number.isFinite(Number(bookId))) return;
+      const DK = window.DictationKart;
+      if (!DK) return;
+      try {
+        if (DK.isBookOnDesk && DK.isBookOnDesk(bookId)) {
+          await DK.removeBookFromDesk(bookId);
+        } else if (DK.addBookToDesk) {
+          await DK.addBookToDesk(bookId);
+        }
+      } catch (e) {
+        try { console.warn('[GlobalLibraryModal] toggleBookOnDesk error', e); } catch (e2) {}
+      }
+      if (card) updateMiniBookDeskBtn(card, bookId);
+    }
+
+    function updateMiniBookDeskBtn(card, bookId) {
+      const btn = card && card.querySelector ? card.querySelector('.book-card-mini-desk-btn') : null;
+      if (!btn) return;
+      const DK = window.DictationKart;
+      const isOn = !!(DK && typeof DK.isBookOnDesk === 'function' && DK.isBookOnDesk(bookId));
+      btn.classList.toggle('on-desk', isOn);
+      btn.setAttribute('title', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
+      btn.setAttribute('aria-label', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
+      const icon = btn.querySelector('i[data-lucide]');
+      if (icon) icon.setAttribute('data-lucide', isOn ? 'arrow-big-down-dash' : 'arrow-big-up-dash');
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(btn ? { root: btn } : undefined);
+      } catch (e) {
+      }
     }
 
     function setActiveBook(bookId, root = document) {
@@ -260,6 +301,15 @@
           e.stopPropagation();
           setActiveBook(bookId, list);
         });
+
+        const deskBtn = card.querySelector('.book-card-mini-desk-btn');
+        if (deskBtn) {
+          deskBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleBookOnDesk(card, bookId);
+          });
+        }
 
         card.addEventListener('dblclick', async (e) => {
           e.preventDefault();

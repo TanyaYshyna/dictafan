@@ -615,6 +615,96 @@ def add_dictation_to_desk(
         conn.close()
 
 
+def _count_desk_items_for_language(user_id: int, language_code: Optional[str]) -> int:
+    """Возвращает количество карточек (диктантов И книг) заданного языка на столе.
+
+    Книга «относится» к языку по original_language, диктант — по language_code.
+    Используется при добавлении книги, чтобы соблюсти общий лимит DESK_MAX_CARDS
+    на язык вместе с уже лежащими на столе диктантами.
+    """
+    conn, cur = get_db_cursor()
+    try:
+        cur.execute(
+            """
+            SELECT COUNT(*)::int AS cnt
+            FROM desk_items di
+            LEFT JOIN dictations d ON d.id = di.dictation_id
+            LEFT JOIN books b ON b.id = di.book_id
+            WHERE di.user_id = %s
+              AND COALESCE(d.language_code, b.original_language) = %s
+            """,
+            (user_id, language_code),
+        )
+        row = cur.fetchone() or {}
+        return int(row.get("cnt") or 0)
+    finally:
+        cur.close()
+        conn.close()
+
+
+def add_book_to_desk(
+    user_id: int,
+    book_id: int,
+    planned_date: Optional[str] = None,
+):
+    """
+    Добавляет книгу на «Стол» пользователя (desk_items).
+
+    Если книга уже на столе — повторное добавление не меняет счётчик, поэтому
+    лимит не применяем. Иначе проверяем общий лимит карточек языка книги
+    (диктанты + книги) и при превышении бросаем DeskLimitError.
+
+    Returns:
+        int | None: id записи desk_items (новой или уже существующей),
+        либо None, если не удалось определить.
+    """
+    conn, cur = get_db_cursor()
+    try:
+        cur.execute(
+            "SELECT id FROM desk_items WHERE user_id = %s AND book_id = %s",
+            (user_id, book_id),
+        )
+        existing = cur.fetchone()
+        if existing:
+            return existing["id"]
+
+        cur.execute(
+            "SELECT original_language FROM books WHERE id = %s",
+            (book_id,),
+        )
+        book_row = cur.fetchone()
+        language_code = book_row["original_language"] if book_row else None
+
+        cnt = _count_desk_items_for_language(user_id, language_code)
+        if cnt >= DESK_MAX_CARDS:
+            raise DeskLimitError(DESK_MAX_CARDS, language_code)
+
+        query = """
+            INSERT INTO desk_items (user_id, book_id, planned_date)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (user_id, book_id)
+                WHERE book_id IS NOT NULL
+            DO NOTHING
+            RETURNING id
+        """
+        cur.execute(query, (user_id, book_id, planned_date))
+        row = cur.fetchone()
+        conn.commit()
+
+        if row is not None:
+            return row["id"]
+
+        cur.execute(
+            "SELECT id FROM desk_items WHERE user_id = %s AND book_id = %s",
+            (user_id, book_id),
+        )
+        existing = cur.fetchone()
+        return existing["id"] if existing else None
+    finally:
+        cur.close()
+        conn.close()
+
+
 def add_default_dictations_to_desk(user_id: int, language_codes: List[str]) -> int:
     """
     Добавляет на «Стол» пользователя (desk_items) все диктанты по умолчанию

@@ -2085,6 +2085,12 @@
         ? `<img src="${escapeHtml(coverUrl)}" alt="" class="book-card-max-cover-img" onerror="this.onerror=null;this.src='/static/data/covers/cover_en.webp'">`
         : `<div class="book-card-max-cover-placeholder"><i data-lucide="image"></i></div>`;
 
+      const cardBookId = book && book.id != null ? Number(book.id) : null;
+      const isBookOnDesk = cardBookId != null
+        && window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
+        ? window.DictationKart.isBookOnDesk(cardBookId)
+        : false;
+
       target.innerHTML = `
         <div class="book-card-max">
           ${closeButton}
@@ -2099,6 +2105,9 @@
               </div>
               <div class="book-card-max-creator-name">${escapeHtml(creatorName)}</div>
             </div>
+            ${cardBookId != null
+              ? `<button type="button" class="book-card-max-desk-btn ${isBookOnDesk ? 'on-desk' : ''}" data-book-desk-toggle="${escapeHtml(String(cardBookId))}" title="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}" aria-label="${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}"><i data-lucide="${isBookOnDesk ? 'arrow-big-down-dash' : 'arrow-big-up-dash'}"></i></button>`
+              : ''}
           </div>
 
           <div class="book-card-max-info">
@@ -2141,6 +2150,10 @@
                       <i data-lucide="edit-3"></i>
                       <span>Редактировать книгу</span>
                     </button>
+                    <button class="dropdown-menu-item" data-action="toggle-book-on-desk" type="button">
+                      <i data-lucide="arrow-big-up-dash"></i>
+                      <span>${isBookOnDesk ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол'}</span>
+                    </button>
                     <button class="dropdown-menu-item dropdown-menu-item-danger" data-action="delete-book" type="button">
                       <i data-lucide="trash-2"></i>
                       <span>Удалить книгу</span>
@@ -2159,6 +2172,34 @@
           e.preventDefault();
           e.stopPropagation();
           if (typeof opts.onClose === 'function') opts.onClose();
+        });
+      }
+
+      const deskToggleBtn = target.querySelector('.book-card-max-desk-btn');
+      if (deskToggleBtn) {
+        deskToggleBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const id = Number(deskToggleBtn.getAttribute('data-book-desk-toggle'));
+          if (!Number.isFinite(id)) return;
+          try {
+            if (window.DictationKart && typeof window.DictationKart.toggleBookOnDesk === 'function') {
+              await window.DictationKart.toggleBookOnDesk(id);
+            }
+          } catch (e2) {
+          }
+          try {
+            const isOn = window.DictationKart && typeof window.DictationKart.isBookOnDesk === 'function'
+              ? window.DictationKart.isBookOnDesk(id)
+              : false;
+            deskToggleBtn.classList.toggle('on-desk', isOn);
+            deskToggleBtn.setAttribute('title', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
+            deskToggleBtn.setAttribute('aria-label', isOn ? 'Убрать с рабочего стола' : 'Добавить на рабочий стол');
+            const icon = deskToggleBtn.querySelector('i[data-lucide]');
+            if (icon) icon.setAttribute('data-lucide', isOn ? 'arrow-big-down-dash' : 'arrow-big-up-dash');
+            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(deskToggleBtn ? { root: deskToggleBtn } : undefined);
+          } catch (e2) {
+          }
         });
       }
 
@@ -2200,7 +2241,7 @@
           }
         });
 
-        bookActionsMenu.addEventListener('click', (e) => {
+        bookActionsMenu.addEventListener('click', async (e) => {
           const item = e.target.closest('.dropdown-menu-item');
           if (!item) return;
           e.preventDefault();
@@ -2218,6 +2259,23 @@
           }
           if (action === 'edit-book') {
             openBookModal(book);
+            return;
+          }
+          if (action === 'toggle-book-on-desk') {
+            const id = (book && book.id != null) ? Number(book.id) : state.bookViewActiveBookId;
+            if (id != null) {
+              try {
+                if (window.DictationKart && typeof window.DictationKart.toggleBookOnDesk === 'function') {
+                  await window.DictationKart.toggleBookOnDesk(Number(id));
+                }
+              } catch (e2) {
+              }
+            }
+            // Перерисовываем карточку книги, чтобы значок/пункт меню обновили состояние.
+            try {
+              renderActiveBookCard(book, target, opts);
+            } catch (e2) {
+            }
             return;
           }
           if (action === 'delete-book') {

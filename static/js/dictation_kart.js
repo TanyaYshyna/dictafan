@@ -2087,7 +2087,10 @@ window.DictationKart = window.DictationKart || {
 
   render(item, opts = {}) {
     const context = opts && opts.context ? String(opts.context) : 'book';
-    if (context === 'desk') return this.renderDeskCard(item);
+    if (context === 'desk') {
+      if (item && (item.item_type === 'book' || item.book_id != null)) return this.renderBookDeskCard(item);
+      return this.renderDeskCard(item);
+    }
     return this.renderBookCard(item);
   },
 
@@ -2216,6 +2219,135 @@ window.DictationKart = window.DictationKart || {
     this._bindHandlers(node);
     this._renderLucide(node);
     return node;
+  },
+
+  renderBookDeskCard(item) {
+    const bookId = item.book_id;
+    const langOriginal = item.language_code || 'en';
+    const coverUrl = item.cover_url || '/static/data/covers/cover_en.webp';
+    const title = item.title || 'Без названия';
+
+    return `
+      <div class="short-card dictation-kart desk-card desk-card--book" data-book-id="${bookId}" data-desk-item-id="${item.id}" data-lang-original="${_escapeHtml(String(langOriginal))}">
+        <div class="short-thumb" role="link" tabindex="0" title="${_escapeHtml(title)}">
+          <img src="${_escapeHtml(coverUrl)}" alt="${_escapeHtml(title)}" class="short-cover" loading="lazy" decoding="async" draggable="false" onerror="this.onerror=null;this.src='/static/data/covers/cover_en.webp'">
+        </div>
+        <h3 class="short-title" title="${_escapeHtml(title)}">${_escapeHtml(title)}</h3>
+        <div class="short-meta short-meta--row">
+          <div class="short-meta-left">
+            <span class="short-lang-flags">${_escapeHtml(String(langOriginal))}</span>
+          </div>
+          <div class="short-meta-right">
+            <div class="short-dikt-block">
+              <span class="short-dikt-number">${bookId}</span>
+            </div>
+          </div>
+        </div>
+        <div class="short-footer">
+          <div class="dropdown-menu-wrapper short-actions-menu-wrapper">
+            <button class="short-action-btn short-action-btn--kebab" data-action="toggle-book-desk-actions" title="Действия" aria-label="Действия">
+              <i data-lucide="more-vertical"></i>
+            </button>
+            <div class="dropdown-menu short-card-actions-menu" style="display:none;">
+              <button class="dropdown-menu-item" data-action="remove-book-from-desk" data-book-id="${bookId}" data-desk-item-id="${item.id}">
+                <i data-lucide="arrow-big-down-dash"></i>
+                <span>Убрать со стола</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  createBookDeskCardElement(item) {
+    const el = this._createElementFromHtml(this.renderBookDeskCard(item));
+    if (!el) return null;
+
+    const bookId = Number(el.getAttribute('data-book-id'));
+
+    const thumb = el.querySelector('.short-thumb');
+    if (thumb) {
+      const openBook = () => {
+        try {
+          if (Number.isFinite(bookId) && bookId > 0 && window.BookModal && typeof window.BookModal.openBook === 'function') {
+            window.BookModal.openBook(bookId, false);
+          }
+        } catch (e) {
+        }
+      };
+      thumb.addEventListener('click', (e) => {
+        try {
+          e.preventDefault();
+          e.stopPropagation();
+          openBook();
+        } catch (e2) {
+        }
+      });
+      thumb.addEventListener('keydown', (e) => {
+        if (!e || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        openBook();
+      });
+    }
+
+    const kebab = el.querySelector('[data-action="toggle-book-desk-actions"]');
+    const menu = el.querySelector('.short-card-actions-menu');
+    if (kebab && menu) {
+      kebab.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isOpen = menu.classList.contains('show');
+        try {
+          document.querySelectorAll('.short-card-actions-menu.show').forEach((m) => {
+            if (m !== menu) {
+              m.classList.remove('show');
+              m.style.display = 'none';
+            }
+          });
+        } catch (e2) {
+        }
+        if (isOpen) {
+          menu.classList.remove('show');
+          menu.style.display = 'none';
+        } else {
+          menu.classList.add('show');
+          menu.style.display = 'block';
+          this._renderLucide(menu);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        try {
+          if (menu.contains(e.target) || kebab.contains(e.target)) return;
+        } catch (e2) {
+        }
+        menu.classList.remove('show');
+        menu.style.display = 'none';
+      });
+
+      menu.querySelectorAll('[data-action]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const action = btn.getAttribute('data-action');
+          if (action === 'remove-book-from-desk') {
+            menu.classList.remove('show');
+            menu.style.display = 'none';
+            const bid = btn.getAttribute('data-book-id');
+            if (bid) {
+              try {
+                await this.removeBookFromDesk(bid);
+              } catch (err) {
+              }
+            }
+          }
+        });
+      });
+    }
+
+    this._renderLucide(el);
+    return el;
   },
 
   createBookCardElement(item) {
@@ -2440,6 +2572,168 @@ window.DictationKart = window.DictationKart || {
       } else if (window.Desktop && typeof window.Desktop.loadDeskItems === 'function') {
         window.Desktop.loadDeskItems();
       }
+    } catch (e) {
+    }
+
+    return data;
+  },
+
+  /**
+   * Проверяет, находится ли книга на рабочем столе.
+   * @param {number|string} bookId - ID книги в БД
+   * @returns {boolean}
+   */
+  isBookOnDesk(bookId) {
+    try {
+      if (Array.isArray(window.__deskBookItemIds)) {
+        return window.__deskBookItemIds.indexOf(Number(bookId)) !== -1;
+      }
+    } catch (e) {
+    }
+    return false;
+  },
+
+  /**
+   * Переключает книгу на рабочем столе (добавить/убрать).
+   * @param {number|string} bookId - ID книги в БД
+   * @returns {Promise<object|null>}
+   */
+  async toggleBookOnDesk(bookId) {
+    try {
+      if (this.isBookOnDesk(bookId)) {
+        return await this.removeBookFromDesk(bookId);
+      }
+      return await this.addBookToDesk(bookId);
+    } catch (e) {
+      return null;
+    }
+  },
+
+  /**
+   * Добавляет книгу на рабочий стол.
+   * @param {number|string} bookId - ID книги в БД
+   * @returns {Promise<object>}
+   */
+  async addBookToDesk(bookId) {
+    var token = (function () {
+      try { return localStorage.getItem('jwt_token'); } catch (e) { return null; }
+    })();
+    if (!token) throw new Error('No auth token');
+
+    var resp = await fetch('/library/api/book/' + Number(bookId) + '/add-to-desk', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({})
+    });
+    var data = await resp.json();
+    if (!data.success) {
+      if (data.error === 'desk_limit_reached') {
+        var limitMsg = data.message
+          ? String(data.message)
+          : 'Достигнут лимит карточек на рабочем столе';
+        try {
+          this._showToast(limitMsg, { durationMs: 6000 });
+        } catch (e) {
+        }
+        throw new Error('desk_limit_reached');
+      }
+      throw new Error(data.error || 'Failed to add book to desk');
+    }
+
+    // Обновляем кеш ID книг на столе
+    try {
+      if (!Array.isArray(window.__deskBookItemIds)) window.__deskBookItemIds = [];
+      var n = Number(bookId);
+      if (window.__deskBookItemIds.indexOf(n) === -1) window.__deskBookItemIds.push(n);
+    } catch (e) {
+    }
+    try {
+      if (!window.__deskBookItemsMap) window.__deskBookItemsMap = {};
+      if (data.item && data.item.id != null) window.__deskBookItemsMap[Number(bookId)] = Number(data.item.id);
+    } catch (e) {
+    }
+
+    // Показываем тост
+    try {
+      this._showToast(data.added === false ? 'Книга вже на робочому столі' : 'Книгу додано на робочий стіл', { durationMs: 2200 });
+    } catch (e) {
+    }
+
+    // Обновляем UI десктопа
+    try {
+      if (data.item && window.Desktop && typeof window.Desktop.addDeskCard === 'function') {
+        window.Desktop.addDeskCard(data.item);
+      } else if (window.Desktop && typeof window.Desktop.loadDeskItems === 'function') {
+        window.Desktop.loadDeskItems();
+      }
+    } catch (e) {
+    }
+
+    return data;
+  },
+
+  /**
+   * Убирает книгу с рабочего стола.
+   * @param {number|string} bookId - ID книги
+   * @returns {Promise<object>}
+   */
+  async removeBookFromDesk(bookId) {
+    var token = (function () {
+      try { return localStorage.getItem('jwt_token'); } catch (e) { return null; }
+    })();
+    if (!token) throw new Error('No auth token');
+
+    var n = Number(bookId);
+    var itemId = null;
+    try {
+      if (window.__deskBookItemsMap && window.__deskBookItemsMap[n]) itemId = window.__deskBookItemsMap[n];
+    } catch (e) {
+    }
+    if (!itemId) {
+      try {
+        if (window.Desktop && typeof window.Desktop.loadDeskItems === 'function') window.Desktop.loadDeskItems();
+      } catch (e) {
+      }
+      throw new Error('Desk item id not found');
+    }
+
+    var resp = await fetch('/desk/api/item/' + Number(itemId), {
+      method: 'DELETE',
+      headers: {
+        'Authorization': 'Bearer ' + token
+      }
+    });
+    var data = await resp.json();
+    if (!data.success) throw new Error(data.error || 'Failed to remove book from desk');
+
+    // Обновляем кеш ID книг на столе
+    try {
+      if (Array.isArray(window.__deskBookItemIds)) {
+        var idx = window.__deskBookItemIds.indexOf(n);
+        if (idx !== -1) window.__deskBookItemIds.splice(idx, 1);
+      }
+    } catch (e) {
+    }
+    try {
+      if (window.__deskBookItemsMap) delete window.__deskBookItemsMap[n];
+    } catch (e) {
+    }
+
+    // Обновляем UI десктопа: убираем только одну карточку без полной перерисовки
+    try {
+      if (window.Desktop && typeof window.Desktop.removeDeskCard === 'function') {
+        window.Desktop.removeDeskCard(itemId, null, n);
+      } else if (window.Desktop && typeof window.Desktop.loadDeskItems === 'function') {
+        window.Desktop.loadDeskItems();
+      }
+    } catch (e) {
+    }
+
+    try {
+      this._showToast('Книгу прибрано з робочого столу', { durationMs: 2200 });
     } catch (e) {
     }
 

@@ -12,6 +12,7 @@ from helpers.db_books import (
     get_book_dictations,
     add_book_to_user_shelf,
     add_dictation_to_desk,
+    add_book_to_desk,
     DESK_MAX_CARDS,
     DeskLimitError,
     get_user_library_books,
@@ -27,6 +28,7 @@ from helpers.db_books import (
     add_dictation_to_book,
     remove_dictation_from_book,
     add_dictation_to_group_desks,
+    _calc_book_cover_url,
 )
 from helpers.db_sections import (
     get_tocs,
@@ -211,6 +213,58 @@ def _build_desk_item_payload(dictation_id: int, desk_item_id: int, planned_date)
                 language_original,
                 cover_filename=row.get("cover_filename"),
             ),
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+def _build_book_desk_item_payload(book_id: int, desk_item_id: int, planned_date) -> dict:
+    """
+    Собирает объект «карточка рабочего стола» для книги БЕЗ обращения к B2.
+
+    Обложка формируется по той же схеме, что и в api_desk_items (см. routes/desk.py):
+    канонический URL /library/api/book-cover без проверки файла в хранилище.
+    """
+    conn, cur = get_db_cursor()
+    try:
+        cur.execute(
+            """
+            SELECT
+                b.id,
+                b.title,
+                b.creator_user_id,
+                COALESCE(b.original_language, 'en') AS language_code,
+                b.cover_filename
+            FROM books b
+            WHERE b.id = %s
+            """,
+            (book_id,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return {}
+
+        language_code = row["language_code"] or "en"
+        return {
+            "id": desk_item_id,
+            "item_type": "book",
+            "book_id": book_id,
+            "dictation_id": None,
+            "created_at": None,
+            "planned_date": planned_date,
+            "title": row["title"],
+            "language_code": language_code,
+            "language_translation": language_code,
+            "translation_languages": [],
+            "owner_id": row["creator_user_id"],
+            "level": None,
+            "sentences_count": 0,
+            "audio_order": "",
+            "author_materials_url": "",
+            "points": 0,
+            "points_max": 0,
+            "cover_url": _calc_book_cover_url(book_id, row.get("cover_filename")),
         }
     finally:
         cur.close()
@@ -659,6 +713,57 @@ def api_add_dictation_to_desk(dictation_id: int):
         ), 409
     except Exception as exc:
         logger.error("Ошибка добавления диктанта %s на стол: %s", dictation_id, exc)
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@library_bp.route("/api/book/<int:book_id>/add-to-desk", methods=["POST"])
+@jwt_required()
+def api_add_book_to_desk(book_id: int):
+    """
+    Добавляет целую книгу на «Стол» текущего пользователя.
+    """
+    current_email = get_jwt_identity()
+    user = get_user_by_email(current_email)
+    if not user:
+        return jsonify({"success": False, "error": "User not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    planned_date = payload.get("planned_date")  # может быть None
+
+    try:
+        desk_item_id = add_book_to_desk(
+            user_id=user["id"],
+            book_id=book_id,
+            planned_date=planned_date,
+        )
+        item = None
+        if desk_item_id:
+            try:
+                item = _build_book_desk_item_payload(book_id, desk_item_id, planned_date)
+            except Exception as exc:
+                logger.warning(
+                    "Не удалось собрать карточку стола для книги %s: %s",
+                    book_id,
+                    exc,
+                    exc_info=True,
+                )
+        return jsonify({"success": True, "added": desk_item_id is not None, "item": item})
+    except DeskLimitError as exc:
+        language_text = f" на языке {exc.language_code}" if exc.language_code else ""
+        return jsonify(
+            {
+                "success": False,
+                "error": "desk_limit_reached",
+                "limit": exc.limit,
+                "language_code": exc.language_code,
+                "message": (
+                    f"На рабочем столе уже {exc.limit} карточек{language_text}. "
+                    "Уберите лишние, которыми не пользуетесь, и попробуйте снова."
+                ),
+            }
+        ), 409
+    except Exception as exc:
+        logger.error("Ошибка добавления книги %s на стол: %s", book_id, exc)
         return jsonify({"success": False, "error": str(exc)}), 500
 
 

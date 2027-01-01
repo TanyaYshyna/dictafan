@@ -1383,8 +1383,20 @@ window.Desktop = window.Desktop || {
     grid.className = 'shorts-grid';
 
     for (const item of filteredItems) {
+      const isBookItem = !!(item && (item.item_type === 'book' || item.book_id != null));
       try {
-        if (window.DictationKart && typeof window.DictationKart.createDeskCardElement === 'function') {
+        if (isBookItem && window.DictationKart && typeof window.DictationKart.createBookDeskCardElement === 'function') {
+          const el = window.DictationKart.createBookDeskCardElement(item);
+          if (el) {
+            grid.appendChild(el);
+            continue;
+          }
+        }
+      } catch (e) {
+      }
+
+      try {
+        if (!isBookItem && window.DictationKart && typeof window.DictationKart.createDeskCardElement === 'function') {
           const el = window.DictationKart.createDeskCardElement(item);
           if (el) {
             grid.appendChild(el);
@@ -1445,6 +1457,9 @@ window.Desktop = window.Desktop || {
     const container = document.getElementById('deskCardsContainer');
     if (!container) return;
 
+    const isBookItem = !!(item.item_type === 'book' || item.book_id != null);
+    const itemKey = isBookItem ? String(item.book_id) : String(item.dictation_id);
+
     this.ensureDictationKartDeps();
 
     // Соблюдаем фильтр активного языка, как в renderDeskCards.
@@ -1457,7 +1472,11 @@ window.Desktop = window.Desktop || {
     try {
       if (!Array.isArray(this._allDeskItems)) this._allDeskItems = [];
       const idx = this._allDeskItems.findIndex(function (x) {
-        return x && Number(x.dictation_id) === Number(item.dictation_id);
+        if (!x) return false;
+        if (isBookItem) {
+          return (x.item_type === 'book' || x.book_id != null) && Number(x.book_id) === Number(item.book_id);
+        }
+        return Number(x.dictation_id) === Number(item.dictation_id);
       });
       if (idx === -1) {
         this._allDeskItems.unshift(item);
@@ -1485,11 +1504,31 @@ window.Desktop = window.Desktop || {
     }
 
     // Не дублируем уже существующую карточку.
-    const existing = grid.querySelector(`.desk-card[data-dictation-id="${String(item.dictation_id)}"]`);
+    let existing = null;
+    if (isBookItem) {
+      existing = grid.querySelector(`.desk-card[data-book-id="${itemKey}"]`);
+    }
+    if (!existing) {
+      existing = grid.querySelector(`.desk-card[data-dictation-id="${itemKey}"]`);
+    }
     if (existing) return;
 
     try {
-      if (window.DictationKart && typeof window.DictationKart.createDeskCardElement === 'function') {
+      if (isBookItem && window.DictationKart && typeof window.DictationKart.createBookDeskCardElement === 'function') {
+        const el = window.DictationKart.createBookDeskCardElement(item);
+        if (el) {
+          // Новые записи идут первыми (как ORDER BY created_at DESC).
+          grid.insertBefore(el, grid.firstChild);
+          this.renderLucide(container);
+          this.applyDeskLayoutIfNeeded();
+          return;
+        }
+      }
+    } catch (e) {
+    }
+
+    try {
+      if (!isBookItem && window.DictationKart && typeof window.DictationKart.createDeskCardElement === 'function') {
         const el = window.DictationKart.createDeskCardElement(item);
         if (el) {
           // Новые записи идут первыми (как ORDER BY created_at DESC).
@@ -1533,14 +1572,15 @@ window.Desktop = window.Desktop || {
    * Используется после «Убрать с рабочего стола», чтобы не дёргать
    * /desk/api/items (и, как следствие, платные B2-проверки всех обложек).
    */
-  removeDeskCard(itemId, dictationId) {
+  removeDeskCard(itemId, dictationId, bookId) {
     const container = document.getElementById('deskCardsContainer');
     if (!container) return;
 
     const sItemId = itemId == null ? '' : String(itemId);
     const sDictationId = dictationId == null ? '' : String(dictationId);
+    const sBookId = bookId == null ? '' : String(bookId);
 
-    // Удаляем карточку из DOM (по desk-item-id, затем fallback по dictation-id).
+    // Удаляем карточку из DOM (по desk-item-id, затем fallback по dictation-id/book-id).
     try {
       const grid = container.querySelector('.shorts-grid');
       if (grid) {
@@ -1550,6 +1590,9 @@ window.Desktop = window.Desktop || {
         }
         if (!card && sDictationId) {
           card = grid.querySelector(`.desk-card[data-dictation-id="${sDictationId}"]`);
+        }
+        if (!card && sBookId) {
+          card = grid.querySelector(`.desk-card[data-book-id="${sBookId}"]`);
         }
         if (card) card.remove();
       }
@@ -1563,6 +1606,7 @@ window.Desktop = window.Desktop || {
           if (!x) return false;
           if (sItemId && Number(x.id) === Number(itemId)) return false;
           if (sDictationId && Number(x.dictation_id) === Number(dictationId)) return false;
+          if (sBookId && Number(x.book_id) === Number(bookId)) return false;
           return true;
         });
       }
@@ -1647,7 +1691,21 @@ window.Desktop = window.Desktop || {
       if (data && data.success && Array.isArray(data.items)) {
         // Обновляем кеш ID диктантов на столе для isDictationOnDesk
         try {
-          window.__deskItemIds = data.items.map(function (item) { return Number(item.dictation_id); }).filter(function (id) { return Number.isFinite(id) && id > 0; });
+          window.__deskItemIds = data.items
+            .filter(function (item) { return !(item.item_type === 'book' || item.book_id != null); })
+            .map(function (item) { return Number(item.dictation_id); })
+            .filter(function (id) { return Number.isFinite(id) && id > 0; });
+        } catch (e) {
+        }
+
+        // Обновляем кеш ID книг на столе для isBookOnDesk и быстрого удаления
+        try {
+          const bookItems = data.items.filter(function (item) { return item.item_type === 'book' || item.book_id != null; });
+          window.__deskBookItemIds = bookItems.map(function (item) { return Number(item.book_id); }).filter(function (id) { return Number.isFinite(id) && id > 0; });
+          window.__deskBookItemsMap = {};
+          bookItems.forEach(function (item) {
+            if (item.id != null && item.book_id != null) window.__deskBookItemsMap[Number(item.book_id)] = Number(item.id);
+          });
         } catch (e) {
         }
 
