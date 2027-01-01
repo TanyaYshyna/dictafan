@@ -22,6 +22,17 @@
   // как fallback для компонентов, которые не передают ключ (редактор диктанта).
   const croppedBlobsById = {};
 
+  function tr(key, fallback) {
+    try {
+      if (window.I18n && typeof window.I18n.t === 'function') {
+        const v = window.I18n.t(key);
+        if (v && v !== key) return String(v);
+      }
+    } catch (e) {
+    }
+    return String(fallback == null ? '' : fallback);
+  }
+
   function getAppBuildValue() {
     try {
       const v = (window && (window.__APP_BUILD || window.__APP_CACHE_REVISION))
@@ -336,7 +347,7 @@
     if (!rawUrl) return;
 
     try {
-      if (typeof window.showToast === 'function') window.showToast('Загружаем изображение...');
+      if (typeof window.showToast === 'function') window.showToast(tr('private_library.crop.loading_image', 'Загружаем изображение...'));
     } catch (e) {
     }
 
@@ -371,7 +382,7 @@
     }
 
     try {
-      if (typeof window.showToast === 'function') window.showToast('Не удалось загрузить изображение по адресу');
+      if (typeof window.showToast === 'function') window.showToast(tr('private_library.crop.load_failed', 'Не удалось загрузить изображение по адресу'));
     } catch (e) {
     }
     try {
@@ -385,7 +396,7 @@
     const conf = cfg || currentCropConfig || activeConfig;
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
-        if (typeof window.showToast === 'function') window.showToast('Буфер обмена недоступен — разрешите доступ');
+        if (typeof window.showToast === 'function') window.showToast(tr('private_library.crop.clipboard_unavailable', 'Буфер обмена недоступен — разрешите доступ'));
         return;
       }
       const items = await navigator.clipboard.read();
@@ -401,12 +412,12 @@
         }
       }
       try {
-        if (typeof window.showToast === 'function') window.showToast('В буфере обмена нет изображения');
+        if (typeof window.showToast === 'function') window.showToast(tr('private_library.crop.clipboard_empty', 'В буфере обмена нет изображения'));
       } catch (e) {
       }
     } catch (e) {
       try {
-        if (typeof window.showToast === 'function') window.showToast('Не удалось вставить из буфера обмена');
+        if (typeof window.showToast === 'function') window.showToast(tr('private_library.crop.clipboard_failed', 'Не удалось вставить из буфера обмена'));
       } catch (e2) {
       }
     }
@@ -747,7 +758,7 @@
     if (!file.type || !file.type.startsWith('image/')) {
       try {
         if (typeof window.showToast === 'function') {
-          window.showToast('Пожалуйста, выберите изображение');
+          window.showToast(tr('private_library.crop.select_image', 'Пожалуйста, выберите изображение'));
         }
       } catch (e) {
       }
@@ -759,7 +770,7 @@
       if (maxSize && isFinite(maxSize) && maxSize > 0 && Number(file.size || 0) > maxSize) {
         try {
           if (typeof window.showToast === 'function') {
-            window.showToast('Размер файла слишком большой');
+            window.showToast(tr('private_library.crop.file_too_large', 'Размер файла слишком большой'));
           }
         } catch (e) {
         }
@@ -845,7 +856,7 @@
     // Заголовок модалки
     try {
       const title = getElById('crop-modal-title');
-      if (title) title.textContent = (conf && conf.modalTitle) ? String(conf.modalTitle) : 'Обрезка обложки';
+      if (title) title.textContent = (conf && conf.modalTitle) ? String(conf.modalTitle) : tr('private_library.crop.title', 'Обрезка обложки');
     } catch (e) {
     }
 
@@ -994,7 +1005,7 @@
     if (!canvas) {
       try {
         if (typeof window.showToast === 'function') {
-          window.showToast('Ошибка обрезки изображения');
+          window.showToast(tr('private_library.crop.crop_error', 'Ошибка обрезки изображения'));
         }
       } catch (e) {
       }
@@ -1005,7 +1016,7 @@
       if (!blob) {
         try {
           if (typeof window.showToast === 'function') {
-            window.showToast('Ошибка создания изображения');
+            window.showToast(tr('private_library.crop.create_error', 'Ошибка создания изображения'));
           }
         } catch (e) {
         }
@@ -1042,7 +1053,7 @@
 
       try {
         if (typeof window.showToast === 'function' && (!conf || !conf.onConfirm) && !conf?.successToast) {
-          window.showToast('Обложка готова к сохранению');
+          window.showToast(tr('private_library.crop.ready', 'Обложка готова к сохранению'));
         }
       } catch (e) {
       }

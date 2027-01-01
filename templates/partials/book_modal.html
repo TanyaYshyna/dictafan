@@ -55,8 +55,8 @@
                         <label for="book-author-text-input"></label>
                         <input type="text" id="book-author-text-input">
                         <input type="hidden" id="book-visibility-input" value="private">
-                        <span class="book-visibility-label" id="book-visibility-label">Приватная</span>
-                        <button type="button" id="book-visibility-toggle" class="book-visibility-toggle" title="Приватная" aria-pressed="false" data-checked="0">
+                        <span class="book-visibility-label" id="book-visibility-label" data-i18n="private_library.book_edit.visibility_private_short">Приватная</span>
+                        <button type="button" id="book-visibility-toggle" class="book-visibility-toggle" title="Приватная" data-i18n-title="private_library.book_edit.visibility_private_short" aria-pressed="false" data-checked="0">
                             <i data-lucide="circle"></i>
                         </button>
                     </div>
@@ -64,7 +64,7 @@
                         <label for="book-author-materials-url-input"></label>
                         <div class="book-author-url-row">
                             <input type="url" id="book-author-materials-url-input" placeholder="">
-                            <button type="button" id="book-author-url-check" class="book-author-url-check" title="Открыть ссылку" aria-label="Открыть ссылку" disabled>
+                            <button type="button" id="book-author-url-check" class="book-author-url-check" title="Открыть ссылку" aria-label="Открыть ссылку" data-i18n-title="private_library.book_edit.open_link" data-i18n-aria="private_library.book_edit.open_link" disabled>
                                 <i data-lucide="external-link"></i>
                             </button>
                         </div>
@@ -80,10 +80,10 @@
                 <div class="book-edit-tabs-row">
                     <div class="book-edit-tabs" id="book-edit-tabs"></div>
                     <div class="book-edit-tab-actions">
-                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-add" title="Добавить оглавление">
+                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-add" title="Добавить оглавление" data-i18n-title="private_library.book_edit.toc_add">
                             <i data-lucide="plus"></i>
                         </button>
-                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-delete" title="Удалить оглавление" disabled>
+                        <button type="button" class="toc-tab-action-btn" id="book-edit-toc-delete" title="Удалить оглавление" data-i18n-title="private_library.book_edit.toc_delete_title" disabled>
                             <i data-lucide="trash-2"></i>
                         </button>
                     </div>
@@ -94,19 +94,19 @@
                     </div>
                     <div class="book-edit-tab-content" id="book-edit-tab-toc">
                         <div class="book-edit-toc-root-row">
-                            <label for="book-edit-toc-root-title">Заголовок оглавления</label>
-                            <input type="text" id="book-edit-toc-root-title" placeholder="Заголовок оглавления">
+                            <label for="book-edit-toc-root-title" data-i18n="private_library.book_edit.toc_title">Заголовок оглавления</label>
+                            <input type="text" id="book-edit-toc-root-title" placeholder="Заголовок оглавления" data-i18n-placeholder="private_library.book_edit.toc_title">
                             <div class="book-edit-toc-root-actions">
-                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-up" title="Переместить раздел вверх">
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-up" title="Переместить раздел вверх" data-i18n-title="private_library.book_edit.section_move_up">
                                     <i data-lucide="chevron-up"></i>
                                 </button>
-                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-down" title="Переместить раздел вниз">
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-down" title="Переместить раздел вниз" data-i18n-title="private_library.book_edit.section_move_down">
                                     <i data-lucide="chevron-down"></i>
                                 </button>
-                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел">
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-add" title="Добавить раздел" data-i18n-title="private_library.book_edit.section_add">
                                     <i data-lucide="plus"></i>
                                 </button>
-                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел">
+                                <button type="button" class="toc-table-action-btn" id="book-edit-toc-section-delete" title="Удалить раздел" data-i18n-title="private_library.section_edit.delete_title">
                                     <i data-lucide="trash-2"></i>
                                 </button>
                             </div>
@@ -190,21 +190,21 @@
             <div class="crop-toolbar">
                 <div class="crop-source-wrapper" id="crop-source-wrapper">
                     <button type="button" class="crop-source-btn" id="crop-source-btn" aria-haspopup="true" aria-expanded="false">
-                        <span id="crop-source-label">Выберите файл</span>
+                        <span id="crop-source-label" data-i18n="private_library.crop.choose_file">Выберите файл</span>
                         <i data-lucide="chevron-down"></i>
                     </button>
                     <div class="crop-source-menu" id="crop-source-menu" role="menu" hidden>
                         <button type="button" class="crop-source-item" data-source="file" role="menuitem">
                             <i data-lucide="file-image"></i>
-                            <span>Выберите файл</span>
+                            <span data-i18n="private_library.crop.choose_file">Выберите файл</span>
                         </button>
                         <button type="button" class="crop-source-item" data-source="url" role="menuitem">
                             <i data-lucide="link"></i>
-                            <span>Ввести адрес</span>
+                            <span data-i18n="private_library.crop.enter_url">Ввести адрес</span>
                         </button>
                         <button type="button" class="crop-source-item" data-source="clipboard" role="menuitem">
                             <i data-lucide="clipboard"></i>
-                            <span>Вставить из кармана</span>
+                            <span data-i18n="private_library.crop.paste_clipboard">Вставить из кармана</span>
                         </button>
                     </div>
                 </div>
@@ -213,7 +213,7 @@
                 <img id="crop-image" src="" alt="Crop">
                 <div class="crop-drop-hint" id="crop-drop-hint">
                     <i data-lucide="upload"></i>
-                    <span>Перетащите сюда картинку или выберите источник справа</span>
+                    <span data-i18n="private_library.crop.drop_hint">Перетащите сюда картинку или выберите источник справа</span>
                 </div>
             </div>
             <div class="crop-actions">
@@ -227,15 +227,15 @@
 <div id="crop-url-modal" class="modal" style="display: none;">
     <div class="modal-content crop-url-modal-content">
         <div class="modal-header">
-            <h3 id="crop-url-title">Введите адрес</h3>
-            <button class="modal-close" id="crop-url-close" type="button" aria-label="Закрыть" title="Закрыть">
+            <h3 id="crop-url-title" data-i18n="private_library.crop.url_title">Введите адрес</h3>
+            <button class="modal-close" id="crop-url-close" type="button" aria-label="Закрыть" title="Закрыть" data-i18n-aria="private_library.common.close" data-i18n-title="private_library.common.close">
                 <i data-lucide="x"></i>
             </button>
         </div>
         <div class="modal-body crop-url-modal-body">
             <input type="url" id="crop-url-input" placeholder="https://example.com/image.jpg" autocomplete="off">
             <div class="crop-url-actions">
-                <button type="button" class="btn-primary" id="crop-url-confirm">Выбрать</button>
+                <button type="button" class="btn-primary" id="crop-url-confirm" data-i18n="private_library.crop.url_choose">Выбрать</button>
             </div>
         </div>
     </div>

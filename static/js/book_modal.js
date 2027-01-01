@@ -15,6 +15,54 @@
       }
     }
 
+    function tr(key, fallback, params) {
+      try {
+        if (window.I18n && typeof window.I18n.t === 'function') {
+          const v = window.I18n.t(key, params);
+          if (v && v !== key) return String(v);
+        }
+      } catch (e) {
+      }
+      try {
+        let out = String(fallback);
+        if (params && typeof params === 'object') {
+          Object.keys(params).forEach((k) => {
+            out = out.split('{' + k + '}').join(String(params[k]));
+          });
+        }
+        return out;
+      } catch (e) {
+        return String(fallback);
+      }
+    }
+
+    function applyStaticI18n() {
+      try {
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (!key) return;
+          const fallback = el.getAttribute('data-i18n-fallback') || (el.textContent || '').trim();
+          el.textContent = tr(key, fallback);
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-title');
+          if (!key) return;
+          el.setAttribute('title', tr(key, el.getAttribute('title') || ''));
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-aria');
+          if (!key) return;
+          el.setAttribute('aria-label', tr(key, el.getAttribute('aria-label') || ''));
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (!key) return;
+          el.setAttribute('placeholder', tr(key, el.getAttribute('placeholder') || ''));
+        });
+      } catch (e) {
+      }
+    }
+
     function withCacheBust(url) {
       try {
         if (window.CoverManager && typeof window.CoverManager.withCacheBust === 'function') {
@@ -63,7 +111,7 @@
           if (window.UM) window.UM.requireAuth();
         } catch (e) {
         }
-        throw new Error('Требуется авторизация');
+        throw new Error(tr('private_library.common.auth_required', 'Требуется авторизация'));
       }
 
       if (!response.ok) {
@@ -255,15 +303,15 @@
           el.textContent = text;
         };
 
-        setTextIfEmptyById('book-cover-upload-btn', 'Загрузить обложку');
+        setTextIfEmptyById('book-cover-upload-btn', tr('private_library.book_edit.cover_upload', 'Загрузить обложку'));
 
-        setTextIfEmpty('label[for="book-title-input"]', 'Название');
-        setTextIfEmpty('label[for="book-author-text-input"]', 'Автор');
-        setTextIfEmpty('label[for="book-author-materials-url-input"]', 'Ссылка на материалы автора');
-        setTextIfEmpty('label[for="book-theme-input"]', 'Тема');
+        setTextIfEmpty('label[for="book-title-input"]', tr('private_library.book_edit.book_title', 'Название'));
+        setTextIfEmpty('label[for="book-author-text-input"]', tr('private_library.book_edit.author', 'Автор'));
+        setTextIfEmpty('label[for="book-author-materials-url-input"]', tr('private_library.book_edit.author_materials_url', 'Ссылка на материалы автора'));
+        setTextIfEmpty('label[for="book-theme-input"]', tr('private_library.book_edit.theme', 'Тема'));
 
-        setTextIfEmpty('label[for="section-number-input"]', 'Номер');
-        setTextIfEmpty('label[for="section-title-input"]', 'Название');
+        setTextIfEmpty('label[for="section-number-input"]', tr('private_library.section_edit.number', 'Номер'));
+        setTextIfEmpty('label[for="section-title-input"]', tr('private_library.section_edit.name', 'Название'));
         // Кнопка «Сохранить» в модалке раздела: i18n-словарь загружается
         // асинхронно, поэтому на момент initStaticTexts() t('private_library.common.save')
         // может вернуть сырой ключ. Обновляем подпись и после фактической загрузки.
@@ -310,28 +358,31 @@
 
         try {
           const h = document.querySelector('#move-dictation-modal .modal-header h3');
-          if (h && !(h.textContent || '').trim()) h.textContent = 'Переместить диктант';
+          if (h && !(h.textContent || '').trim()) h.textContent = tr('private_library.move_dictation.title', 'Переместить диктант');
         } catch (e) {
         }
         try {
           const close = document.getElementById('move-dictation-close');
           if (close) {
-            if (!close.getAttribute('aria-label')) close.setAttribute('aria-label', 'Закрыть');
-            if (!close.getAttribute('title')) close.setAttribute('title', 'Закрыть');
+            const closeText = tr('private_library.common.close', 'Закрыть');
+            if (!close.getAttribute('aria-label')) close.setAttribute('aria-label', closeText);
+            if (!close.getAttribute('title')) close.setAttribute('title', closeText);
           }
         } catch (e) {
         }
-        setTextIfEmpty('#move-dictation-form label[for="move-target-book"]', 'Книга');
-        setTextIfEmpty('#move-dictation-sections-container > label', 'Разделы');
+        setTextIfEmpty('#move-dictation-form label[for="move-target-book"]', tr('private_library.move_dictation.book', 'Книга'));
+        setTextIfEmpty('#move-dictation-sections-container > label', tr('private_library.move_dictation.sections', 'Разделы'));
         try {
           const opt = document.querySelector('#move-target-book option[value=""]');
-          if (opt && !(opt.textContent || '').trim()) opt.textContent = 'Выберите книгу';
+          if (opt && !(opt.textContent || '').trim()) opt.textContent = tr('private_library.move_dictation.choose_book', 'Выберите книгу');
         } catch (e) {
         }
-        setTextIfEmpty('.move-dictation-submit', 'Переместить');
+        setTextIfEmpty('.move-dictation-submit', tr('private_library.move_dictation.move', 'Переместить'));
 
-        setTextIfEmptyById('crop-confirm', 'Обрезать');
-        setTextIfEmpty('#crop-drop-hint span', 'Перетащите сюда картинку');
+        setTextIfEmptyById('crop-confirm', tr('private_library.crop.crop', 'Обрезать'));
+        setTextIfEmpty('#crop-drop-hint span', tr('private_library.crop.drop_hint', 'Перетащите сюда картинку'));
+
+        applyStaticI18n();
       } catch (e) {
       }
     }
@@ -354,15 +405,15 @@
         : (state.bookViewActiveBookId != null ? state.bookViewActiveBookId : null);
 
       if (section) {
-        titleEl.textContent = 'Редактирование раздела';
+        titleEl.textContent = tr('private_library.section_edit.title_edit', 'Редактирование раздела');
         idInput.value = section.id != null ? String(section.id) : '';
         parentIdInput.value = section.parent_id != null ? String(section.parent_id) : '';
         if (rootIdInput) rootIdInput.value = section.root_section_id != null ? String(section.root_section_id) : (state.activeTocId != null ? String(state.activeTocId) : '');
         if (bookIdInput) bookIdInput.value = section.book_id != null ? String(section.book_id) : (bookId != null ? String(bookId) : '');
         titleInput.value = section.title != null ? String(section.title) : '';
-        if (parentInfo) parentInfo.textContent = section.parent_id != null ? 'Дочерний раздел' : 'Раздел оглавления';
+        if (parentInfo) parentInfo.textContent = section.parent_id != null ? tr('private_library.section_edit.child_section', 'Дочерний раздел') : tr('private_library.section_edit.toc_section', 'Раздел оглавления');
       } else {
-        titleEl.textContent = 'Новый раздел';
+        titleEl.textContent = tr('private_library.section_edit.title_new', 'Новый раздел');
         idInput.value = '';
         parentIdInput.value = parentId != null ? String(parentId) : '';
         if (rootIdInput) rootIdInput.value = state.activeTocId != null ? String(state.activeTocId) : '';
@@ -370,11 +421,11 @@
         titleInput.value = '';
         if (parentInfo) {
           if (parentId != null && state.activeTocId != null && String(parentId) === String(state.activeTocId)) {
-            parentInfo.textContent = 'Раздел оглавления';
+            parentInfo.textContent = tr('private_library.section_edit.toc_section', 'Раздел оглавления');
           } else if (parentId != null) {
-            parentInfo.textContent = 'Дочерний раздел (родитель выбран)';
+            parentInfo.textContent = tr('private_library.section_edit.child_section_parent_selected', 'Дочерний раздел (родитель выбран)');
           } else {
-            parentInfo.textContent = 'Раздел верхнего уровня оглавления';
+            parentInfo.textContent = tr('private_library.section_edit.top_level_section', 'Раздел верхнего уровня оглавления');
           }
         }
       }
@@ -468,7 +519,7 @@
             <i data-lucide="chevron-right"></i>
           </div>
         ` : '<div style="width: 20px;"></div>'}
-        <span class="move-dictation-section-title">${escapeHtml(String(section.title || 'Без названия'))}</span>
+        <span class="move-dictation-section-title">${escapeHtml(String(section.title || tr('private_library.common.untitled', 'Без названия')))}</span>
       `;
 
       item.addEventListener('click', (e) => {
@@ -512,7 +563,7 @@
 
         const tocHeader = document.createElement('div');
         tocHeader.className = 'move-dictation-toc-header';
-        tocHeader.innerHTML = `<i data-lucide="list"></i><span>${escapeHtml(String(toc.title || 'Оглавление'))}</span>`;
+        tocHeader.innerHTML = `<i data-lucide="list"></i><span>${escapeHtml(String(toc.title || tr('private_library.book_edit.toc', 'Оглавление')))}</span>`;
         container.appendChild(tocHeader);
 
         const sorted = sections.slice().sort((a, b) => (Number(a && a.order_index) || 0) - (Number(b && b.order_index) || 0));
@@ -549,7 +600,7 @@
       // Язык оригинала перемещаемого диктанта — показываем только книги с тем же языком.
       const dictationLang = String(langOriginal || '').trim().toLowerCase();
 
-      showLoadingIndicator('Загрузка книг...');
+      showLoadingIndicator(tr('private_library.move_dictation.loading_books', 'Загрузка книг...'));
       try {
         const booksData = await apiRequest('/library/api/user-books');
         const own = (booksData && booksData.success) ? (booksData.own_books || []) : [];
@@ -567,7 +618,7 @@
           if (!b || !b.id) continue;
           const option = document.createElement('option');
           option.value = String(b.id);
-          option.textContent = String(b.title || 'Без названия');
+          option.textContent = String(b.title || tr('private_library.common.untitled', 'Без названия'));
           bookSelect.appendChild(option);
         }
 
@@ -589,7 +640,7 @@
             try { sectionsList._selectedSectionIds = new Set(); } catch (e) { }
           }
 
-          showLoadingIndicator('Загрузка разделов...');
+          showLoadingIndicator(tr('private_library.move_dictation.loading_sections', 'Загрузка разделов...'));
           try {
             const tocsData = await apiRequest(`/library/api/book/${encodeURIComponent(String(selectedBookIdInt))}/tocs`);
             const tocs = (tocsData && tocsData.success && Array.isArray(tocsData.tocs)) ? tocsData.tocs : [];
@@ -639,7 +690,7 @@
       const sectionsList = document.getElementById('move-dictation-sections-list');
 
       if (!dictationId || !bookId) {
-        showToast('Выберите книгу', { durationMs: 2500 });
+        showToast(tr('private_library.move_dictation.choose_book_required', 'Выберите книгу'), { durationMs: 2500 });
         return;
       }
 
@@ -650,7 +701,7 @@
       const payload = { book_id: parseInt(String(bookId), 10) };
       if (selectedIds.length) payload.section_ids = selectedIds;
 
-      showLoadingIndicator('Перемещение...');
+      showLoadingIndicator(tr('private_library.move_dictation.moving', 'Перемещение...'));
       try {
         const data = await apiRequest(`/library/api/dictation/${encodeURIComponent(String(dictationId))}/move-to-book`, {
           method: 'POST',
@@ -658,7 +709,7 @@
         });
 
         if (data && data.success) {
-          showToast('Диктант перемещён');
+          showToast(tr('private_library.move_dictation.moved', 'Диктант перемещён'));
           closeMoveDictationModal();
 
           if (state.bookViewActiveBookId) {
@@ -667,9 +718,9 @@
           return;
         }
 
-        showToast('Не удалось переместить диктант', { durationMs: 3500 });
+        showToast(tr('private_library.move_dictation.move_failed', 'Не удалось переместить диктант'), { durationMs: 3500 });
       } catch (e) {
-        showToast('Ошибка перемещения диктанта', { durationMs: 3500 });
+        showToast(tr('private_library.move_dictation.move_error', 'Ошибка перемещения диктанта'), { durationMs: 3500 });
       } finally {
         hideLoadingIndicator();
       }
@@ -695,21 +746,21 @@
       const title = titleInput ? String(titleInput.value || '').trim() : '';
 
       if (!title) {
-        showToast('Введите название раздела');
+        showToast(tr('private_library.section_edit.title_required', 'Введите название раздела'));
         return;
       }
 
       if (!bookId || !Number.isFinite(bookId)) {
-        showToast('Ошибка: не выбрана книга для раздела', { durationMs: 2500 });
+        showToast(tr('private_library.section_edit.no_book_error', 'Ошибка: не выбрана книга для раздела'), { durationMs: 2500 });
         return;
       }
 
       if (!rootId || !Number.isFinite(rootId)) {
-        showToast('Ошибка: не выбрано оглавление', { durationMs: 2500 });
+        showToast(tr('private_library.section_edit.no_toc_error', 'Ошибка: не выбрано оглавление'), { durationMs: 2500 });
         return;
       }
 
-      showLoadingIndicator('Сохранение раздела...');
+      showLoadingIndicator(tr('private_library.section_edit.saving', 'Сохранение раздела...'));
       try {
         let data;
         if (sectionId) {
@@ -730,7 +781,7 @@
         }
 
         if (!data || !data.success) {
-          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка сохранения раздела');
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.section_edit.save_failed', 'Ошибка сохранения раздела'));
           return;
         }
 
@@ -745,7 +796,7 @@
           await openBookViewBook(state.bookViewActiveBookId, state.activeBookIsWorkbook);
         }
       } catch (e) {
-        showToast('Ошибка сохранения раздела');
+        showToast(tr('private_library.section_edit.save_failed', 'Ошибка сохранения раздела'));
       } finally {
         hideLoadingIndicator();
       }
@@ -822,7 +873,7 @@
       descBtn.className = 'book-edit-tab';
       descBtn.setAttribute('data-book-tab', 'description');
       if (isDescriptionActive) descBtn.classList.add('active');
-      descBtn.textContent = 'Описание';
+      descBtn.textContent = tr('private_library.book_edit.description', 'Описание');
       descBtn.addEventListener('click', () => selectDescriptionTab());
       tabs.appendChild(descBtn);
 
@@ -834,7 +885,7 @@
         btn.className = 'book-edit-tab';
         btn.setAttribute('data-toc-id', String(id));
         if (!isDescriptionActive && id === Number(state.activeTocId)) btn.classList.add('active');
-        btn.textContent = String(toc.title || 'Оглавление');
+        btn.textContent = String(toc.title || tr('private_library.book_edit.toc', 'Оглавление'));
         btn.addEventListener('click', () => selectTocTab(id));
         tabs.appendChild(btn);
       }
@@ -886,7 +937,7 @@
 
       const sections = state.activeTocSections || [];
       if (!sections.length) {
-        table.innerHTML = '<div class="book-edit-toc-empty">Разделов нет</div>';
+        table.innerHTML = '<div class="book-edit-toc-empty">' + escapeHtml(tr('private_library.book_edit.no_sections', 'Разделов нет')) + '</div>';
         return;
       }
 
@@ -929,19 +980,19 @@
     async function handleTocAdd() {
       const bookId = state.tocBookId;
       if (!bookId || !Number.isFinite(Number(bookId))) {
-        showToast('Сначала сохраните книгу', { durationMs: 2500 });
+        showToast(tr('private_library.book_edit.save_first', 'Сначала сохраните книгу'), { durationMs: 2500 });
         return;
       }
       const nextIndex = (state.tocList || []).length + 1;
-      const title = `Оглавление ${nextIndex}`;
-      showLoadingIndicator('Создание оглавления...');
+      const title = tr('private_library.book_edit.toc_named', `Оглавление ${nextIndex}`, { n: String(nextIndex) });
+      showLoadingIndicator(tr('private_library.book_edit.toc_creating', 'Создание оглавления...'));
       try {
         const data = await apiRequest('/library/api/toc', {
           method: 'POST',
           body: JSON.stringify({ book_id: Number(bookId), title }),
         });
         if (!data || !data.success) {
-          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка создания оглавления');
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.book_edit.toc_create_failed', 'Ошибка создания оглавления'));
           return;
         }
         await loadTocs(Number(bookId));
@@ -949,7 +1000,7 @@
           await selectTocTab(Number(data.toc.id));
         }
       } catch (e) {
-        showToast('Ошибка создания оглавления');
+        showToast(tr('private_library.book_edit.toc_create_failed', 'Ошибка создания оглавления'));
       } finally {
         hideLoadingIndicator();
       }
@@ -959,21 +1010,21 @@
       const tocId = state.activeTocId;
       if (!tocId || !Number.isFinite(Number(tocId))) return;
       const active = state.tocList.find(t => Number(t && t.id) === Number(tocId));
-      const name = active && active.title ? String(active.title) : 'Оглавление';
+      const name = active && active.title ? String(active.title) : tr('private_library.book_edit.toc', 'Оглавление');
       const doDelete = async () => {
-        showLoadingIndicator('Удаление оглавления...');
+        showLoadingIndicator(tr('private_library.book_edit.toc_deleting', 'Удаление оглавления...'));
         try {
           const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(tocId))}`, {
             method: 'DELETE',
             body: JSON.stringify({}),
           });
           if (!data || !data.success) {
-            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка удаления оглавления');
+            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.book_edit.toc_delete_failed', 'Ошибка удаления оглавления'));
             return;
           }
           await loadTocs(state.tocBookId);
         } catch (e) {
-          showToast('Ошибка удаления оглавления');
+          showToast(tr('private_library.book_edit.toc_delete_failed', 'Ошибка удаления оглавления'));
         } finally {
           hideLoadingIndicator();
         }
@@ -982,10 +1033,10 @@
       try {
         if (window.DesktopConfirmModal && typeof window.DesktopConfirmModal.confirm === 'function') {
           window.DesktopConfirmModal.confirm({
-            title: 'Удалить оглавление',
-            message: `Удалить оглавление «${name}» и все его разделы?`,
-            confirmText: 'Удалить',
-            cancelText: 'Отмена',
+            title: tr('private_library.book_edit.toc_delete_title', 'Удалить оглавление'),
+            message: tr('private_library.book_edit.toc_delete_confirm', `Удалить оглавление «${name}» и все его разделы?`, { name }),
+            confirmText: tr('private_library.common.delete', 'Удалить'),
+            cancelText: tr('private_library.common.cancel', 'Отмена'),
             confirmButtonClass: 'btn-danger',
             onConfirm: doDelete,
           });
@@ -993,7 +1044,7 @@
         }
       } catch (e) {
       }
-      if (confirm(`Удалить оглавление «${name}» и все его разделы?`)) {
+      if (confirm(tr('private_library.book_edit.toc_delete_confirm', `Удалить оглавление «${name}» и все его разделы?`, { name }))) {
         doDelete();
       }
     }
@@ -1012,7 +1063,7 @@
     async function handleTocSectionMove(direction) {
       const sectionId = state.selectedTocSectionId;
       if (!sectionId || !Number.isFinite(Number(sectionId))) {
-        showToast('Выберите раздел для перемещения', { durationMs: 2500 });
+        showToast(tr('private_library.section_edit.select_to_move', 'Выберите раздел для перемещения'), { durationMs: 2500 });
         return;
       }
       try {
@@ -1021,40 +1072,40 @@
           body: JSON.stringify({ direction }),
         });
         if (!data || !data.success) {
-          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка перемещения раздела');
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.section_edit.move_failed', 'Ошибка перемещения раздела'));
           return;
         }
         setBookEditDirty(true);
         await loadTocSections(state.tocBookId, state.activeTocId);
       } catch (e) {
-        showToast('Ошибка перемещения раздела');
+        showToast(tr('private_library.section_edit.move_failed', 'Ошибка перемещения раздела'));
       }
     }
 
     async function handleTocSectionDelete() {
       const sectionId = state.selectedTocSectionId;
       if (!sectionId || !Number.isFinite(Number(sectionId))) {
-        showToast('Выберите раздел для удаления', { durationMs: 2500 });
+        showToast(tr('private_library.section_edit.select_to_delete', 'Выберите раздел для удаления'), { durationMs: 2500 });
         return;
       }
       const section = (state.activeTocSections || []).find(s => Number(s && s.id) === Number(sectionId));
-      const name = section && section.title ? String(section.title) : 'Раздел';
+      const name = section && section.title ? String(section.title) : tr('private_library.section_edit.section', 'Раздел');
       const doDelete = async () => {
-        showLoadingIndicator('Удаление раздела...');
+        showLoadingIndicator(tr('private_library.section_edit.deleting', 'Удаление раздела...'));
         try {
           const data = await apiRequest(`/library/api/section/${encodeURIComponent(String(sectionId))}`, {
             method: 'DELETE',
             body: JSON.stringify({}),
           });
           if (!data || !data.success) {
-            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка удаления раздела');
+            showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.section_edit.delete_failed', 'Ошибка удаления раздела'));
             return;
           }
           state.selectedTocSectionId = null;
           setBookEditDirty(true);
           await loadTocSections(state.tocBookId, state.activeTocId);
         } catch (e) {
-          showToast('Ошибка удаления раздела');
+          showToast(tr('private_library.section_edit.delete_failed', 'Ошибка удаления раздела'));
         } finally {
           hideLoadingIndicator();
         }
@@ -1063,10 +1114,10 @@
       try {
         if (window.DesktopConfirmModal && typeof window.DesktopConfirmModal.confirm === 'function') {
           window.DesktopConfirmModal.confirm({
-            title: 'Удалить раздел',
-            message: `Удалить раздел «${name}» и его подразделы?`,
-            confirmText: 'Удалить',
-            cancelText: 'Отмена',
+            title: tr('private_library.section_edit.delete_title', 'Удалить раздел'),
+            message: tr('private_library.section_edit.delete_confirm', `Удалить раздел «${name}» и его подразделы?`, { name }),
+            confirmText: tr('private_library.common.delete', 'Удалить'),
+            cancelText: tr('private_library.common.cancel', 'Отмена'),
             confirmButtonClass: 'btn-danger',
             onConfirm: doDelete,
           });
@@ -1074,7 +1125,7 @@
         }
       } catch (e) {
       }
-      if (confirm(`Удалить раздел «${name}» и его подразделы?`)) {
+      if (confirm(tr('private_library.section_edit.delete_confirm', `Удалить раздел «${name}» и его подразделы?`, { name }))) {
         doDelete();
       }
     }
@@ -1095,7 +1146,7 @@
           body: JSON.stringify({ title }),
         });
         if (!data || !data.success) {
-          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка переименования оглавления');
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.book_edit.toc_rename_failed', 'Ошибка переименования оглавления'));
           return;
         }
         const idx = state.tocList.findIndex(t => Number(t && t.id) === Number(tocId));
@@ -1103,7 +1154,7 @@
         setBookEditDirty(true);
         renderTocTabs();
       } catch (e) {
-        showToast('Ошибка переименования оглавления');
+        showToast(tr('private_library.book_edit.toc_rename_failed', 'Ошибка переименования оглавления'));
       }
     }
 
@@ -1178,7 +1229,7 @@
       const idNum = Number(bookId);
       if (!Number.isFinite(idNum) || idNum <= 0) return;
 
-      showLoadingIndicator('Удаление книги...');
+      showLoadingIndicator(tr('private_library.book_edit.book_deleting', 'Удаление книги...'));
       try {
         const data = await apiRequest(`/library/api/book/${encodeURIComponent(String(idNum))}`, {
           method: 'DELETE',
@@ -1186,12 +1237,12 @@
         });
 
         if (!data || !data.success) {
-          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : 'Ошибка удаления книги');
+          showToast((data && (data.error || data.message)) ? String(data.error || data.message) : tr('private_library.book_edit.book_delete_failed', 'Ошибка удаления книги'));
           return;
         }
 
         try { closeBookViewModal(); } catch (e) { }
-        showToast('Книга удалена', { durationMs: 1800 });
+        showToast(tr('private_library.book_edit.book_deleted', 'Книга удалена'), { durationMs: 1800 });
 
         // 0. Чистим обложку книги из SW-кеша (все версии filename).
         try {
@@ -1234,7 +1285,7 @@
         } catch (e2) {
         }
       } catch (e) {
-        showToast('Ошибка удаления книги');
+        showToast(tr('private_library.book_edit.book_delete_failed', 'Ошибка удаления книги'));
       } finally {
         hideLoadingIndicator();
       }
@@ -1280,7 +1331,7 @@
 
       if (!reservedId) {
         console.error('[bookModal] Не удалось зарезервировать ID диктанта');
-        showToast('Не вдалося створити диктант. Перевірте з\'єднання і спробуйте ще раз.', { durationMs: 4000 });
+        showToast(tr('private_library.book_edit.dictation_create_failed', 'Не удалось создать диктант. Проверьте подключение и попробуйте ещё раз.'), { durationMs: 4000 });
         return;
       }
 
@@ -1516,7 +1567,7 @@
           outputType: 'image/webp',
           outputQuality: 0.9,
           maxFileSizeBytes: 5 * 1024 * 1024,
-          successToast: 'Обложка готова к сохранению',
+          successToast: tr('private_library.crop.ready', 'Обложка готова к сохранению'),
           onDirty: () => {
             try { setBookEditDirty(true); } catch (e) { }
           },
@@ -1532,7 +1583,7 @@
       const modal = document.getElementById('book-view-modal');
       if (!modal) {
         try { console.warn('[BookModal] Missing #book-view-modal element in DOM'); } catch (e) {}
-        try { showToast('Не найдено окно книги (book-view-modal)', { durationMs: 3500 }); } catch (e) {}
+        try { showToast(tr('private_library.book_edit.missing_view_modal', 'Не найдено окно книги (book-view-modal)'), { durationMs: 3500 }); } catch (e) {}
         return;
       }
       modal.style.display = 'flex';
@@ -1576,7 +1627,7 @@
       try {
         const token = getToken();
         if (!token) {
-          showToast('Требуется авторизация', { durationMs: 2500 });
+          showToast(tr('private_library.common.auth_required', 'Требуется авторизация'), { durationMs: 2500 });
           return;
         }
         const reserveResp = await fetch('/library/api/book/reserve_id', {
@@ -1593,7 +1644,7 @@
       }
 
       if (!reservedBookId) {
-        showToast('Не удалось создать книгу. Проверьте соединение и попробуйте ещё раз.', { durationMs: 4000 });
+        showToast(tr('private_library.book_edit.create_failed', 'Не удалось создать книгу. Проверьте соединение и попробуйте ещё раз.'), { durationMs: 4000 });
         return;
       }
 
@@ -1632,14 +1683,14 @@
 
         if (!modal) {
           try { console.warn('[BookModal] Missing #book-edit-modal element in DOM'); } catch (e1) { }
-          try { showToast('Не найдено окно редактирования книги (book-edit-modal)', { durationMs: 3500 }); } catch (e2) { }
+          try { showToast(tr('private_library.book_edit.missing_modal', 'Не найдено окно редактирования книги (book-edit-modal)'), { durationMs: 3500 }); } catch (e2) { }
           return;
         }
 
         state.lastLoadedBook = book || null;
 
         if (book) {
-          if (titleEl) titleEl.textContent = 'Редактирование книги';
+          if (titleEl) titleEl.textContent = tr('private_library.book_edit.title_edit', 'Редактирование книги');
           if (idInput) idInput.value = book.id;
           if (devIdEl) devIdEl.textContent = book.id != null ? `ID: ${String(book.id)}` : '';
           if (titleInput) titleInput.value = book.title || '';
@@ -1660,7 +1711,7 @@
             }
           }
         } else {
-          if (titleEl) titleEl.textContent = 'Новая книга';
+          if (titleEl) titleEl.textContent = tr('private_library.book_edit.title_new', 'Новая книга');
           if (idInput) idInput.value = book && book.id != null ? String(book.id) : '';
           if (devIdEl) devIdEl.textContent = book && book.id != null ? `ID: ${String(book.id)}` : '';
           if (titleInput) titleInput.value = book ? (book.title || '') : '';
@@ -1750,7 +1801,7 @@
         }
       } catch (e) {
         try { console.warn('[BookModal] openBookModal failed', e); } catch (e2) { }
-        try { showToast('Ошибка открытия окна редактирования книги', { durationMs: 3500 }); } catch (e3) { }
+        try { showToast(tr('private_library.book_edit.open_failed', 'Ошибка открытия окна редактирования книги'), { durationMs: 3500 }); } catch (e3) { }
       }
     }
 
@@ -1773,7 +1824,7 @@
       try {
         if (window.DesktopConfirmModal && typeof window.DesktopConfirmModal.open === 'function') {
           window.DesktopConfirmModal.open({
-            title: 'Сохранить изменения?',
+            title: tr('private_library.book_edit.save_changes_confirm', 'Сохранить изменения?'),
             showSave: true,
             onDiscard: () => {
               _doCloseBookModalNow();
@@ -1851,7 +1902,7 @@
       const bookId = idInput && idInput.value ? parseInt(idInput.value, 10) : null;
 
       if (!titleInput || !String(titleInput.value || '').trim()) {
-        showToast('Введите название книги', { durationMs: 2500 });
+        showToast(tr('private_library.book_edit.title_required', 'Введите название книги'), { durationMs: 2500 });
         return false;
       }
 
@@ -1872,7 +1923,7 @@
         originalLanguage = String(state.lastLoadedBook.original_language).trim().toLowerCase();
       }
 
-      showLoadingIndicator('Сохранение книги...');
+      showLoadingIndicator(tr('private_library.book_edit.saving', 'Сохранение книги...'));
 
       try {
         let data;
@@ -1946,7 +1997,7 @@
 
         if (!data || !data.success) {
           hideLoadingIndicator();
-          showToast((data && data.error) ? data.error : 'Ошибка сохранения книги');
+          showToast((data && data.error) ? data.error : tr('private_library.book_edit.save_failed', 'Ошибка сохранения книги'));
           return false;
         }
 
@@ -1999,11 +2050,11 @@
         }
 
         hideLoadingIndicator();
-        showToast('Сохранено', { durationMs: 1500 });
+        showToast(tr('private_library.common.saved', 'Сохранено'), { durationMs: 1500 });
         return true;
       } catch (error) {
         hideLoadingIndicator();
-        showToast('Ошибка сохранения книги');
+        showToast(tr('private_library.book_edit.save_failed', 'Ошибка сохранения книги'));
         return false;
       }
     }
@@ -2485,7 +2536,7 @@
       const structure = document.getElementById('bookViewStructure');
       if (!card || !structure) {
         try { console.warn('[BookModal] Missing #bookViewCardInner or #bookViewStructure element in DOM'); } catch (e) {}
-        try { showToast('Не найдены элементы окна книги (bookViewCardInner/bookViewStructure)', { durationMs: 3500 }); } catch (e) {}
+        try { showToast(tr('private_library.book_edit.missing_view_elements', 'Не найдены элементы окна книги (bookViewCardInner/bookViewStructure)'), { durationMs: 3500 }); } catch (e) {}
         try { closeBookViewModal(); } catch (e) {}
         return;
       }
@@ -2518,7 +2569,7 @@
       }
 
       if (!renderedFromCache) {
-        showLoadingIndicator('Загрузка книги...');
+        showLoadingIndicator(tr('private_library.book_edit.book_loading', 'Загрузка книги...'));
       }
 
       try {
@@ -2571,7 +2622,7 @@
     }
 
     async function showDeskDictationInBook(dictationId) {
-      showLoadingIndicator('Загрузка книги...');
+      showLoadingIndicator(tr('private_library.book_edit.book_loading', 'Загрузка книги...'));
       try {
         const raw = String(dictationId || '').trim();
         if (!raw) return;
@@ -2580,7 +2631,7 @@
           ? parseInt(raw.replace('dict_', ''), 10)
           : parseInt(raw, 10);
         if (!numId || !isFinite(numId)) {
-          try { showToast('Некорректный id диктанта', { durationMs: 2500 }); } catch (e) { }
+          try { showToast(tr('private_library.book_edit.invalid_dictation_id', 'Некорректный id диктанта'), { durationMs: 2500 }); } catch (e) { }
           return;
         }
 
@@ -2624,13 +2675,13 @@
           } catch (e) {
           }
 
-          try { showToast('Этот диктант не находится ни в одной книге', { durationMs: 2500 }); } catch (e) { }
+          try { showToast(tr('private_library.book_edit.dictation_not_in_book', 'Этот диктант не находится ни в одной книге'), { durationMs: 2500 }); } catch (e) { }
           return;
         }
 
         const directBookId = Number(data.book_id) || null;
         if (!directBookId) {
-          try { showToast('Не удалось определить книгу для диктанта', { durationMs: 2500 }); } catch (e) { }
+          try { showToast(tr('private_library.book_edit.book_not_determined', 'Не удалось определить книгу для диктанта'), { durationMs: 2500 }); } catch (e) { }
           return;
         }
 
@@ -2667,6 +2718,14 @@
 
     function _bindOnce() {
       initStaticTexts();
+
+      try {
+        window.addEventListener('ui-language-changed', () => {
+          initStaticTexts();
+          renderBookVisibilityToggle();
+        });
+      } catch (e) {
+      }
 
       const viewModal = document.getElementById('book-view-modal');
       if (viewModal && viewModal.dataset.bound !== '1') {
