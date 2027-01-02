@@ -1,10 +1,12 @@
 # 0. Стадия сборки разделяемой библиотеки TinyASR (Rust C API -> libtinyasr.so)
-#    Исходный манифест собирает только staticlib/rlib, поэтому через `cargo rustc`
-#    переопределяем crate-type на cdylib (общий .so для ctypes).
+#    Исходный манифест (crate-type = ["rlib", "staticlib"]) не создаёт .so, а
+#    `cargo rustc -- --crate-type cdylib` не переопределяет артефакт. Поэтому
+#    добавляем cdylib в crate-type через sed и собираем обычным cargo build.
 FROM rust:1-bookworm AS tinyasr-builder
 WORKDIR /build
 RUN git clone --depth 1 https://github.com/dkaraush/tinyasr.git . \
-    && cargo rustc --lib --release --features c-api -- --crate-type cdylib
+    && sed -i 's|crate-type = \["rlib", "staticlib"\]|crate-type = ["rlib", "staticlib", "cdylib"]|' Cargo.toml \
+    && cargo build --lib --release --features c-api
 # Результат: /build/target/release/libtinyasr.so
 
 # 1. Используем официальный, стабильный образ Python 3.11

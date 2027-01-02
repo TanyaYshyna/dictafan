@@ -93,8 +93,10 @@
 
 ## 4. Инструкция по настройке Railway
 
-1. Обновите ветку/деплой. В [`Dockerfile`](../Dockerfile) уже добавлена стадия сборки Rust, которая
-   компилирует `libtinyasr.so` и копирует её в `/usr/local/lib/` с `ldconfig`.
+1. Обновите ветку/деплой. В [`Dockerfile`](../Dockerfile) уже добавлена стадия сборки Rust: клонирование
+   `dkaraush/tinyasr`, патч `Cargo.toml` (`sed` добавляет `cdylib` в `crate-type`, т.к. исходный манифест
+   объявляет только `["rlib", "staticlib"]`), затем `cargo build --lib --release --features c-api`, который
+   производит `/build/target/release/libtinyasr.so`; библиотека копируется в `/usr/local/lib/` с `ldconfig`.
 2. Убедитесь, что в сервисе установлены переменные (по необходимости):
    - `TINYASR_SERVER_ENABLED=1`
    - `TINYASR_MAX_LOADED_MODELS=2` (и/или `TINYASR_THREADS=2`)
